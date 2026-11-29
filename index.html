@@ -2821,8 +2821,10 @@
                 </div>
                 <label style="display:block;margin-top:8px;font-size:0.72rem;font-weight:800;text-transform:uppercase;color:#5b3fa8;">Mailing address at the bottom of every email <span style="font-weight:400;text-transform:none;color:#6b7c8f;">(required by the CAN-SPAM law; a PO box or business mailbox is fine)</span><input id="evaAddress" placeholder="e.g. PO Box 1234, Oakland, CA 94609" style="width:100%;padding:7px;border:1.5px solid #d9cff5;border-radius:9px;font-size:0.85rem;text-transform:none;font-weight:400;"></label>
                 <div id="evaMsg" style="font-size:0.82rem;min-height:1.2em;margin-top:8px;"></div>
+                <div id="evaSebVerifyResult" style="display:none;margin-top:8px;font-size:0.84rem;background:#fff7ed;border:2px solid #fdba74;border-left:6px solid #b45309;border-radius:9px;padding:8px 10px;color:#7c2d12;"></div>
                 <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px;">
                     <button type="button" class="btn btn-outline" id="evaCopyBtn" style="border-color:#7c5cd6;color:#5b3fa8;"><i class="fas fa-copy"></i> Copy text</button>
+                    <button type="button" class="btn" id="evaSebVerifyBtn" style="background:#b45309;color:#fff;border-color:#b45309;display:none;" title="WebSwan Media Network draft: have Sebastien check the pricing and positioning before you save or send it"><i class="fas fa-user-tie"></i> Verify with Sebastien</button>
                     <button type="button" class="btn" id="evaSaveBtn" style="background:#7c5cd6;color:#fff;border-color:#7c5cd6;"><i class="fab fa-google"></i> Save to Gmail Drafts</button>
                     <button type="button" class="btn" id="evaReadyBtn" style="background:#5b7083;color:#fff;border-color:#5b7083;" title="Audit attached: hands this lead to Eva (light grey) so she can edit the email from your notes and push it to Gmail"><i class="fas fa-paperclip"></i> Audit attached — send to Eva</button>
                 </div>
@@ -8765,6 +8767,38 @@
                 const sebNote = ['advertising', 'swandesk'].includes(kind) ? "\u{1F9D1}‍\u{1F4BC} <b>This is advertising / SwanDesk, not a compliance audit -- check with Sebastien for the right talking points and pricing before you save or send this draft.</b>" : '';
                 const parts = [sebNote, tn ? "📝 <b>Tania's instructions — edit the draft to match these:</b><br>" + tmEsc(tn).replace(/\n/g, '<br>') : ''].filter(Boolean);
                 if (parts.length) { el.style.display = 'block'; el.innerHTML = parts.join('<br><br>'); } else { el.style.display = 'none'; el.textContent = ''; }
+                // Tania, Nov 28: "a button for gmail draft where eva would prepare the email verified by sebastien
+                // for only webswan media network products" -- advertising is WSMN itself; newpatients is Rebecca's
+                // Media Network new-patients template. swandesk is Sebastien's too (he owns its pricing), but she
+                // named Media Network specifically, so keep the button to the two WSMN templates.
+                const sebBtn = document.getElementById('evaSebVerifyBtn');
+                if (sebBtn) sebBtn.style.display = ['advertising', 'newpatients'].includes(kind) ? '' : 'none';
+                const sebResult = document.getElementById('evaSebVerifyResult');
+                if (sebResult) { sebResult.style.display = 'none'; sebResult.innerHTML = ''; }
+            }
+            // Sends the draft as it stands right now to Sebastien's real AI Office chat (he owns WSMN/advertising
+            // pricing and talking points -- item 47/BOUNDARIES in his own brain) and shows his actual reply right
+            // here, so "verified by Sebastien" is a real check, not just a reminder to go do it somewhere else.
+            async function evaVerifyWithSebastien() {
+                const resultEl = document.getElementById('evaSebVerifyResult');
+                const l = evaLead || {};
+                const to = document.getElementById('evaTo').value.trim();
+                const subject = document.getElementById('evaSubject').value.trim();
+                const body = document.getElementById('evaBody').value.trim();
+                const name = l.companyName || l.name || 'this lead';
+                if (!body) { showToast('Write the draft first, then ask Sebastien to check it.', 'error'); return; }
+                resultEl.style.display = 'block';
+                resultEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Asking Sebastien to check this draft…';
+                const text = 'Please check this WebSwan Media Network draft before I save it to Gmail -- ' + name + (l.website ? ' (' + l.website + ')' : '') + (to ? ', going to ' + to : '') + ':\n\nSubject: ' + subject + '\n\n' + body + '\n\nIs the pricing and positioning right, and is there anything you would change before I send it?';
+                try {
+                    const tok = await window.wpGmail.idToken();
+                    if (!tok) { resultEl.innerHTML = '⚠️ Sign in with Google first (top of WorkPilot) to reach Sebastien.'; return; }
+                    const r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'chat', agent: 'sebastien', text }) });
+                    const d = await r.json().catch(() => ({}));
+                    if (!r.ok) { resultEl.innerHTML = '⚠️ ' + tmEsc(d.error || "Sebastien couldn't answer just now."); return; }
+                    const reply = (d.messages || []).slice(-1)[0];
+                    resultEl.innerHTML = reply && reply.text ? '🧑‍💼 <b>Sebastien:</b><br>' + tmEsc(reply.text).replace(/\n/g, '<br>') : '⚠️ No reply came back -- check his chat in the AI Office directly.';
+                } catch (e) { resultEl.innerHTML = '⚠️ ' + tmEsc(e.message || 'Could not reach Sebastien.'); }
             }
             function openEvaDraft(lead) {
                 if (!lead) return;
@@ -8939,6 +8973,7 @@
                 if (id === 'evaCloseBtn') document.getElementById('evaDraftOverlay').style.display = 'none';
                 if (id === 'evaSaveBtn') evaSave();
                 if (id === 'evaReadyBtn') evaReady();
+                if (id === 'evaSebVerifyBtn') evaVerifyWithSebastien();
                 if (id === 'evaScanBtn') evaScan();
                 if (id === 'evaReplyBtn') {
                     const rep = document.getElementById('evaReply').value.trim(), out = document.getElementById('evaReplyMsg');
