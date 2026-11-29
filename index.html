@@ -15,13 +15,20 @@
             box-sizing: border-box;
             font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
         }
+        html {
+            overflow-x: hidden;
+            width: 100%;
+        }
         body {
             background: linear-gradient(145deg, #d4edf7 0%, #89c2d9 100%);
             min-height: 100vh;
+            width: 100%;
             padding: 1rem;
             display: flex;
             justify-content: center;
             align-items: flex-start;
+            overflow-x: hidden;
+            overscroll-behavior-x: none;
         }
         #lockScreen {
             position: fixed;
