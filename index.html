@@ -6677,7 +6677,7 @@
                     colorBtn.innerHTML = '<i class="fas fa-palette"></i> Color Code';
                     const colorRow = document.createElement('div');
                     colorRow.className = 'completed-color-swatches';
-                    [['yellow', '#ffd600', 'Yellow'], ['green', '#2e7d32', 'Green'], ['red', '#ef9a9a', 'Red'], ['blue', '#1565c0', 'Blue'], ['orange', '#f57c00', 'Orange'], ['teal', '#0891b2', 'Teal'], ['indigo', '#5c69f2', 'Prepare Audit'], ['charcoal', '#36454f', 'Charcoal Grey'], ['crimson', '#911e1a', 'Deep Red (#911e1a)']].forEach(([c, bg, t]) => {
+                    [['yellow', '#ffd600', 'Yellow'], ['green', '#2e7d32', 'Green'], ['red', '#ef9a9a', 'Red'], ['blue', '#1565c0', 'Blue'], ['orange', '#f57c00', 'Orange'], ['teal', '#0891b2', 'Teal'], ['indigo', '#5c69f2', 'Prepare Audit'], ['charcoal', '#36454f', 'Charcoal Grey'], ['crimson', '#911e1a', 'Deep Red (#911e1a)'], ['lightgrey', '#cbd0d8', "Light grey: send to Eva -- opens the draft so you can attach the audit and push it to Gmail"]].forEach(([c, bg, t]) => {
                         const sw = document.createElement('button');
                         sw.className = 'completed-color-swatch';
                         sw.dataset.color = c; sw.style.background = bg; sw.title = t;
@@ -6702,6 +6702,17 @@
                             sendContent.classList.remove('show');
                             renderLeads();
                             showToast(color ? `🖍️ Color coded ${color}!` : '✅ Color code cleared', 'success');
+                            // Tania, Nov 28: light grey on a hand-typed lead means the same thing it means everywhere
+                            // else in WorkPilot -- send it to Eva so she can attach the audit and push the draft to
+                            // Gmail. Voice Studio/telemarketing leads get there with one click on this same grey dot;
+                            // hand-typed leads only had the color, not the action, so open her draft now too.
+                            if (color === 'lightgrey') {
+                                lead.companyName = lead.companyName || lead.name || '';
+                                lead.decisionMakerName = lead.decisionMakerName || lead.contact || '';
+                                lead.website = lead.website || lead.url || '';
+                                lead.myNotes = lead.myNotes || lead.comment || '';
+                                openEvaDraft(lead);
+                            }
                         });
                     });
                     sendContent.appendChild(colorBtn);
@@ -6949,6 +6960,7 @@
                                     <button class="completed-color-swatch" data-color="indigo" data-index="${index}" style="background:#5c69f2;" title="Prepare Audit"></button>
                                     <button class="completed-color-swatch" data-color="charcoal" data-index="${index}" style="background:#36454f;" title="Charcoal Grey"></button>
                                     <button class="completed-color-swatch" data-color="crimson" data-index="${index}" style="background:#911e1a;" title="Deep Red (#911e1a)"></button>
+                                    <button class="completed-color-swatch" data-color="lightgrey" data-index="${index}" style="background:#cbd0d8;" title="Light grey: send to Eva -- opens the draft so you can attach the audit and push it to Gmail"></button>
                                     <button class="completed-color-swatch completed-color-clear" data-color="" data-index="${index}" title="Clear color"><i class="fas fa-ban"></i></button>
                                 </div>
                             </div>
@@ -7121,6 +7133,17 @@
                         this.closest('.edit-dropdown-content').classList.remove('show');
                         renderCompleted();
                         showToast(color ? `🖍️ Color coded ${color}!` : '✅ Color code cleared', 'success');
+                        // Tania, Nov 28: same meaning as every other lightgrey dot in WorkPilot -- send it to Eva.
+                        if (color === 'lightgrey') {
+                            const lead = leads.find(l => l.id === sortedItem.leadId);
+                            if (lead) {
+                                lead.companyName = lead.companyName || lead.name || '';
+                                lead.decisionMakerName = lead.decisionMakerName || lead.contact || '';
+                                lead.website = lead.website || lead.url || '';
+                                lead.myNotes = lead.myNotes || lead.comment || '';
+                                openEvaDraft(lead);
+                            }
+                        }
                     });
                 });
 
