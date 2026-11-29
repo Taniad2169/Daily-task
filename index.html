@@ -7875,6 +7875,24 @@
                 return true;
             }
             function leadColorOf(l) { const c = loadTmColors(); return c[String(l.id)] || (l.flagged ? 'orange' : ''); }
+            // Tania, Nov 28, her exact words: "any body that was called by jenna needs to go to mariska to call
+            // and anyone that was called by monica need to go to jenna"; reconfirmed same day: only the ones that
+            // got no answer/voicemail/automated system (Voice Studio's blue), and it should fire on its own the
+            // moment that call lands -- not wait on her to click "Move to X's Calls" by hand. One-time per lead
+            // (webswan_tm_handoff remembers it) so it doesn't re-add the same lead to the next queue every render.
+            function loadTmHandoff() { try { const o = JSON.parse(localStorage.getItem('webswan_tm_handoff') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+            function markTmHandoff(id, to) { try { const all = loadTmHandoff(); all[String(id)] = to; localStorage.setItem('webswan_tm_handoff', JSON.stringify(all)); } catch (e) {} }
+            function tmAutoHandoffCheck(list, tmColorOf, isAI) {
+                const done = loadTmHandoff();
+                (list || []).forEach((l) => {
+                    if (!isAI(l) || tmColorOf(l) !== 'blue') return; // only Voice Studio's no-answer/voicemail/automated color
+                    const key = String(l.id);
+                    if (done[key]) return;
+                    const who = String(l.telemarketerId || '');
+                    if (/\bjenna\b/i.test(who)) { acAdd('tm', l); markTmHandoff(key, 'mariska'); }
+                    else if (/\bmonica\b/i.test(who)) { jcAdd('tm', l); markTmHandoff(key, 'jenna'); }
+                });
+            }
             function setTmColor(id, color) {
                 const all = loadTmColors(); if (color) all[String(id)] = color; else delete all[String(id)]; // empty = back to the automatic color
                 try { const rep = (telemarketingLeads || []).find((l) => String(l.id) === String(id)); (rep && rep._dupIds || []).forEach((d) => { if (color) all[d] = color; else delete all[d]; }); } catch (e) {} // Nov 16: same color on its hidden duplicates
@@ -7970,6 +7988,7 @@
                 };
                 // Tania, Nov 13: Lead Spotter marks a saved lead orange when it catches that same lead (matched by their own social profile link) posting a fresh buyer-intent request.
                 const tmColorOf = (l) => tmColors[String(l.id)] || (isAI(l) ? aiAuto(l) : (l.flagged ? 'orange' : ''));
+                try { tmAutoHandoffCheck(visibleAll, tmColorOf, isAI); } catch (e) {}
                 // Tania, Nov 8: save WorkPilot's lead list (colors, notes, websites) in this browser so Eva in the AI Office
                 // (same site) always has it, even when she can't sign in to WorkPilot's database herself.
                 // Tania, Nov 14: also send each lead's social media (Jenna and Tatiana read it from there too now).
