@@ -8787,11 +8787,13 @@
                 const parts = [sebNote, tn ? "📝 <b>Tania's instructions — edit the draft to match these:</b><br>" + tmEsc(tn).replace(/\n/g, '<br>') : ''].filter(Boolean);
                 if (parts.length) { el.style.display = 'block'; el.innerHTML = parts.join('<br><br>'); } else { el.style.display = 'none'; el.textContent = ''; }
                 // Tania, Nov 28: "a button for gmail draft where eva would prepare the email verified by sebastien
-                // for only webswan media network products" -- advertising is WSMN itself; newpatients is Rebecca's
-                // Media Network new-patients template. swandesk is Sebastien's too (he owns its pricing), but she
-                // named Media Network specifically, so keep the button to the two WSMN templates.
+                // for only webswan media network products" -- it used to hide until the Email type dropdown
+                // actually landed on advertising/newpatients (evaGuessKind defaults most leads to 'audit'), so
+                // she never saw it opening a normal draft. Nov 28 (same day, her follow-up: "i don't see the
+                // brown button"): always show it now -- she can tap it on any draft she's about to send as a
+                // Media Network product, instead of it being gated behind a guess she can't see.
                 const sebBtn = document.getElementById('evaSebVerifyBtn');
-                if (sebBtn) sebBtn.style.display = ['advertising', 'newpatients'].includes(kind) ? '' : 'none';
+                if (sebBtn) sebBtn.style.display = '';
                 const sebResult = document.getElementById('evaSebVerifyResult');
                 if (sebResult) { sebResult.style.display = 'none'; sebResult.innerHTML = ''; }
             }
