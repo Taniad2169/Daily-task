@@ -2131,6 +2131,7 @@
                     <a class="btn btn-outline" href="webswan-website-appraisal.html" target="_blank" rel="noopener" style="border-color:#2586e6;color:#2586e6;" title="Website Appraisal Lab: value a website, find what's holding it back, quote fixes or a redesign (appraisal valuation worth)"><i class="fas fa-gem"></i> Website Appraisal</a>
                     <a class="btn btn-outline" href="https://taniad2169.github.io/webswan-dagigoia-task/swan-video/admin.html" target="_blank" rel="noopener noreferrer" style="border-color:#0be0c0;color:#0b6b70;" title="Swan Video back office: pick a website from the dropdown to change its videos, Watch-next specials, greeting, Rachel, Start-your-project and Estimate buttons"><i class="fas fa-video"></i> Video Back Office</a>
                     <a class="btn btn-outline" href="https://claude.ai/artifact/1sLyCTq95VBc5jGwZqK1FE" target="_blank" rel="noopener noreferrer" style="border-color:#7c3aed;color:#7c3aed;" title="Product cheatsheet: Sentinel Audit &amp; Autofix, Sentinel in Studio, Sentinell DIY, and WebSwan Video Maker -- how to use each one"><i class="fas fa-book"></i> Cheatsheet</a>
+                    <a class="btn btn-outline" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" style="border-color:#ff0000;color:#c4302b;" title="YouTube: open it to search and play videos (meditation audio, research, anything). Say &quot;open youtube&quot; to Mariska or Dispatch and they'll open this for you."><i class="fab fa-youtube"></i> YouTube</a>
                     <a class="btn btn-outline" href="https://calendar.app.google/V5vTgj1L22g4YvTq5" target="_blank" rel="noopener noreferrer" style="border-color:#339cde;color:#1f6fa3;" title="Your Google Calendar booking page (thewebswann@gmail.com)"><i class="fas fa-calendar-check"></i> Book a Call</a>
                     <a class="btn btn-outline" href="https://taniad2169.github.io/WebSwan-Calendars/planner.html" target="_blank" rel="noopener noreferrer" style="border-color:#0d2745;color:#0d2745;" title="Add calls, appointments and tasks straight to Google Calendar and Google Tasks (thewebswann@gmail.com)"><i class="fas fa-calendar-alt"></i> WebSwan Calendar</a>
                     <a class="btn btn-outline" href="https://taniad2169.github.io/webswan-dagigoia-task/rachel-bot/" target="_blank" rel="noopener noreferrer" style="border-color:#1563b8;color:#1563b8;" title="Rachel Bennet: talking assistant for The WebSwan, Digital Solutions and Media Network"><i class="fas fa-headset"></i> Rachel Bennet</a>
@@ -7325,9 +7326,13 @@
             // offline even. Voice quality is the plainer built-in robotic voice, not Cartesia's natural one --
             // that trade is the whole point here, never call this from Mariska's paid 🔊, which stays exactly
             // as it was.
+            function dispatchStopSpeaking() { try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {} }
             function dispatchSpeakFree(text) {
                 try {
                     if (!('speechSynthesis' in window)) { showToast('This browser can\'t read text aloud.', 'error'); return; }
+                    // Claude, Nov 30 (Tania: "i can't stop them from talking"): a second click STOPS him. If he's
+                    // already reading (or queued to read), this click cancels it instead of stacking another read.
+                    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) { window.speechSynthesis.cancel(); return; }
                     window.speechSynthesis.cancel();
                     window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
                 } catch (e) { showToast('Could not read that aloud: ' + e.message, 'error'); }
@@ -7360,11 +7365,16 @@
             // fix for that, not a prompt change, since no system prompt can actually click a DOM element.
             function dispatchTryFindButton(text) {
                 if (typeof window.wpFindButtons !== 'function') return false;
-                const asksOpen = /\b(open|find|locate|pull up|bring up|where(?:'s| is))\b/i.test(text);
-                const short = text.trim().split(/\s+/).length <= 4;
-                if (!asksOpen && !short) return false;
-                const stripped = text.replace(/\b(open|find|locate|pull up|bring up|where(?:'s| is)|the|button|for me|please)\b/gi, ' ').replace(/\s+/g, ' ').trim();
-                const hits = window.wpFindButtons(stripped || text).slice(0, 8);
+                // Claude, Nov 30 (Tania: "his job is supposed to be locate buttons for me... he can't do anything").
+                // The old gate only fired on a few verbs or a <=4-word message, so natural asks ("take me to the
+                // leads", "go on the prospector", "youtube") fell through to the AI brain, which can't click a DOM
+                // node and said "I can't." Now: strip a wide set of open-intent + filler words up front; if what's
+                // left is a short, real button-name-sized phrase, run the SAME live index the top search box uses.
+                const openIntent = /\b(open|find|locate|pull up|bring up|take me|go to|goto|go on|show|see|launch|start|access|where(?:'s| is)|navigate|switch to|jump to|get me|bring me)\b/i.test(text);
+                const stripped = text.replace(/\b(open|find|locate|pull up|bring up|take me( to)?|go to|goto|go on|show me|show|see|launch|start|access|navigate|switch to|jump to|get me|bring me|where(?:'s| is)|can you|could you|would you|please|for me|the|a|an|my|to|on|up|button|page|app|screen|tool)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+                const cWords = stripped ? stripped.split(/\s+/).length : 0;
+                if (!stripped || (!openIntent && (cWords === 0 || cWords > 4))) return false;
+                const hits = window.wpFindButtons(stripped).slice(0, 8);
                 if (!hits.length) return false;
                 const box = document.getElementById('dispatchMsgs'); if (!box) return false;
                 box.insertAdjacentHTML('beforeend', '<div style="margin:8px 0;display:flex;justify-content:flex-end;"><div style="max-width:82%;padding:8px 12px;border-radius:12px;font-size:.88rem;line-height:1.4;white-space:pre-wrap;background:#0f6fd1;color:#fff;border-bottom-right-radius:3px;">' + dispatchEsc(text) + '</div></div>');
@@ -7404,6 +7414,7 @@
             // cost. Drops the transcript in his textbox and stops (never auto-sends, never loops back into a
             // conversation), since she doesn't want a spoken back-and-forth with him, just a faster way to type.
             function dispatchToggleMic() {
+                dispatchStopSpeaking(); // clicking the mic also halts anything he's reading out loud right now
                 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
                 if (!SR) { showToast('Voice input isn\'t supported in this browser.', 'error'); return; }
                 if (dispatchListening) { try { dispatchRecog && dispatchRecog.abort(); } catch (e) {} return; }
@@ -7571,11 +7582,16 @@
             // nothing and the message goes to her chat as normal.
             function mariskaTryFindButton(text) {
                 if (typeof window.wpFindButtons !== 'function') return false;
-                const asksOpen = /\b(open|find|locate|pull up|bring up|where(?:'s| is))\b/i.test(text);
-                const short = text.trim().split(/\s+/).length <= 4;
-                if (!asksOpen && !short) return false;
-                const stripped = text.replace(/\b(open|find|locate|pull up|bring up|where(?:'s| is)|the|button|for me|please)\b/gi, ' ').replace(/\s+/g, ' ').trim();
-                const hits = window.wpFindButtons(stripped || text).slice(0, 8);
+                // Claude, Nov 30 (Tania: "his job is supposed to be locate buttons for me... he can't do anything").
+                // The old gate only fired on a few verbs or a <=4-word message, so natural asks ("take me to the
+                // leads", "go on the prospector", "youtube") fell through to the AI brain, which can't click a DOM
+                // node and said "I can't." Now: strip a wide set of open-intent + filler words up front; if what's
+                // left is a short, real button-name-sized phrase, run the SAME live index the top search box uses.
+                const openIntent = /\b(open|find|locate|pull up|bring up|take me|go to|goto|go on|show|see|launch|start|access|where(?:'s| is)|navigate|switch to|jump to|get me|bring me)\b/i.test(text);
+                const stripped = text.replace(/\b(open|find|locate|pull up|bring up|take me( to)?|go to|goto|go on|show me|show|see|launch|start|access|navigate|switch to|jump to|get me|bring me|where(?:'s| is)|can you|could you|would you|please|for me|the|a|an|my|to|on|up|button|page|app|screen|tool)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+                const cWords = stripped ? stripped.split(/\s+/).length : 0;
+                if (!stripped || (!openIntent && (cWords === 0 || cWords > 4))) return false;
+                const hits = window.wpFindButtons(stripped).slice(0, 8);
                 if (!hits.length) return false;
                 const box = document.getElementById('mariskaMsgs'); if (!box) return false;
                 box.insertAdjacentHTML('beforeend', mariskaBubble(text, true));
@@ -7601,20 +7617,25 @@
             function mariskaVoiceStop(msg) {
                 mariskaVoiceOn = false; mariskaListening = false;
                 try { mariskaRecog && mariskaRecog.abort(); } catch (e) {}
-                try { mariskaVoiceAudio && mariskaVoiceAudio.pause(); } catch (e) {}
+                try { if (mariskaVoiceAudio) { mariskaVoiceAudio.pause(); mariskaVoiceAudio.currentTime = 0; } } catch (e) {}
+                mariskaVoiceAudio = null;
+                try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
                 const micBtn = document.getElementById('mariskaMicBtn'); if (micBtn) { micBtn.style.color = '#b5179e'; micBtn.title = 'Talk to her'; }
                 mariskaVoiceStatus(msg || '');
             }
             function mariskaSpeak(text) {
                 return new Promise(async (resolve) => {
                     try {
+                        if (!mariskaVoiceOn) { resolve(); return; } // she pressed stop before this reply came back
                         const tok = await window.wpGmail.idToken(); if (!tok) { resolve(); return; }
                         const r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'tts', agent: 'mariska', text, lang: mariskaLangCode() }) });
                         const d = await r.json().catch(() => ({}));
                         if (!r.ok) { showToast(d.error || 'Could not get her voice just now.', 'error'); resolve(); return; }
+                        if (!mariskaVoiceOn) { resolve(); return; } // stopped while her voice was being fetched -- stay silent
                         const a = new Audio('data:' + (d.mime || 'audio/mpeg') + ';base64,' + d.audio);
                         mariskaVoiceAudio = a; a.onended = resolve; a.onerror = resolve;
-                        mariskaVoiceStatus('🔊 Speaking…'); a.play().catch(resolve);
+                        const micB = document.getElementById('mariskaMicBtn'); if (micB) { micB.style.color = '#dc2626'; micB.title = 'Speaking… click to stop her'; }
+                        mariskaVoiceStatus('🔊 Speaking… (tap her mic to stop)'); a.play().catch(resolve);
                     } catch (e) { resolve(); }
                 });
             }
@@ -7635,7 +7656,7 @@
                     if (!mariskaVoiceOn) return;
                     const f = finalText.trim();
                     if (!f) { mariskaVoiceStop('Didn\'t catch that -- press her mic to try again.'); return; }
-                    const micBtn2 = document.getElementById('mariskaMicBtn'); if (micBtn2) { micBtn2.style.color = '#b5179e'; micBtn2.title = 'Talk to her'; }
+                    const micBtn2 = document.getElementById('mariskaMicBtn'); if (micBtn2) { micBtn2.style.color = '#dc2626'; micBtn2.title = 'Working… click to stop'; }
                     mariskaVoiceStatus('💭 Thinking…');
                     await mariskaSendText(f, { autoSpeak: true, voice: true });
                     if (mariskaVoiceOn) mariskaVoiceListen(); // her turn's done -- open the mic again for the next thing Tania says
@@ -7645,7 +7666,9 @@
             function mariskaToggleMic() {
                 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
                 if (!SR) { showToast('Voice input isn\'t supported in this browser.', 'error'); return; }
-                if (mariskaVoiceOn) { mariskaVoiceStop(); return; }
+                // Claude, Nov 30: any click while she's listening, thinking OR talking = STOP. A click only starts a
+                // new turn when she's fully idle. This is the "click to talk, click again to stop" Tania asked for.
+                if (mariskaVoiceOn || mariskaListening || (mariskaVoiceAudio && !mariskaVoiceAudio.paused)) { mariskaVoiceStop(); return; }
                 mariskaVoiceOn = true;
                 mariskaVoiceListen();
             }
@@ -8440,6 +8463,7 @@
                 if (!body) return;
                 tmCurrentLead = lead;
                 splitMyNotes(lead);
+                tmResetLeadModalButtons();
                 const tmListenEl = document.getElementById('tmListenBtn'); if (tmListenEl) tmListenEl.style.display = tmCallId(lead) ? '' : 'none';
                 const tmPushBtnEl = document.getElementById('tmPushToFormBtn'), tmEditBtnEl = document.getElementById('tmEditBtn');
                 // Tania, Nov 23 (fix): these two used to only ever get HIDDEN (by openMyLeadModal, or by the jenna-role
@@ -8518,11 +8542,23 @@
             // Tania, Nov 14: same popup (yellow "My notes" box and all) for her OWN leads -- opened from the
             // "📝 Notes" button on a lead card. Uses her lead's real field names (name/contact/url/comment/myNotes)
             // so typing here saves straight back onto that same lead, not into the telemarketing edits store.
+            // Claude, Nov 30 (Tania: "not having the eva buttons in workpilot leads to push... same mistake again").
+            // The "Email draft (Eva)" button is a SINGLE shared element toggled by display across several open
+            // paths -- any path that hid it (jenna role, my-leads, etc.) and didn't reset left it hidden for every
+            // lead opened afterward. This one reset restores every shared action button to its baseline at the top
+            // of EVERY open, so no stale hide can ever carry over again. Each opener's own code still tailors it.
+            function tmResetLeadModalButtons() {
+                const vis = ['tmEvaDraftBtn', 'tmPushToFormBtn', 'tmSaveEditBtn', 'tmSiteFooterBtn'];
+                const hid = ['tmListenBtn', 'tmEditBtn', 'tmMarkSentBtn'];
+                vis.forEach(id => { const b = document.getElementById(id); if (b) b.style.display = ''; });
+                hid.forEach(id => { const b = document.getElementById(id); if (b) b.style.display = 'none'; });
+            }
             function openMyLeadModal(lead) {
                 const body = document.getElementById('tmLeadModalBody');
                 if (!body) return;
                 tmCurrentLead = lead;
                 tmCurrentLeadIsMine = true;
+                tmResetLeadModalButtons();
                 const tmListenEl = document.getElementById('tmListenBtn'); if (tmListenEl) tmListenEl.style.display = 'none';
                 const tmPushBtnEl = document.getElementById('tmPushToFormBtn'), tmEditBtnEl = document.getElementById('tmEditBtn');
                 if (tmPushBtnEl) tmPushBtnEl.style.display = 'none'; // already in her own Lead Form -- nothing to push
