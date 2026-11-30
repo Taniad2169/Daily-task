@@ -562,6 +562,7 @@ function renderScenes(){
       <div class="row" style="margin-top:6px">
         <div><label>Seconds</label><input type="number" min="1" max="60" step="0.5"></div>
         <div><label>Background</label><label class="btn ghost" style="margin:0;justify-content:center;color:var(--brand);border:1px solid var(--brand);background:transparent">🖼️ Photo or video<input type="file" accept="image/*,video/*" hidden></label></div>
+        <div><label>🎞️ Rotating banner</label><label class="btn ghost" style="margin:0;justify-content:center;color:var(--brand);border:1px solid var(--brand);background:transparent">➕ Add more photos<input type="file" accept="image/*" multiple hidden class="extrabg"></label></div>
         <div><label>&nbsp;</label><button class="icon" data-a="clearbg">Brand colors</button></div>
       </div>
       <div class="row" style="margin-top:6px;align-items:end">
@@ -583,9 +584,13 @@ function renderScenes(){
       </div>
       <div class="mini jimmywarn" style="display:none;color:#b45309;font-weight:700"></div>
       <div class="mini"></div><div class="mini svinfo"></div>`;
-    const ta = d.querySelector("textarea"), num = d.querySelector("input[type=number]"), fi = d.querySelector("input[type=file]"), mini = d.querySelector(".mini");
+    const ta = d.querySelector("textarea"), num = d.querySelector("input[type=number]"), fi = d.querySelector("input[type=file]"), efi = d.querySelector(".extrabg"), mini = d.querySelector(".mini");
     ta.value = s.text; num.value = s.dur;
-    mini.textContent = s.media ? (s.ownAudio ? "🗣️ Talking video ready (" + s.dur + " s)" : "Background: " + s.media.name) : "Background: brand colors";
+    const bannerN = (Array.isArray(s.extraMedia) ? s.extraMedia.length : 0) + (s.media ? 1 : 0);
+    mini.textContent = s.ownAudio ? "🗣️ Talking video ready (" + s.dur + " s)"
+      : bannerN > 1 ? "Background: " + bannerN + " photos, rotating banner"
+      : s.media ? "Background: " + s.media.name
+      : "Background: brand colors";
     const av = d.querySelector(".av"), act = d.querySelector(".act"), th = d.querySelector(".avthumb"), svinfo = d.querySelector(".svinfo");
     av.innerHTML = '<option value="">No avatar</option>' + avatars.map((x, k) => `<option value="${x.id}">${x.album} · photo ${albumIndex(x)}</option>`).join("");
     av.value = s.avatarId && avatars.some(x => x.id === s.avatarId) ? s.avatarId : "";
@@ -612,12 +617,22 @@ function renderScenes(){
     ta.oninput = () => { s.text = ta.value; save(); drawAt(sceneStart(i) + 0.8); };
     num.oninput = () => { s.dur = Math.max(1, parseFloat(num.value) || 1); };
     fi.onchange = () => { const f = fi.files[0]; if (f) { s.ownAudio = false; s.lock = false; setMedia(s, f, () => { if (s.media.type === "video" && s.media.el.duration) s.dur = Math.round(s.media.el.duration * 10) / 10; renderScenes(); drawAt(sceneStart(i) + 0.8); }); } };
+    if (efi) efi.onchange = () => {
+      const files = Array.from(efi.files || []); if (!files.length) return;
+      if (!Array.isArray(s.extraMedia)) s.extraMedia = [];
+      let left = files.length;
+      files.forEach((file) => {
+        const url = URL.createObjectURL(file), im = new Image();
+        im.onload = () => { s.extraMedia.push({ type: "image", el: im, name: file.name }); if (--left === 0) { save(); renderScenes(); drawAt(sceneStart(i) + 0.8); status((files.length) + " photo(s) added to the rotating banner."); } };
+        im.src = url;
+      });
+    };
     d.querySelectorAll("button[data-a]").forEach(b => b.onclick = () => {
       const a = b.dataset.a;
       if (a === "del") scenes.splice(i, 1);
       if (a === "up" && i > 0) [scenes[i-1], scenes[i]] = [scenes[i], scenes[i-1]];
       if (a === "down" && i < scenes.length - 1) [scenes[i+1], scenes[i]] = [scenes[i], scenes[i+1]];
-      if (a === "clearbg") { s.media = null; s.ownAudio = false; s.lock = false; }
+      if (a === "clearbg") { s.media = null; s.extraMedia = []; s.ownAudio = false; s.lock = false; }
       if (a === "svoice") return sceneVoice(s, svinfo);
       if (a === "srec") return sceneRecord(s, b, svinfo);
       if (a === "stalk") return sceneTalk(s, i, svinfo);
@@ -673,6 +688,29 @@ function cover(el, w, h, zoom){
   const s = Math.max(w / iw, h / ih) * zoom, dw = iw * s, dh = ih * s;
   ctx.drawImage(el, (w - dw) / 2, (h - dh) / 2, dw, dh);
 }
+// Tania, Nov 29: "rotating banner" -- a scene can cycle through several photos with a zoom + crossfade,
+// the way Topview Optronics' homepage hero banner does (their "canvas_main_banner"/zoom-slide section),
+// instead of one static image per scene. Images only (see bannerSlides below) -- a looping/muted video
+// background is already what one scene's single media slot does, which is Topview's other pattern
+// (one autoplay video per section), so that stays as-is and doesn't need this.
+function bannerSlides(s){
+  const list = [];
+  if (s.media) list.push(s.media);
+  if (Array.isArray(s.extraMedia)) list.push(...s.extraMedia);
+  return list;
+}
+function drawRotatingBanner(slides, W, H, local, dur){
+  const n = slides.length, seg = dur / n;
+  const raw = Math.max(0, local) / seg, idx = Math.min(n - 1, Math.floor(raw)), segLocal = raw - idx;
+  const CROSS = Math.min(0.6, seg * 0.35) / seg; // crossfade as a fraction of this slide's own segment
+  const cur = slides[idx], nxt = slides[(idx + 1) % n];
+  ctx.globalAlpha = 1; cover(cur.el, W, H, 1 + 0.08 * segLocal);
+  if (n > 1 && segLocal > 1 - CROSS) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, (segLocal - (1 - CROSS)) / CROSS));
+    cover(nxt.el, W, H, 1);
+    ctx.globalAlpha = 1;
+  }
+}
 function gradientBg(t){
   const W = cv.width, H = cv.height, b = brand(), a = t * 0.15;
   const g = ctx.createLinearGradient(W/2 - Math.cos(a)*W, H/2 - Math.sin(a)*H, W/2 + Math.cos(a)*W, H/2 + Math.sin(a)*H);
@@ -697,12 +735,15 @@ function roundRect(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x+r, y); ctx.arcT
 
 function drawScene(i, local, dur, now){
   const W = cv.width, H = cv.height, s = scenes[i], b = brand();
-  const av = !s.media && s.avatarId ? avatars.find(x => x.id === s.avatarId) : null;
-  const bgEl = s.media ? s.media.el : (av && av.img && av.img.complete ? av.img : null);
-  const hasMedia = !!bgEl;
+  const slides = bannerSlides(s);
+  const av = !slides.length && s.avatarId ? avatars.find(x => x.id === s.avatarId) : null;
+  const bgEl = slides.length === 1 ? slides[0].el : (av && av.img && av.img.complete ? av.img : null);
+  const hasMedia = slides.length > 0 || !!bgEl;
   if (hasMedia) {
     ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
-    cover(bgEl, W, H, !s.media || s.media.type === "image" ? 1 + 0.08 * (local / dur) : 1);
+    if (slides.length > 1) drawRotatingBanner(slides, W, H, local, dur);
+    else if (slides.length === 1) cover(bgEl, W, H, slides[0].type === "image" ? 1 + 0.08 * (local / dur) : 1);
+    else cover(bgEl, W, H, 1);
     const g = ctx.createLinearGradient(0, H*0.45, 0, H); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.65)");
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   } else gradientBg(now);
