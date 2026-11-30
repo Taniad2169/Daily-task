@@ -2132,6 +2132,7 @@
                     <a class="btn btn-outline" href="https://taniad2169.github.io/webswan-dagigoia-task/swan-video/admin.html" target="_blank" rel="noopener noreferrer" style="border-color:#0be0c0;color:#0b6b70;" title="Swan Video back office: pick a website from the dropdown to change its videos, Watch-next specials, greeting, Rachel, Start-your-project and Estimate buttons"><i class="fas fa-video"></i> Video Back Office</a>
                     <a class="btn btn-outline" href="https://claude.ai/artifact/1sLyCTq95VBc5jGwZqK1FE" target="_blank" rel="noopener noreferrer" style="border-color:#7c3aed;color:#7c3aed;" title="Product cheatsheet: Sentinel Audit &amp; Autofix, Sentinel in Studio, Sentinell DIY, and WebSwan Video Maker -- how to use each one"><i class="fas fa-book"></i> Cheatsheet</a>
                     <a class="btn btn-outline" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" style="border-color:#ff0000;color:#c4302b;" title="YouTube: open it to search and play videos (meditation audio, research, anything). Say &quot;open youtube&quot; to Mariska or Dispatch and they'll open this for you."><i class="fab fa-youtube"></i> YouTube</a>
+                    <a class="btn btn-outline" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" style="border-color:#34a853;color:#188038;" title="Google Maps: open it to search places, addresses, businesses and directions. Say &quot;open google maps&quot; to Mariska or Dispatch and they'll open it for you."><i class="fas fa-map-marked-alt"></i> Google Maps</a>
                     <a class="btn btn-outline" href="https://calendar.app.google/V5vTgj1L22g4YvTq5" target="_blank" rel="noopener noreferrer" style="border-color:#339cde;color:#1f6fa3;" title="Your Google Calendar booking page (thewebswann@gmail.com)"><i class="fas fa-calendar-check"></i> Book a Call</a>
                     <a class="btn btn-outline" href="https://taniad2169.github.io/WebSwan-Calendars/planner.html" target="_blank" rel="noopener noreferrer" style="border-color:#0d2745;color:#0d2745;" title="Add calls, appointments and tasks straight to Google Calendar and Google Tasks (thewebswann@gmail.com)"><i class="fas fa-calendar-alt"></i> WebSwan Calendar</a>
                     <a class="btn btn-outline" href="https://taniad2169.github.io/webswan-dagigoia-task/rachel-bot/" target="_blank" rel="noopener noreferrer" style="border-color:#1563b8;color:#1563b8;" title="Rachel Bennet: talking assistant for The WebSwan, Digital Solutions and Media Network"><i class="fas fa-headset"></i> Rachel Bennet</a>
@@ -8047,7 +8048,7 @@
                 if (window.WP_ROLE === 'jenna') groups.splice(0, groups.length, { list: visibleAll.filter(l => tmColorOf(l) === 'jennagreen').sort(byRank), title: '🕵️‍♀️ Your leads: open one to read the brief, add your notes, listen to your call, or check it off', color: '#2d7a03', border: '#3a9e05', hl: 'jennagreen', refresh: true });
                 // Tania, Nov 14: jump box -- type a keyword, smooth-scroll to the start of that group of leads below.
                 let html = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">'
-                    + '<input type="search" id="tmJumpInput" placeholder="Jump to: telemarketer, studio yellow/green/blue/hot, haitian leads…" style="flex:1;min-width:220px;padding:7px 10px;border:1.5px solid #ec407a;border-radius:9px;font-size:0.82rem;">'
+                    + '<input type="search" id="tmJumpInput" placeholder="Jump to: refresh, telemarketer, studio yellow/green/blue/hot, haitian leads…" style="flex:1;min-width:220px;padding:7px 10px;border:1.5px solid #ec407a;border-radius:9px;font-size:0.82rem;">'
                     + '<button type="button" id="tmJumpBtn" class="btn btn-outline" style="border-color:#ec407a;color:#ad1457;padding:0.35rem 0.8rem;font-size:0.78rem;"><i class="fas fa-arrow-down"></i> Jump</button>'
                     + '</div>';
                 groups.forEach((g, gi) => {
@@ -8255,6 +8256,14 @@
             function tmJumpTo(term) {
                 const q = String(term || '').trim().toLowerCase();
                 if (!q) return;
+                // Tania, Nov 30: typing "refresh" slides down to the Refresh (and Find social media) buttons on
+                // the telemarketing/AI leads, instead of jumping to a lead row.
+                if (/refresh/.test(q)) {
+                    const rb = document.getElementById('tmRefreshBtn');
+                    if (rb) { rb.scrollIntoView({ behavior: 'smooth', block: 'center' }); rb.classList.add('lead-card-flash'); setTimeout(() => rb.classList.remove('lead-card-flash'), 1600); }
+                    else { showToast('No Refresh button on screen right now.', 'error'); }
+                    return;
+                }
                 const rows = Array.from(document.querySelectorAll('#telemarketingLeadsContainer .tm-lead-row'));
                 function findRow(predicate) {
                     for (const row of rows) {
