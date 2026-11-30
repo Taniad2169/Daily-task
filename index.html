@@ -2827,11 +2827,12 @@
                 <div id="evaSebVerifyResult" style="display:none;margin-top:8px;font-size:0.84rem;background:#fff7ed;border:2px solid #fdba74;border-left:6px solid #b45309;border-radius:9px;padding:8px 10px;color:#7c2d12;"></div>
                 <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px;">
                     <button type="button" class="btn btn-outline" id="evaCopyBtn" style="border-color:#7c5cd6;color:#5b3fa8;"><i class="fas fa-copy"></i> Copy text</button>
+                    <button type="button" class="btn" id="evaSebDraftBtn" style="background:#b45309;color:#fff;border-color:#b45309;" title="Sebastien profiles this prospect (their site, its style, socials, your notes and the findings) and writes the sharp, personalized email draft for you"><i class="fas fa-user-tie"></i> Sebastien: profile &amp; write</button>
                     <button type="button" class="btn" id="evaSebVerifyBtn" style="background:#b45309;color:#fff;border-color:#b45309;display:none;" title="WebSwan Media Network draft: have Sebastien check the pricing and positioning before you save or send it"><i class="fas fa-user-tie"></i> Verify with Sebastien</button>
                     <button type="button" class="btn" id="evaSaveBtn" style="background:#7c5cd6;color:#fff;border-color:#7c5cd6;"><i class="fab fa-google"></i> Save to Gmail Drafts</button>
                     <button type="button" class="btn" id="evaReadyBtn" style="background:#5b7083;color:#fff;border-color:#5b7083;" title="Audit attached: hands this lead to Eva (light grey) so she can edit the email from your notes and push it to Gmail"><i class="fas fa-paperclip"></i> Audit attached — send to Eva</button>
                 </div>
-                <p style="font-size:0.72rem;color:#6b7c8f;margin:8px 0 0;">Nothing is sent. The draft waits in Gmail (account you pick in the Google window, from designs@thewebswan.com) until you press Send.</p>
+                <p style="font-size:0.72rem;color:#6b7c8f;margin:8px 0 0;">Nothing is sent. The draft waits in Gmail (in the Google window pick <b>thewebswann@gmail.com</b> — your business account, not the 373 one) until you press Send.</p>
             </div>
         </div>
 
@@ -9026,6 +9027,38 @@
                     return '📞 ' + nm + ' will follow up after ' + tmEsc(new Date(d.notBefore).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + (d.paused ? ' <span style="color:#8a5a00">(the auto-dialer is paused in Voice Studio right now)</span>' : '') + '.';
                 } catch (e) { return '<span style="color:#b42318">📞 Not handed to a caller yet: ' + tmEsc(e.message || e) + '</span>'; }
             }
+            // Tania, Nov 30: grey (and WebSwan web-design) leads go to Sebastien FIRST -- he profiles the prospect
+            // on the server (their site + its style, a social/reputation search, the findings and your notes) and
+            // writes the sharp, personalized draft, which drops straight into the Subject/Message boxes here. Then
+            // you (or Eva) Save to Gmail Drafts as usual -- the lead turns light green and the rest of the flow
+            // (Sebastien writes Rachel's script, Rachel calls next day 8am) already runs on the server.
+            async function evaSebastienDraft() {
+                const l = evaLead; if (!l) { showToast('Open a lead first.', 'error'); return; }
+                const btn = document.getElementById('evaSebDraftBtn'); const old = btn ? btn.innerHTML : '';
+                if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sebastien is profiling…'; }
+                const msg = document.getElementById('evaMsg'); if (msg) { msg.style.color = '#8a5a00'; msg.textContent = '🔎 Sebastien is profiling the prospect and writing the draft…'; }
+                try {
+                    const tok = await window.wpGmail.idToken(); if (!tok) { showToast('Sign in with Google first.', 'error'); if (msg) msg.textContent = ''; return; }
+                    const findings = (evaIssues || []).filter(i => i.on).map(i => i.label).join('; ');
+                    const leadPayload = {
+                        to: (document.getElementById('evaTo').value || l.email || '').trim(),
+                        contact: l.decisionMakerName || l.contact || l.name || '',
+                        business: l.companyName || l.name || l.practice || '',
+                        website: l.website || l.url || '',
+                        state: (document.getElementById('evaState') || {}).value || l.state || '',
+                        findings: findings,
+                        notes: [l.myNotes, l.comment].filter(Boolean).join(' | ').slice(0, 2000),
+                        industry: l.industry || l.serviceInterested || ''
+                    };
+                    const r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'sebastien_draft_email', lead: leadPayload }) });
+                    const d = await r.json().catch(() => ({}));
+                    if (!r.ok) { if (msg) { msg.style.color = '#b42318'; msg.textContent = d.error || 'Sebastien could not draft it just now.'; } return; }
+                    if (d.subject) document.getElementById('evaSubject').value = d.subject;
+                    if (d.body) document.getElementById('evaBody').value = d.body;
+                    if (msg) { msg.style.color = '#157a5e'; msg.textContent = '✍️ Sebastien profiled them' + (d.researched && d.researched.website ? ' (read their site' + (d.researched.social ? ' + socials' : '') + ')' : '') + ' and wrote the draft. Review it, then Save to Gmail Drafts.'; }
+                } catch (e) { if (msg) { msg.style.color = '#b42318'; msg.textContent = 'Sebastien: ' + (e.message || e); } }
+                finally { if (btn) { btn.disabled = false; btn.innerHTML = old; } }
+            }
             function evaJimmyBrief() {
                 const l = evaLead || {};
                 return 'Jimmy, please make a one-page flyer for ' + (l.companyName || l.name || 'this business') + (l.industry ? ' (' + l.industry + ')' : '') + (l.website ? ', website ' + l.website : '') + '.\n'
@@ -9041,6 +9074,7 @@
                 if (id === 'evaSaveBtn') evaSave();
                 if (id === 'evaReadyBtn') evaReady();
                 if (id === 'evaSebVerifyBtn') evaVerifyWithSebastien();
+                if (id === 'evaSebDraftBtn') evaSebastienDraft();
                 if (id === 'evaScanBtn') evaScan();
                 if (id === 'evaReplyBtn') {
                     const rep = document.getElementById('evaReply').value.trim(), out = document.getElementById('evaReplyMsg');
