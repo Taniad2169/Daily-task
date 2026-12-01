@@ -8409,8 +8409,24 @@
                     bar.querySelector('audio').src = url;
                     bar.querySelector('button').onclick = () => { const a = bar.querySelector('audio'); if (a) a.pause(); URL.revokeObjectURL(url); bar.remove(); };
                 } catch (e) {
-                    showToast('Couldn\'t play it here (' + e.message + '). Opening Voice Studio…', 'error');
-                    window.open(vsLink, '_blank', 'noopener');
+                    // Tania, Dec 1 2026: "when i click on the headset to listen to a recording it shouldn't be
+                    // opening voice studio it should allow me to listen to the recording." It always DID try to
+                    // play inline first -- this catch only runs when the fetch actually failed -- but jumping
+                    // straight to Voice Studio hid the real reason and yanked her out of WorkPilot. Now it stays
+                    // put, says plainly why it could not play, and leaves Voice Studio as a button she can choose.
+                    const why = String((e && e.message) || e);
+                    const friendly = /sign in/i.test(why) ? 'WorkPilot needs you signed in with Google again before it can fetch a recording.'
+                        : /404|no recording/i.test(why) ? 'Cartesia has no recording saved for this call yet -- short calls and calls that never connected never get one.'
+                        : /recording error 5|502/i.test(why) ? 'Cartesia did not return the audio just now. Give it a minute and press the headset again.'
+                        : why;
+                    let bar = document.getElementById('wpRecBar');
+                    if (!bar) { bar = document.createElement('div'); bar.id = 'wpRecBar'; bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:100000;background:#fff;border:1px solid #f0b4b4;border-radius:14px;padding:10px 12px;box-shadow:0 8px 30px rgba(0,0,0,.18);display:flex;gap:10px;align-items:center;flex-wrap:wrap'; document.body.appendChild(bar); }
+                    bar.innerHTML = '<strong style="font-size:14px;color:#b42318">🎧 Couldn\'t play that recording</strong>'
+                        + '<span style="flex:1;min-width:200px;font-size:13px;color:#475467"></span>'
+                        + '<a href="' + vsLink + '" target="_blank" rel="noopener" style="font-size:13px">Open in Voice Studio</a>'
+                        + '<button type="button" style="border:0;background:#eef2f7;border-radius:8px;padding:6px 10px;cursor:pointer">✕ Close</button>';
+                    bar.querySelector('span').textContent = friendly;
+                    bar.querySelector('button').onclick = () => bar.remove();
                 }
             }
             // Edits Tania makes to a telemarketing / AI-call lead (name, email, comments...) stay on this device and are reapplied after every refresh.
