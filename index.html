@@ -7779,13 +7779,35 @@
             window.openMariskaPanel = openMariskaPanel; // same inline-onclick scoping fix as Dispatch above
             // Green-dot polling: light her button when she has something new and her panel isn't already open.
             // Tania, Nov 24/25: "a green little light on her button so I can read or voice talk to her."
+            // Tania, Dec 1 2026 -- NETLIFY CREDIT EMERGENCY ("whatever is leaking and causing me to lose so many
+            // credits, lock it up... i already paid 50 dollars to netlify in 3 weeks"). Measured on her real
+            // Netlify observability data: the `team` function took 15,200 invocations in 7 days, far more than
+            // every scheduled job on the account combined. Cause: WorkPilot's four pollers were gated on
+            // document.visibilityState alone, and a tab left OPEN AND FRONTMOST (a second monitor, or simply
+            // never switched away from) reports 'visible' forever -- so they kept calling the team function
+            // about 75 times an hour, around the clock, with nobody at the keyboard. ~1,800 calls a day.
+            // Fix: a poll now also requires RECENT HUMAN ACTIVITY. Any mouse move, key, click, scroll or touch
+            // marks the page active; after 10 quiet minutes every poller goes silent until she touches the page
+            // again, at which point they all catch up immediately so she never waits on stale data. Nothing
+            // about WHAT they fetch or show changed -- only that they stop running for an empty chair.
+            window.wpLastActivity = Date.now();
+            window.WP_IDLE_MS = 10 * 60 * 1000;
+            window.wpActive = function () { return document.visibilityState === 'visible' && (Date.now() - window.wpLastActivity) < window.WP_IDLE_MS; };
+            window.wpPollCatchUp = function () {}; // replaced below, once the pollers exist
+            ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'].forEach(function (ev) {
+                document.addEventListener(ev, function () {
+                    var wasIdle = (Date.now() - window.wpLastActivity) >= window.WP_IDLE_MS;
+                    window.wpLastActivity = Date.now();
+                    if (wasIdle) { try { window.wpPollCatchUp(); } catch (e) {} }
+                }, { passive: true, capture: true });
+            });
             async function mariskaCheckNew() {
                 try {
                     // Tania, Nov 25 (Netlify credit leak): this is just an unread-message dot, not a live alert --
                     // it doesn't need to poll the team function while the tab isn't even the one she's looking at
                     // (background tab, minimized window). Every 2 minutes, all day, with WorkPilot just left open,
                     // was real function-invocation volume for a dot nobody could see anyway.
-                    if (document.visibilityState !== 'visible') return;
+                    if (!window.wpActive()) return; // Dec 1: visible AND recently used -- see the idle note above
                     if (document.getElementById('mariskaOverlay')) return; // already open, she's being read right now
                     const tok = window.wpGmail && await window.wpGmail.idToken(); if (!tok) return;
                     const r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'history', agent: 'mariska' }) });
@@ -7798,7 +7820,7 @@
                     if (dot) dot.style.display = (lastAgent.id && lastAgent.id !== seen) ? 'block' : 'none';
                 } catch (e) { /* a failed check just leaves the dot as it was */ }
             }
-            setInterval(mariskaCheckNew, 120000);
+            setInterval(mariskaCheckNew, 300000); // Dec 1: every 5 min (was 2) -- it's an unread dot, not a live alert
             setTimeout(mariskaCheckNew, 5000);
             function openWpSpotter() {
                 const old = document.getElementById('wpsOverlay'); if (old) old.remove();
@@ -10133,18 +10155,24 @@
             // (no point checking a queue nobody is watching), poll every 4 minutes instead of every 90
             // seconds while it IS active, and catch up right away the moment she switches back to the tab
             // instead of making her wait out the rest of the interval.
-            const wpPollGate = (fn) => async () => { if (document.visibilityState !== 'visible') return; try { await fn(); } catch (e) { console.warn('wpPollGate', e); } };
+            const wpPollGate = (fn) => async () => { if (!window.wpActive()) return; try { await fn(); } catch (e) { console.warn('wpPollGate', e); } }; // Dec 1: now idle-aware, not just visibility-aware
             const pollSebastienQueueGated = wpPollGate(pollSebastienQueue);
             const pollSentinelDiyQueueGated = wpPollGate(pollSentinelDiyQueue);
             const pollPackageLeadsQueueGated = wpPollGate(pollPackageLeadsQueue);
             pollSebastienQueueGated();
-            setInterval(pollSebastienQueueGated, 240000);
+            setInterval(pollSebastienQueueGated, 360000); // Dec 1: every 6 min (was 4) -- these are handoff queues, not live alerts
             pollSentinelDiyQueueGated();
-            setInterval(pollSentinelDiyQueueGated, 240000);
+            setInterval(pollSentinelDiyQueueGated, 360000);
             pollPackageLeadsQueueGated();
-            setInterval(pollPackageLeadsQueueGated, 240000);
+            setInterval(pollPackageLeadsQueueGated, 360000);
+            // Dec 1: one catch-up for every poller, fired both when she returns to the tab AND when she touches
+            // the page after being idle -- so going quiet for the night never costs her a stale screen.
+            window.wpPollCatchUp = function () {
+                pollSebastienQueueGated(); pollSentinelDiyQueueGated(); pollPackageLeadsQueueGated();
+                try { if (typeof mariskaCheckNew === 'function') mariskaCheckNew(); } catch (e) {}
+            };
             document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'visible') { pollSebastienQueueGated(); pollSentinelDiyQueueGated(); pollPackageLeadsQueueGated(); }
+                if (document.visibilityState === 'visible') { window.wpLastActivity = Date.now(); window.wpPollCatchUp(); }
             });
             fetchTelemarketingLeads(false);
             const tmPushToFormBtn = document.getElementById('tmPushToFormBtn');
