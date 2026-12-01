@@ -4473,7 +4473,7 @@
             // Saved in 'webswan_tania_calls' (synced like Future Calls). Colors, Done and notes are SHARED with the lead's own row:
             // change them here and they change on the Completed / telemarketing list too. Removing sets removedAt so it syncs.
             const TC_COLORS = [['yellow', '#ffd600', 'Yellow: spoke to a person, call back'], ['green', '#2e7d32', 'Green: they asked for an email / email not sent yet'], ['orange', '#f57c00', 'Orange: hot lead'], ['lightgrey', '#cbd0d8', "Light grey: send to Eva's queue to edit from my notes and push to Gmail drafts"], ['lightgreen', '#bfe3c4', 'Light green: the draft is in Gmail'], ['blue', '#1565c0', 'Blue: no answer / voicemail'], ['lavender', '#c4a8f5', 'Lavender: I owe them the audit'], ['sky', '#50b9fa', 'Sky: I have an appointment'], ['jennagreen', '#3a9e05', "Jenna's green: hers to call"], ['rachelgreen', '#16a34a', "Rachel's green: Sebastien profiled her, script's ready -- hers to call this morning"], ['investor', '#92400e', "Tania's Investors: PR / funding / economic-development contact"]];
-            const TC_RANK = { orange: 6, sky: 5, green: 4, yellow: 3, lavender: 2, lightgrey: 1, lightgreen: 1, blue: 0, investor: 5 };
+            const TC_RANK = { orange: 7, green: 6, sky: 5, lightgreen: 4, lightgrey: 3, yellow: 2, blue: 1, lavender: 0, jennagreen: -1, rachelgreen: -1, investor: -1 };
             const tcOpenRows = new Set();
             const tcClean = (v) => { v = String(v == null ? '' : v).trim(); return /^no (name|phone|email|url|comment)$/i.test(v) ? '' : v; };
             function tcLoad() { try { const a = JSON.parse(localStorage.getItem('webswan_tania_calls') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
@@ -7211,7 +7211,14 @@
             }
             // Tania's own color for a telemarketing / AI-call lead. Orange = hot (email + appointment). Green = got an email, transferred to Rachel or got Rachel's number.
             // Yellow = spoke to a real person (call back later / need to speak to someone else). Blue = hang up, voicemail, phone menu ("press 1") or another AI.
-            const TM_RANK = { darkblue: -1, blue: 0, yellow: 1, green: 2, lavender: 3, orange: 4, lightgreen: 4, sky: 5, lightgrey: 100 }; // Tania, Nov 17: lightgrey (Eva's queue) always leads the list now, above every other color; darkblue = hang up, ranks just under blue (no answer/voicemail/automated). Nov 11: lavender = Tania still owes the audit; lightgreen = the draft is in Gmail waiting for Tania; sky (#50b9fa) = her own appointment
+            const TM_RANK = { orange: 7, green: 6, sky: 5, lightgreen: 4, lightgrey: 3, yellow: 2, lavender: 1, jennagreen: 1, rachelpink: 1, investor: 1, blue: 0, darkblue: -1 }; // Tania, Dec 1 2026: her real order, top to bottom, inside the "real conversations" bucket (tmRank >= 1) -- orange
+// (hot: email + appointment), green (got email), sky (her own appointment with the doctor/attorney), lightgreen
+// (Eva put the draft in Gmail), lightgrey (Sebastien's to inspect before Eva), yellow (spoke to a person); lavender
+// (still owed the audit), Jenna's/Rachel's own colors and investor are real-conversation leads too but go after
+// yellow, same as she said ("everything else goes after"), so they stay >=1 and in this bucket, just at the
+// bottom of it. blue and darkblue stay <=0, their OWN bucket below this one (the "no real conversation" section --
+// no answer/voicemail/automated/hang up), unchanged from before. Supersedes the Nov 17/Nov 11 order below, which
+// had lightgrey ranked highest of all (100) and sky above orange.
 
             // ===== Lead Spotter inside WorkPilot (Tania, Nov 16) =====
             // Searches public posts (through Lead Prospector's /api/intent, same access code as the website scan) for people asking
