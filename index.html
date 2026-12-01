@@ -7820,7 +7820,12 @@
                     if (dot) dot.style.display = (lastAgent.id && lastAgent.id !== seen) ? 'block' : 'none';
                 } catch (e) { /* a failed check just leaves the dot as it was */ }
             }
-            setInterval(mariskaCheckNew, 300000); // Dec 1: every 5 min (was 2) -- it's an unread dot, not a live alert
+            // Tania, Dec 1: "why is mariska running every 2 minutes boo shut that down please" -- the recurring
+            // timer is GONE, not just slowed. Her unread dot is now checked only at the moments it could
+            // actually matter: once when WorkPilot opens (just below), and again whenever Tania comes back to
+            // the tab or touches the page after being idle (window.wpPollCatchUp, set up further down). With
+            // WorkPilot sitting open and untouched this now makes ZERO calls to the team function, where
+            // before it made one every 2 minutes forever.
             setTimeout(mariskaCheckNew, 5000);
             function openWpSpotter() {
                 const old = document.getElementById('wpsOverlay'); if (old) old.remove();
