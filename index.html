@@ -2126,6 +2126,7 @@
                 <h1><i class="fas fa-feather-alt"></i> WebSwan <span style="font-weight:300;color:#0077b6;">·</span> WorkPilot</h1>
                 <div class="header-actions">
                     <div class="wp-find" role="search"><i class="fas fa-search" aria-hidden="true"></i><input type="search" id="wpBtnSearch" placeholder="Find a button: residual, audit, language…" aria-label="Find a button" autocomplete="off"><span id="wpBtnCount" class="wp-find-count"></span></div>
+                    <button type="button" class="btn btn-outline" id="wpRefreshLeadsBtn" onclick="wpRefreshAllLeads()" style="border-color:#16a34a;color:#15803d;" title="Refresh / reload ALL leads in WorkPilot — telemarketing, Voice Studio AI calls (with their recordings), Lead Prospector and your own leads. Use this anytime leads look stale or missing."><i class="fas fa-sync"></i> Refresh Leads</button>
                     <a class="btn btn-outline" href="https://silver-malabi-1a1324.netlify.app/" target="_blank" rel="noopener noreferrer" style="border-color:#0891b2;color:#0891b2;"><i class="fas fa-vial"></i> Tech Test · Audit Lab</a>
                     <a class="btn btn-outline" href="webswan-audit-command-center.html" target="_blank" rel="noopener" style="border-color:#16a34a;color:#16a34a;"><i class="fas fa-user-shield"></i> Compliance Audit</a>
                     <a class="btn btn-outline" href="webswan-website-appraisal.html" target="_blank" rel="noopener" style="border-color:#2586e6;color:#2586e6;" title="Website Appraisal Lab: value a website, find what's holding it back, quote fixes or a redesign (appraisal valuation worth)"><i class="fas fa-gem"></i> Website Appraisal</a>
@@ -8260,7 +8261,7 @@
                 // Tania, Nov 30: typing "refresh" slides down to the Refresh (and Find social media) buttons on
                 // the telemarketing/AI leads, instead of jumping to a lead row.
                 if (/refresh/.test(q)) {
-                    const rb = document.getElementById('tmRefreshBtn');
+                    const rb = document.getElementById('tmRefreshBtn') || document.getElementById('wpRefreshLeadsBtn');
                     if (rb) { rb.scrollIntoView({ behavior: 'smooth', block: 'center' }); rb.classList.add('lead-card-flash'); setTimeout(() => rb.classList.remove('lead-card-flash'), 1600); }
                     else { showToast('No Refresh button on screen right now.', 'error'); }
                     return;
@@ -9253,6 +9254,24 @@
                 } catch (err) { showToast('❌ Could not load Prospector leads: ' + (err && err.message || err), 'error'); }
                 finally { b.disabled = false; b.innerHTML = old; }
             });
+            // Tania, Nov 30: ONE button that refreshes/reloads EVERY lead in WorkPilot from the live database --
+            // telemarketing, Voice Studio AI calls (with their call recordings), Lead Prospector and her own
+            // Lead-Form leads -- then repaints every list. It lives in the header so it is ALWAYS here (and
+            // Dispatch/Mariska can find and click it for her). Exposed on window so the inline onclick resolves
+            // outside the app's big IIFE.
+            async function wpRefreshAllLeads() {
+                const btn = document.getElementById('wpRefreshLeadsBtn'); const old = btn ? btn.innerHTML : '';
+                if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Refreshing…'; }
+                try {
+                    if (typeof fetchTelemarketingLeads === 'function') await fetchTelemarketingLeads(true);
+                    try { if (typeof renderTelemarketingLeads === 'function') renderTelemarketingLeads(); } catch (e) {}
+                    try { if (typeof renderLeads === 'function') renderLeads(); } catch (e) {}
+                    try { if (typeof renderCompleted === 'function') renderCompleted(); } catch (e) {}
+                    showToast('🔄 All leads refreshed — telemarketing, Voice Studio (with recordings), Prospector and your own.', 'success');
+                } catch (e) { showToast('Could not refresh leads: ' + (e && e.message || e), 'error'); }
+                finally { if (btn) { btn.disabled = false; btn.innerHTML = old; } }
+            }
+            window.wpRefreshAllLeads = wpRefreshAllLeads;
             async function fetchTelemarketingLeads(manual) {
                 if (!window.dailyFirebase || !window.dailyFirebase.loadTelemarketingLeads) return;
                 try {
