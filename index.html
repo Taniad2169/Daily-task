@@ -2132,6 +2132,7 @@
                     <a class="btn btn-outline" href="webswan-website-appraisal.html" target="_blank" rel="noopener" style="border-color:#2586e6;color:#2586e6;" title="Website Appraisal Lab: value a website, find what's holding it back, quote fixes or a redesign (appraisal valuation worth)"><i class="fas fa-gem"></i> Website Appraisal</a>
                     <a class="btn btn-outline" href="https://taniad2169.github.io/webswan-dagigoia-task/swan-video/admin.html" target="_blank" rel="noopener noreferrer" style="border-color:#0be0c0;color:#0b6b70;" title="Swan Video back office: pick a website from the dropdown to change its videos, Watch-next specials, greeting, Rachel, Start-your-project and Estimate buttons"><i class="fas fa-video"></i> Video Back Office</a>
                     <a class="btn btn-outline" href="https://claude.ai/artifact/1sLyCTq95VBc5jGwZqK1FE" target="_blank" rel="noopener noreferrer" style="border-color:#7c3aed;color:#7c3aed;" title="Product cheatsheet: Sentinel Audit &amp; Autofix, Sentinel in Studio, Sentinell DIY, and WebSwan Video Maker -- how to use each one"><i class="fas fa-book"></i> Cheatsheet</a>
+                    <button class="btn btn-outline" id="wpColorCodesBtn" type="button" style="border-color:#f57c00;color:#f57c00;font-weight:700;" title="Every color used anywhere in WorkPilot and the AI Calls board, in one place"><i class="fas fa-palette"></i> Color Codes</button>
                     <a class="btn btn-outline" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" style="border-color:#ff0000;color:#c4302b;" title="YouTube: open it to search and play videos (meditation audio, research, anything). Say &quot;open youtube&quot; to Mariska or Dispatch and they'll open this for you."><i class="fab fa-youtube"></i> YouTube</a>
                     <a class="btn btn-outline" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" style="border-color:#34a853;color:#188038;" title="Google Maps: open it to search places, addresses, businesses and directions. Say &quot;open google maps&quot; to Mariska or Dispatch and they'll open it for you."><i class="fas fa-map-marked-alt"></i> Google Maps</a>
                     <a class="btn btn-outline" href="https://calendar.app.google/V5vTgj1L22g4YvTq5" target="_blank" rel="noopener noreferrer" style="border-color:#339cde;color:#1f6fa3;" title="Your Google Calendar booking page (thewebswann@gmail.com)"><i class="fas fa-calendar-check"></i> Book a Call</a>
@@ -2239,6 +2240,26 @@
                 <button class="btn btn-outline" id="jcOpenBtn" type="button" style="border-color:#3a9e05;color:#3a9e05;font-weight:700;">🕵️‍♀️ Jenna's Calls <span id="jcBadge" style="background:#3a9e05;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
                 <button class="btn btn-outline" id="acOpenBtn" type="button" style="border-color:#7c3aed;color:#7c3aed;font-weight:700;">🗣️ Mariska's Calls <span id="acBadge" style="background:#7c3aed;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
                 <button class="btn btn-outline" id="rcOpenBtn" type="button" style="border-color:#e0117a;color:#e0117a;font-weight:700;">📞 Rachel's Calls <span id="rcBadge" style="background:#e0117a;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
+            </div>
+
+            <!-- ===== WORKFLOW COLOR CODES CHEATSHEET (Tania, Dec 2 2026) ===== -->
+            <div id="wpColorCodesModal" hidden style="position:fixed;inset:0;background:rgba(10,25,45,.55);z-index:9999;overflow:auto;padding:16px;">
+                <div style="max-width:780px;margin:24px auto;background:#fff;border-radius:14px;padding:24px;box-shadow:0 10px 40px rgba(0,0,0,.3);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                        <h2 style="margin:0;color:#1b2a4a;"><i class="fas fa-palette"></i> Workflow Color Codes</h2>
+                        <button id="wpColorCodesCloseBtn" type="button" class="btn btn-outline" style="border-color:#64748b;color:#64748b;">Close</button>
+                    </div>
+                    <p style="color:#64748b;margin:4px 0 18px;">Every dot color used in WorkPilot, what it means, and where you'll see it. <b>All orange = hot leads, your calls.</b> As of Dec 2 2026: only Rachel ever turns a lead orange, after she's gotten the email and the prospect is on track to actually talk to Jonathan or Mariska -- George, Jenna and Monica can never set it themselves anymore (they can't even book an appointment live on a call now, the tool was pulled from their agents).</p>
+
+                    <h3 style="color:#1b2a4a;border-bottom:2px solid #f1f5f9;padding-bottom:6px;">🟣 AI Calls board (the lavender pipeline) -- the dots on each AI-call lead card</h3>
+                    <div id="wpColorCodesAi" style="display:flex;flex-direction:column;gap:6px;margin:10px 0 20px;"></div>
+
+                    <h3 style="color:#1b2a4a;border-bottom:2px solid #f1f5f9;padding-bottom:6px;">📒 Tania's / Jenna's / Mariska's / Rachel's Calls (the older call-card boards)</h3>
+                    <div id="wpColorCodesTc" style="display:flex;flex-direction:column;gap:6px;margin:10px 0 20px;"></div>
+
+                    <h3 style="color:#1b2a4a;border-bottom:2px solid #f1f5f9;padding-bottom:6px;">📋 Highlight Key (the main lead list, at the top of Tasks)</h3>
+                    <div id="wpColorCodesHl" style="display:flex;flex-direction:column;gap:6px;margin:10px 0 4px;"></div>
+                </div>
             </div>
 
             <!-- ===== FUTURE CALLS (prospects who asked for a call back 1 month or more out) ===== -->
@@ -4474,6 +4495,10 @@
             // Saved in 'webswan_tania_calls' (synced like Future Calls). Colors, Done and notes are SHARED with the lead's own row:
             // change them here and they change on the Completed / telemarketing list too. Removing sets removedAt so it syncs.
             const TC_COLORS = [['yellow', '#ffd600', 'Yellow: spoke to a person, call back'], ['green', '#2e7d32', 'Green: they asked for an email / email not sent yet'], ['orange', '#f57c00', 'Orange: hot lead'], ['lightgrey', '#cbd0d8', "Light grey: send to Eva's queue to edit from my notes and push to Gmail drafts"], ['lightgreen', '#bfe3c4', 'Light green: the draft is in Gmail'], ['blue', '#1565c0', 'Blue: no answer / voicemail'], ['lavender', '#c4a8f5', 'Lavender: I owe them the audit'], ['sky', '#50b9fa', 'Sky: I have an appointment'], ['jennagreen', '#3a9e05', "Jenna's green: hers to call"], ['rachelgreen', '#16a34a', "Rachel's green: Sebastien profiled her, script's ready -- hers to call this morning"], ['investor', '#92400e', "Tania's Investors: PR / funding / economic-development contact"]];
+            // Tania, Dec 2 2026: the AI Calls board's own dot legend, pulled out to one named constant so the
+            // Workflow Color Codes cheatsheet (wpColorCodesBtn) reads the exact same list the dots themselves use
+            // -- one source of truth, no second copy to drift out of sync.
+            const AI_COLOR_LEGEND = [['blue', '#1d4ed8', 'Light blue: no answer, voicemail, automated system, phone menu'], ['darkblue', '#0a3d62', 'Dark blue: hang up'], ['yellow', '#ffd600', 'Yellow: spoke to a person (call back later)'], ['green', '#2e7d32', "Green: got an email, transferred to Rachel or got Rachel's number"], ['lavender', '#c4a8f5', "Lavender: audit attached — Sebastien's queue to research and draft the email"], ['orange', '#f57c00', "Orange: hot lead -- email + appointment, Rachel's call alone, never a cold caller's"], ['sky', '#50b9fa', 'Sky blue: I have an appointment to talk to the doctor/attorney'], ['lightgrey', '#cbd0d8', "Light grey: Sebastien and Jonathan already wrote it — Eva just pushes it to Gmail"], ['lightgreen', '#bfe3c4', 'Light green: the draft is in Gmail with the audit, ready for you to review and send'], ['jennagreen', '#3a9e05', "Jenna's green: hers to call this week"], ['rachelpink', '#e0117a', "Rachel's pink: callback appointment, hers to call"]];
             const TC_RANK = { orange: 7, green: 6, sky: 5, lightgreen: 4, lightgrey: 3, yellow: 2, blue: 1, lavender: 0, jennagreen: -1, rachelgreen: -1, investor: -1 };
             const tcOpenRows = new Set();
             const tcClean = (v) => { v = String(v == null ? '' : v).trim(); return /^no (name|phone|email|url|comment)$/i.test(v) ? '' : v; };
@@ -4759,6 +4784,29 @@
                 renderTaniaCalls();
             }
             setupTaniaCalls();
+            // Tania, Dec 2 2026: Workflow Color Codes cheatsheet -- every dot color in one place, read straight
+            // from the same AI_COLOR_LEGEND / TC_COLORS arrays the real dots use, plus the static Highlight Key.
+            (function setupColorCodesCheatsheet() {
+                const modal = document.getElementById('wpColorCodesModal'); if (!modal) return;
+                const row = (bg, t) => `<div style="display:flex;align-items:center;gap:10px;"><span style="width:16px;height:16px;border-radius:50%;flex:0 0 auto;background:${bg};border:1px solid rgba(0,0,0,.15);"></span><span style="color:#334155;font-size:14px;">${t}</span></div>`;
+                const aiEl = document.getElementById('wpColorCodesAi');
+                if (aiEl) aiEl.innerHTML = AI_COLOR_LEGEND.map(([, bg, t]) => row(bg, t)).join('');
+                const tcEl = document.getElementById('wpColorCodesTc');
+                if (tcEl) tcEl.innerHTML = TC_COLORS.map(([, bg, t]) => row(bg, t)).join('');
+                const hlEl = document.getElementById('wpColorCodesHl');
+                const hlSrc = document.getElementById('highlightCheatSheet');
+                if (hlEl && hlSrc) {
+                    hlEl.innerHTML = Array.from(hlSrc.querySelectorAll('.cheat-item')).map(item => {
+                        const dot = item.querySelector('.cheat-dot');
+                        const bg = dot ? dot.style.background : '#ccc';
+                        const label = item.textContent.trim();
+                        return row(bg, label);
+                    }).join('');
+                }
+                document.getElementById('wpColorCodesBtn').addEventListener('click', () => { modal.hidden = false; });
+                document.getElementById('wpColorCodesCloseBtn').addEventListener('click', () => { modal.hidden = true; });
+                modal.addEventListener('click', e => { if (e.target === modal) modal.hidden = true; });
+            })();
 
             // ===== JENNA'S CALLS — same structure as Tania's Calls above, for her weekly batch =====
             const jcOpenRows = new Set();
@@ -8041,7 +8089,15 @@
                 const aiRachel = (l) => /transferred to rachel|got rachel'?s number|transferr?(ed|ing) (you |them |the caller )?(over )?to rachel|rachel'?s (number|direct line)|(239)\D{0,4}667\D{0,3}0151|(347)\D{0,4}646\D{0,3}7086|(316)\D{0,4}248\D{0,3}6839/i.test(String(l.category || l.status || '') + ' ' + String(l.comment || '').replace(/^What they said:.*$/gim, ''));
                 const aiAuto = (l) => {
                     const c = String(l.category || l.status || '');
-                    if (/appointment/i.test(c)) return 'orange';                                        // hot: email + appointment
+                    // Tania, Dec 2 2026: cold callers (George, Jenna, Monica, Alek) never set an appointment
+                    // themselves anymore -- only Rachel does, after the email, and only once the prospect is
+                    // actually on track to speak with Jonathan or Mariska. So a cold caller's own call can never
+                    // turn a lead orange, even if its outcome text happens to say "appointment" (their script
+                    // mentions the word in the close line now). Backend fix too: see TOOLSET in voice-calls.mjs --
+                    // cold callers no longer carry the check_availability/book_appointment tools at all.
+                    const aiAgentLabel = String(l.telemarketerId || l.agent || '');
+                    const aiColdCaller = /^(george|jenna|monica|alek)\b/i.test(aiAgentLabel);
+                    if (/appointment/i.test(c) && !aiColdCaller) return 'orange';                        // hot: Rachel booked it -- never a cold caller
                     if (/hang ?up/i.test(c)) return 'darkblue';                                        // they picked up, then hung up
                     if (/voicemail|no answer|automated|phone menu|wrong number/i.test(c)) return 'blue'; // no answer, voicemail, automated system, phone menu
                     if (aiRachel(l) && aiGood(l)) return 'green';                                       // transferred to Rachel / got her number
@@ -8124,7 +8180,7 @@
                             ${tmSiteBtn(lead)}
                             ${tmCallId(lead) ? `<button class="tm-push-btn tm-listen-btn" data-call-id="${tmCallId(lead)}" title="Listen to the call recording right here" style="color:#1d4ed8;"><i class="fas fa-headphones"></i></button>` : ''}
                             <button class="tm-haitian-btn" data-tm-id="${lead.id}" title="${isHaitianLead(lead) ? 'Tagged Haitian-owned — click to untag' : 'Tag as Haitian-owned'}" aria-label="Tag Haitian-owned" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:2px 4px;opacity:${isHaitianLead(lead) ? '1' : '0.3'};">🇭🇹</button>
-                            <span class="tm-color-dots" style="display:inline-flex;gap:4px;align-items:center;">${[['blue', '#1d4ed8', 'Light blue: no answer, voicemail, automated system, phone menu'], ['darkblue', '#0a3d62', 'Dark blue: hang up'], ['yellow', '#ffd600', 'Yellow: spoke to a person (call back later)'], ['green', '#2e7d32', "Green: got an email, transferred to Rachel or got Rachel's number"], ['lavender', '#c4a8f5', "Lavender: audit attached — Sebastien's queue to research and draft the email"], ['orange', '#f57c00', 'Orange: hot lead, email + appointment'], ['sky', '#50b9fa', 'Sky blue: I have an appointment to talk to the doctor/attorney'], ['lightgrey', '#cbd0d8', "Light grey: Sebastien and Jonathan already wrote it — Eva just pushes it to Gmail"], ['lightgreen', '#bfe3c4', 'Light green: the draft is in Gmail with the audit, ready for you to review and send'], ['jennagreen', '#3a9e05', "Jenna's green: hers to call this week"], ['rachelpink', '#e0117a', "Rachel's pink: callback appointment, hers to call"]].map(([c, bg, t]) => `<button class="tm-color-btn" data-tm-id="${lead.id}" data-color="${c}" title="${t}" aria-label="${t}" style="width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 ${tmColorOf(lead) === c ? '3px #111' : '1px #9aa'};background:${bg};cursor:pointer;padding:0;"></button>`).join('')}${tmColors[String(lead.id)] ? `<button class="tm-color-btn" data-tm-id="${lead.id}" data-color="" title="Undo: go back to the automatic color" aria-label="Undo color" style="border:1px solid #9aa;background:#fff;border-radius:10px;font-size:11px;padding:0 6px;height:18px;cursor:pointer;">↺ undo</button>` : ''}</span>
+                            <span class="tm-color-dots" style="display:inline-flex;gap:4px;align-items:center;">${AI_COLOR_LEGEND.map(([c, bg, t]) => `<button class="tm-color-btn" data-tm-id="${lead.id}" data-color="${c}" title="${t}" aria-label="${t}" style="width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 ${tmColorOf(lead) === c ? '3px #111' : '1px #9aa'};background:${bg};cursor:pointer;padding:0;"></button>`).join('')}${tmColors[String(lead.id)] ? `<button class="tm-color-btn" data-tm-id="${lead.id}" data-color="" title="Undo: go back to the automatic color" aria-label="Undo color" style="border:1px solid #9aa;background:#fff;border-radius:10px;font-size:11px;padding:0 6px;height:18px;cursor:pointer;">↺ undo</button>` : ''}</span>
                             <button class="tm-done-btn tm-done-pill${done ? ' is-done' : ''}" data-tm-id="${lead.id}" title="${done ? 'Clear the check — mark not done' : 'Click after you call or make an audit for this lead, so you know you already did it'}" aria-label="Mark done">${done ? '✓ Done' : '☐ Done'}</button>
                             <button class="tm-tania-btn" data-tm-id="${lead.id}" title="Move to Tania's Calls (it stays here too)" aria-label="Move to Tania's Calls" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:2px 4px;">📒</button>
                             <button class="tm-jenna-btn" data-tm-id="${lead.id}" title="Move to Jenna's Calls (it stays here too)" aria-label="Move to Jenna's Calls" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:2px 4px;">🕵️‍♀️</button>
