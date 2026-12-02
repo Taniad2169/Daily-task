@@ -2832,6 +2832,7 @@
                     <button type="button" class="btn" id="evaSebVerifyBtn" style="background:#b45309;color:#fff;border-color:#b45309;display:none;" title="WebSwan Media Network draft: have Sebastien check the pricing and positioning before you save or send it"><i class="fas fa-user-tie"></i> Verify with Sebastien</button>
                     <button type="button" class="btn" id="evaSaveBtn" style="background:#7c5cd6;color:#fff;border-color:#7c5cd6;"><i class="fab fa-google"></i> Save to Gmail Drafts</button>
                     <button type="button" class="btn" id="evaReadyBtn" style="background:#5b7083;color:#fff;border-color:#5b7083;" title="Audit attached: hands this lead to Eva (light grey) so she can edit the email from your notes and push it to Gmail"><i class="fas fa-paperclip"></i> Audit attached — send to Eva</button>
+                    <button type="button" class="btn" id="evaLavenderBtn" style="background:#5b3fa8;color:#fff;border-color:#5b3fa8;" title="Lavender: hands this lead to Sebastien (and Jonathan, for a compliance lead) to write the whole email and Rachel's call script themselves. Eva only pushes what they wrote to Gmail once they're done -- nothing here gets sent."><i class="fas fa-user-tie"></i> 🟣 Lavender — send to Sebastien</button>
                 </div>
                 <p style="font-size:0.72rem;color:#6b7c8f;margin:8px 0 0;">Nothing is sent. The draft waits in Gmail (in the Google window pick <b>thewebswann@gmail.com</b> — your business account, not the 373 one) until you press Send.</p>
             </div>
@@ -8073,7 +8074,7 @@
                 // Tania, Nov 14: Haitian-tagged leads float to the top of whichever group they're already in, so they stay together.
                 const byHaitianThenRank = (a, b) => (isHaitianLead(b) - isHaitianLead(a)) || byRank(a, b);
                 const groups = [
-                    { list: visibleMain.filter(l => isAI(l) && tmRank(l) >= 1).sort(byHaitianThenRank), title: '<i class="fas fa-star"></i> AI Calls: real conversations (call these first) · <span style="background:#ffe0b2;color:#7a3b00;padding:0 6px;border-radius:6px">orange hot: email + appointment</span> <span style="background:#50b9fa;color:#04263d;padding:0 6px;border-radius:6px">sky: my appointment with the doctor/attorney</span> <span style="background:#c8f0c8;color:#14532d;padding:0 6px;border-radius:6px">green: email or Rachel</span> <span style="background:#e6d9ff;color:#3b2470;padding:0 6px;border-radius:6px">lavender: audit sent</span> <span style="background:#fff3a3;color:#4a3b00;padding:0 6px;border-radius:6px">yellow: spoke to a person</span>', color: '#8a6d00', border: '#e0b100', hl: 'aiblue', refresh: false },
+                    { list: visibleMain.filter(l => isAI(l) && tmRank(l) >= 1).sort(byHaitianThenRank), title: '<i class="fas fa-star"></i> AI Calls: real conversations (call these first) · <span style="background:#ffe0b2;color:#7a3b00;padding:0 6px;border-radius:6px">orange hot: email + appointment</span> <span style="background:#50b9fa;color:#04263d;padding:0 6px;border-radius:6px">sky: my appointment with the doctor/attorney</span> <span style="background:#c8f0c8;color:#14532d;padding:0 6px;border-radius:6px">green: email or Rachel</span> <span style="background:#e6d9ff;color:#3b2470;padding:0 6px;border-radius:6px">lavender: Sebastien\'s queue</span> <span style="background:#fff3a3;color:#4a3b00;padding:0 6px;border-radius:6px">yellow: spoke to a person</span>', color: '#8a6d00', border: '#e0b100', hl: 'aiblue', refresh: false },
                     { list: visibleMain.filter(l => !isPros(l) && !isAI(l)).sort((a, b) => isHaitianLead(b) - isHaitianLead(a)), title: '<i class="fas fa-phone-volume"></i> From Telemarketing Calls', color: '#ad1457', border: '#ec407a', hl: 'pink', refresh: true },
                     { list: visibleMain.filter(l => isAI(l) && tmRank(l) <= 0).sort(byHaitianThenRank), title: '<i class="fas fa-robot"></i> AI Calls (Voice Studio) · <span style="background:#cfe9fb;color:#0077be;padding:0 6px;border-radius:6px">light blue</span> no answer, voicemail, automated system · <span style="background:#9db8d8;color:#fff;padding:0 6px;border-radius:6px">dark blue</span> hang up · 🎧 recording on every row', color: '#0077be', border: '#0077be', hl: 'aiblue', refresh: false },
                     { list: visibleMain.filter(isPros).sort((a, b) => isHaitianLead(b) - isHaitianLead(a)), title: '<i class="fas fa-magnifying-glass-location"></i> From Lead Prospector · <button type="button" class="wp-spot-open" style="margin-left:6px;border:1px solid #eb5df5;background:#fff;color:#a21caf;border-radius:8px;font-weight:700;cursor:pointer;padding:1px 8px;">🔭 Lead Spotter</button>', color: '#c026d3', border: '#eb5df5', hl: 'pros', refresh: false }
@@ -8123,7 +8124,7 @@
                             ${tmSiteBtn(lead)}
                             ${tmCallId(lead) ? `<button class="tm-push-btn tm-listen-btn" data-call-id="${tmCallId(lead)}" title="Listen to the call recording right here" style="color:#1d4ed8;"><i class="fas fa-headphones"></i></button>` : ''}
                             <button class="tm-haitian-btn" data-tm-id="${lead.id}" title="${isHaitianLead(lead) ? 'Tagged Haitian-owned — click to untag' : 'Tag as Haitian-owned'}" aria-label="Tag Haitian-owned" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:2px 4px;opacity:${isHaitianLead(lead) ? '1' : '0.3'};">🇭🇹</button>
-                            <span class="tm-color-dots" style="display:inline-flex;gap:4px;align-items:center;">${[['blue', '#1d4ed8', 'Light blue: no answer, voicemail, automated system, phone menu'], ['darkblue', '#0a3d62', 'Dark blue: hang up'], ['yellow', '#ffd600', 'Yellow: spoke to a person (call back later)'], ['green', '#2e7d32', "Green: got an email, transferred to Rachel or got Rachel's number"], ['lavender', '#c4a8f5', 'Lavender: this prospect has an email — I still owe them the audit'], ['orange', '#f57c00', 'Orange: hot lead, email + appointment'], ['sky', '#50b9fa', 'Sky blue: I have an appointment to talk to the doctor/attorney'], ['lightgrey', '#cbd0d8', "Light grey: audit attached — Eva's queue to edit from your notes and push to Gmail"], ['lightgreen', '#bfe3c4', 'Light green: the draft is in Gmail with the audit, ready for you to review and send'], ['jennagreen', '#3a9e05', "Jenna's green: hers to call this week"], ['rachelpink', '#e0117a', "Rachel's pink: callback appointment, hers to call"]].map(([c, bg, t]) => `<button class="tm-color-btn" data-tm-id="${lead.id}" data-color="${c}" title="${t}" aria-label="${t}" style="width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 ${tmColorOf(lead) === c ? '3px #111' : '1px #9aa'};background:${bg};cursor:pointer;padding:0;"></button>`).join('')}${tmColors[String(lead.id)] ? `<button class="tm-color-btn" data-tm-id="${lead.id}" data-color="" title="Undo: go back to the automatic color" aria-label="Undo color" style="border:1px solid #9aa;background:#fff;border-radius:10px;font-size:11px;padding:0 6px;height:18px;cursor:pointer;">↺ undo</button>` : ''}</span>
+                            <span class="tm-color-dots" style="display:inline-flex;gap:4px;align-items:center;">${[['blue', '#1d4ed8', 'Light blue: no answer, voicemail, automated system, phone menu'], ['darkblue', '#0a3d62', 'Dark blue: hang up'], ['yellow', '#ffd600', 'Yellow: spoke to a person (call back later)'], ['green', '#2e7d32', "Green: got an email, transferred to Rachel or got Rachel's number"], ['lavender', '#c4a8f5', "Lavender: audit attached — Sebastien's queue to research and draft the email"], ['orange', '#f57c00', 'Orange: hot lead, email + appointment'], ['sky', '#50b9fa', 'Sky blue: I have an appointment to talk to the doctor/attorney'], ['lightgrey', '#cbd0d8', "Light grey: Sebastien and Jonathan already wrote it — Eva just pushes it to Gmail"], ['lightgreen', '#bfe3c4', 'Light green: the draft is in Gmail with the audit, ready for you to review and send'], ['jennagreen', '#3a9e05', "Jenna's green: hers to call this week"], ['rachelpink', '#e0117a', "Rachel's pink: callback appointment, hers to call"]].map(([c, bg, t]) => `<button class="tm-color-btn" data-tm-id="${lead.id}" data-color="${c}" title="${t}" aria-label="${t}" style="width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 ${tmColorOf(lead) === c ? '3px #111' : '1px #9aa'};background:${bg};cursor:pointer;padding:0;"></button>`).join('')}${tmColors[String(lead.id)] ? `<button class="tm-color-btn" data-tm-id="${lead.id}" data-color="" title="Undo: go back to the automatic color" aria-label="Undo color" style="border:1px solid #9aa;background:#fff;border-radius:10px;font-size:11px;padding:0 6px;height:18px;cursor:pointer;">↺ undo</button>` : ''}</span>
                             <button class="tm-done-btn tm-done-pill${done ? ' is-done' : ''}" data-tm-id="${lead.id}" title="${done ? 'Clear the check — mark not done' : 'Click after you call or make an audit for this lead, so you know you already did it'}" aria-label="Mark done">${done ? '✓ Done' : '☐ Done'}</button>
                             <button class="tm-tania-btn" data-tm-id="${lead.id}" title="Move to Tania's Calls (it stays here too)" aria-label="Move to Tania's Calls" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:2px 4px;">📒</button>
                             <button class="tm-jenna-btn" data-tm-id="${lead.id}" title="Move to Jenna's Calls (it stays here too)" aria-label="Move to Jenna's Calls" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:2px 4px;">🕵️‍♀️</button>
@@ -8258,6 +8259,7 @@
                         const now = toggleTmDone(btn.dataset.tmId);
                         try { renderTelemarketingLeads(); } catch (err) {}
                         try { showToast(now ? '✓ Marked done — it will show a green check on your list.' : 'Check cleared.', 'success'); } catch (err) {}
+                        if (now) { try { tmMaybeScheduleRachel(btn.dataset.tmId); } catch (err) {} } // Dec 2 2026: grey + Done is Rachel's real signal now
                     });
                 });
                 tmQA('.tm-dismiss-btn').forEach((btn) => {
@@ -8797,6 +8799,56 @@
                     showToast('🩶 Light grey, but Eva could NOT receive it (' + (e && e.message || e) + '). Try Ready for Eva again.', 'error');
                 }
             }
+            // Tania, Dec 2 2026: the lavender stage. She attaches the audit PDF (compliance) or the SwanDesk AI
+            // demo (ads/SwanDesk AI/website/PWA -- pick that Email type above) and presses this once. The lead
+            // turns lavender, and Sebastien (plus Jonathan, for a compliance lead) write the whole email and
+            // Rachel's call script themselves -- nothing typed in this form gets sent; they write their own.
+            async function sebastienLavenderReady() {
+                const l = evaLead; if (!l) return;
+                const tplVal = (document.getElementById('evaTpl') || {}).value || 'audit';
+                const kind = ['advertising', 'swandesk', 'newpatients'].includes(tplVal) ? 'advertising' : 'compliance';
+                const attachFile = document.getElementById('evaAudit').files[0];
+                if (!attachFile && !confirm((kind === 'advertising' ? 'No SwanDesk AI demo file is' : 'No audit file is') + ' attached yet. Hand it to Sebastien anyway?')) return;
+                const to = (document.getElementById('evaTo').value || l.email || '').trim();
+                if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { alert('Add the practice\'s email address first, so Eva can save the draft to Gmail once Sebastien is done.'); return; }
+                if ((evaDrafts()[String(l.id)] || []).some(d => d.unsubscribed)) { alert('⛔ This practice asked to unsubscribe. Sebastien must not email them.'); return; }
+                if (isOwnLeadId(l.id)) setOwnLeadColor(l.id, 'lavender'); else setTmColor(l.id, 'lavender');
+                document.getElementById('evaDraftOverlay').style.display = 'none';
+                try { renderTelemarketingLeads(); } catch (e) {}
+                try { renderLeads(); } catch (e) {}
+                try {
+                    const tok = await window.wpGmail.idToken();
+                    if (!tok) throw new Error('sign in with Google first');
+                    let pdfBase64 = '', filename = '';
+                    if (attachFile) {
+                        if (attachFile.size > 4 * 1024 * 1024) throw new Error('that file is over 4 MB');
+                        const buf = new Uint8Array(await attachFile.arrayBuffer()); let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+                        pdfBase64 = btoa(bin); filename = attachFile.name;
+                    }
+                    const lead = { id: String(l.id), to, practice: l.companyName || l.name || '', contact: l.decisionMakerName || '', phone: l.phone || '', state: document.getElementById('evaState').value || evaGuessState(l) || '',
+                        website: l.website || (typeof tmFindSite === 'function' ? tmFindSite(l) : '') || '', findings: (evaIssues || []).filter(i => i.on).map(i => i.label).join('; '),
+                        social: '', kind };
+                    const r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'lavender_add', lead, pdfBase64, filename }) });
+                    const d = await r.json().catch(() => ({}));
+                    if (!r.ok) throw new Error(d.error || ('AI Office error ' + r.status));
+                    showToast('🟣 Sent to Sebastien' + (kind === 'advertising' ? ' (ads/SwanDesk campaign)' : ' and Jonathan (compliance campaign)') + (pdfBase64 ? ' with the attachment' : ' (nothing attached this time)') + ': he writes the email and Rachel\'s script, Eva pushes it to Gmail. Watch for it turning light grey.', 'success');
+                } catch (e) {
+                    showToast('🟣 Lavender, but Sebastien could NOT receive it (' + (e && e.message || e) + '). Try again.', 'error');
+                }
+            }
+            // Tania, Dec 2 2026: marking a grey lead Done means she actually sent the email -- only now does
+            // Rachel's call get scheduled, reusing the script Sebastien already wrote at the lavender stage.
+            // Quietly does nothing if this lead never went through lavender (no script on file for it).
+            async function tmMaybeScheduleRachel(id) {
+                try {
+                    const lead = (telemarketingLeads || []).find((x) => String(x.id) === String(id));
+                    if (!lead || tmColorOf(lead) !== 'lightgrey') return;
+                    const tok = await window.wpGmail.idToken(); if (!tok) return;
+                    const r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'lead_done_grey', id: String(id) }) });
+                    const d = await r.json().catch(() => ({}));
+                    if (d && d.ok && d.rachel && d.rachel.ok) showToast('📞 Rachel\'s call is scheduled -- waiting for your OK in her chat.', 'success');
+                } catch (e) {}
+            }
             // Leads whose draft Eva saved in Gmail turn light green (checked when the lead list renders, at most every 90 seconds).
             let evaQSyncAt = 0;
             async function evaQueueSync() {
@@ -9124,6 +9176,7 @@
                 if (id === 'evaCloseBtn') document.getElementById('evaDraftOverlay').style.display = 'none';
                 if (id === 'evaSaveBtn') evaSave();
                 if (id === 'evaReadyBtn') evaReady();
+                if (id === 'evaLavenderBtn') sebastienLavenderReady();
                 if (id === 'evaSebVerifyBtn') evaVerifyWithSebastien();
                 if (id === 'evaSebDraftBtn') evaSebastienDraft();
                 if (id === 'evaScanBtn') evaScan();
