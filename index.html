@@ -8141,7 +8141,7 @@
                 if (window.WP_ROLE === 'jenna') groups.splice(0, groups.length, { list: visibleAll.filter(l => tmColorOf(l) === 'jennagreen').sort(byRank), title: '🕵️‍♀️ Your leads: open one to read the brief, add your notes, listen to your call, or check it off', color: '#2d7a03', border: '#3a9e05', hl: 'jennagreen', refresh: true });
                 // Tania, Nov 14: jump box -- type a keyword, smooth-scroll to the start of that group of leads below.
                 let html = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">'
-                    + '<input type="search" id="tmJumpInput" placeholder="Jump to: refresh, telemarketer, studio yellow/green/blue/hot, haitian leads…" style="flex:1;min-width:220px;padding:7px 10px;border:1.5px solid #ec407a;border-radius:9px;font-size:0.82rem;">'
+                    + '<input type="search" id="tmJumpInput" placeholder="Jump to: refresh, telemarketer, studio yellow/green/blue/hot, haitian leads, lavender…" style="flex:1;min-width:220px;padding:7px 10px;border:1.5px solid #ec407a;border-radius:9px;font-size:0.82rem;">'
                     + '<button type="button" id="tmJumpBtn" class="btn btn-outline" style="border-color:#ec407a;color:#ad1457;padding:0.35rem 0.8rem;font-size:0.78rem;"><i class="fas fa-arrow-down"></i> Jump</button>'
                     + '</div>';
                 groups.forEach((g, gi) => {
@@ -8369,6 +8369,12 @@
                 const hlOf = (row) => { const t = row.querySelector('.item-text'); return t ? t.dataset.highlight : ''; };
                 let target = null, label = 'matching';
                 if (/haitian/.test(q)) { target = findRow(l => isHaitianLead(l)); label = 'Haitian'; }
+                // Tania, Dec 2 2026 ("i pushed to lavender and can't locate them"): lavender leads carry the
+                // 'lavender' or isAI's own renamed-but-equivalent highlight key, same regardless of whether the
+                // lead is a telemarketing or an AI-call row -- reading the row's own rendered highlight (same
+                // trick as the studio yellow/green/blue/hot jumps below) finds it wherever it landed, instead of
+                // making her scroll a long, color-unsorted list to spot one purple row herself.
+                else if (/lavender|lavendar/.test(q)) { target = findRow((l, row) => hlOf(row) === 'lavender'); label = 'lavender'; }
                 else if (/telemarket/.test(q)) { target = findRow(l => l.source !== 'voice-studio' && l.source !== 'prospector' && l.source !== 'lead-prospector' && l.source !== 'solene'); label = 'telemarketing'; }
                 else if (/studio.*yellow/.test(q)) { target = findRow((l, row) => l.source === 'voice-studio' && hlOf(row) === 'aiyellow'); label = 'Voice Studio yellow'; }
                 else if (/studio.*green/.test(q)) { target = findRow((l, row) => l.source === 'voice-studio' && hlOf(row) === 'green'); label = 'Voice Studio green'; }
