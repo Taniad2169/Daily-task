@@ -2941,7 +2941,9 @@
                 if (!forceNew && gmailTok && gmailTok.exp > Date.now() + 60000) return gmailTok.t;
                 const p = new GoogleAuthProvider();
                 p.addScope('https://www.googleapis.com/auth/gmail.compose');
-                p.setCustomParameters({ prompt: 'select_account' });
+                // Tania, Dec 2 2026: login_hint pre-highlights the business account in Google's picker so it's the
+                // easy, obvious pick -- it's a hint, not a lock, so the chooser still lets another account be picked.
+                p.setCustomParameters({ prompt: 'select_account', login_hint: 'thewebswann@gmail.com' });
                 const r = await signInWithPopup(gmailAuth, p);
                 const cred = GoogleAuthProvider.credentialFromResult(r);
                 if (!cred || !cred.accessToken) throw new Error('Google did not give Gmail access.');
@@ -8758,6 +8760,7 @@
 
             // ===== EVA: email draft (audit + Jimmy flyer) -> Gmail Drafts. Nothing is ever sent from here. =====
             const EVA_FROM = 'Tania Domingue <designs@thewebswan.com>';
+            const EVA_GMAIL_ACCOUNT = 'thewebswann@gmail.com'; // Tania, Dec 2 2026: Eva's drafts must land under this account, never her personal one
             const EVA_BOOK = 'https://calendar.app.google/V5vTgj1L22g4YvTq5';
             let evaLead = null;
             const evaDrafts = () => { try { return JSON.parse(localStorage.getItem('webswan_eva_drafts') || '{}') || {}; } catch (e) { return {}; } };
@@ -9175,8 +9178,26 @@
                 if (linkOnly) body += '\n\nHere is the flyer: [view the flyer](' + linkOnly + ')';
                 const total = files.reduce((n, f) => n + f.data.byteLength, 0);
                 if (total > 24 * 1024 * 1024) { msg.style.color = '#b42318'; msg.textContent = 'Attachments are over 24 MB, too big for Gmail.'; return; }
-                btn.disabled = true; msg.style.color = '#5b3fa8'; msg.textContent = 'Opening Google… pick the Gmail account that sends as designs@thewebswan.com';
+                btn.disabled = true; msg.style.color = '#5b3fa8'; msg.textContent = 'Opening Google… pick ' + EVA_GMAIL_ACCOUNT + ' (the account that sends as designs@thewebswan.com)';
                 try {
+                    // Tania, Dec 2 2026 ("Eva sent all my drafts to taniadomingue373, not thewebswann"): wpGmail.token()
+                    // caches whichever account last signed in for up to 55 minutes and silently reuses it -- so once
+                    // the WRONG account got picked once in a session, every draft after it went there too, with no
+                    // re-prompt and no warning. Now every save checks the signed-in account first and, if it's not
+                    // the business one, forces a fresh account picker (and refuses to save at all if that still
+                    // doesn't land on the right account) instead of quietly filing it under the wrong inbox.
+                    let acct = window.wpGmail.account();
+                    if (acct && acct.toLowerCase() !== EVA_GMAIL_ACCOUNT) {
+                        msg.textContent = 'Signed in as ' + acct + ', not your business account -- pick ' + EVA_GMAIL_ACCOUNT + ' in the window that opens…';
+                        await window.wpGmail.token(true);
+                        acct = window.wpGmail.account();
+                    }
+                    if (acct && acct.toLowerCase() !== EVA_GMAIL_ACCOUNT) {
+                        msg.style.color = '#b42318';
+                        msg.textContent = '⛔ Not saved -- Eva only drafts to ' + EVA_GMAIL_ACCOUNT + ', and ' + acct + ' was picked instead. Press "Save to Drafts" again and choose ' + EVA_GMAIL_ACCOUNT + '.';
+                        btn.disabled = false;
+                        return;
+                    }
                     const token = await window.wpGmail.token();
                     const bnd = 'wsb_' + Math.random().toString(36).slice(2);
                     const escH = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
