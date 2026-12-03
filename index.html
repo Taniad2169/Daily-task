@@ -2209,6 +2209,7 @@
                     <a class="btn btn-outline" href="https://taniad2169.github.io/webswan-dagigoia-task/business-service/gbp.html" target="_blank" rel="noopener noreferrer" style="border-color:#34a853;color:#1e7b3a;"><i class="fab fa-google"></i> GBP Manager (clients)</a>
                     <a class="btn btn-outline" href="https://www.perplexity.ai/session/6b7f3c4e-5dac-4852-b5cb-dd5ad799fa3a" target="_blank" rel="noopener noreferrer" style="border-color:#20808d;color:#156570;" title="This week's Perplexity lead-sourcing session (Modesto RE, Atlanta compliance, Utah Sentinel DIY, billboard advertisers)"><i class="fas fa-search"></i> Perplexity Leads</a>
                     <a class="btn btn-outline" href="https://business.google.com/locations?authuser=thewebswann%40gmail.com" target="_blank" rel="noopener noreferrer" style="border-color:#1182f0;color:#1182f0;" title="Your own Google Business Profiles (The WebSwan family), signed in as thewebswann@gmail.com"><i class="fab fa-google"></i> My GBP (WebSwan)</a>
+                    <button class="btn btn-outline" id="evaMoveDraftsBtn" style="border-color:#7c5cd6;color:#5b3fa8;" title="One-time cleanup: copy every draft sitting in taniadomingue373@gmail.com over to thewebswann@gmail.com"><i class="fab fa-google"></i> Move Eva's Drafts</button>
                     <button class="btn btn-outline" id="firebaseAuthBtn" style="border-color:#4285f4;color:#2467c7;"><i class="fab fa-google"></i> Sign in to Sync</button>
                     <span class="firebase-sync-status" id="firebaseSyncStatus">Local backup active</span>
                     <button class="btn btn-outline" id="lockAppBtn" style="border-color:#0077b6;"><i class="fas fa-lock"></i> Lock</button>
@@ -2780,6 +2781,29 @@
             </div>
         </div>
 
+        <!-- Tania, Dec 2 2026 ("move all the draft from taniadomingue373 to thewebswann"): a one-time cleanup
+             tool. Nothing server-side can do this -- it needs her, in her own browser, signing into each Google
+             account in turn (that's how Gmail OAuth works), so the tool walks her through exactly that, two steps,
+             then shows a plain run log. Originals are only ever copied, never deleted automatically. -->
+        <div id="evaMoveDraftsOverlay" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9000;align-items:center;justify-content:center;">
+            <div style="background:#fff;border-radius:16px;max-width:520px;width:92%;max-height:86vh;overflow:auto;padding:22px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                    <h3 style="margin:0;color:#5b3fa8;"><i class="fab fa-google"></i> Move Eva's Drafts</h3>
+                    <button type="button" id="evaMoveDraftsCloseBtn" style="border:none;background:none;font-size:1.2rem;cursor:pointer;color:#6b7c8f;">&times;</button>
+                </div>
+                <p style="font-size:0.85rem;color:#475569;margin:6px 0 14px;">Copies every draft sitting in <b>taniadomingue373@gmail.com</b> over to <b>thewebswann@gmail.com</b>, exactly as written (subject, body, attachments). The originals are left alone in taniadomingue373 -- nothing is deleted. Two sign-ins, one right after the other:</p>
+                <ol style="font-size:0.85rem;color:#334155;padding-left:20px;margin:0 0 14px;">
+                    <li>Step 1: sign in and pick <b>taniadomingue373@gmail.com</b> (the one to copy FROM)</li>
+                    <li>Step 2: sign in again and pick <b>thewebswann@gmail.com</b> (the one to copy TO)</li>
+                </ol>
+                <div id="evaMoveDraftsMsg" style="font-size:0.85rem;min-height:1.2em;margin-bottom:10px;color:#5b3fa8;"></div>
+                <div id="evaMoveDraftsLog" style="font-size:0.78rem;color:#475569;max-height:220px;overflow:auto;background:#f8fafc;border-radius:10px;padding:8px 10px;margin-bottom:14px;white-space:pre-wrap;"></div>
+                <div style="display:flex;justify-content:flex-end;gap:8px;">
+                    <button type="button" class="btn btn-outline" id="evaMoveDraftsCancelBtn" style="border-color:#94a3b8;color:#475569;">Close</button>
+                    <button type="button" class="btn" id="evaMoveDraftsStartBtn" style="background:#7c5cd6;color:#fff;border-color:#7c5cd6;">Start</button>
+                </div>
+            </div>
+        </div>
         <div id="tmLeadModalOverlay">
             <div class="cal-modal-box" style="max-width:420px;">
                 <button class="cal-modal-close" id="tmLeadModalCloseBtn"><i class="fas fa-times"></i></button>
@@ -9299,6 +9323,81 @@
                 } catch (e) { if (msg) { msg.style.color = '#b42318'; msg.textContent = 'Sebastien: ' + (e.message || e); } }
                 finally { if (btn) { btn.disabled = false; btn.innerHTML = old; } }
             }
+            // Tania, Dec 2 2026 ("move all the draft from taniadomingue373 to thewebswann"): Eva (the chat
+            // agent) has no real tool that can reach into Gmail on her own -- every Gmail action in this whole
+            // app only ever runs from HERE, in Tania's own browser, through a Google sign-in popup she clicks
+            // through herself. Moving drafts between two different Google accounts is no different: it needs
+            // her to sign into each one in turn (that's simply how Gmail OAuth works, there's no "move" API
+            // between two separate mailboxes), so this walks her through exactly that -- read every draft from
+            // taniadomingue373, then recreate each one, unchanged, in thewebswann. Originals are only ever
+            // copied, never deleted automatically.
+            function openEvaMoveDrafts() {
+                const ov = document.getElementById('evaMoveDraftsOverlay'); if (!ov) return;
+                document.getElementById('evaMoveDraftsMsg').textContent = '';
+                document.getElementById('evaMoveDraftsLog').textContent = '';
+                ov.style.display = 'flex';
+            }
+            function closeEvaMoveDrafts() { const ov = document.getElementById('evaMoveDraftsOverlay'); if (ov) ov.style.display = 'none'; }
+            async function evaMoveDraftsStart() {
+                const startBtn = document.getElementById('evaMoveDraftsStartBtn');
+                const msg = document.getElementById('evaMoveDraftsMsg');
+                const log = document.getElementById('evaMoveDraftsLog');
+                const addLog = (t) => { log.textContent += (log.textContent ? '\n' : '') + t; log.scrollTop = log.scrollHeight; };
+                startBtn.disabled = true; msg.style.color = '#5b3fa8';
+                try {
+                    msg.textContent = 'Step 1 of 2: pick taniadomingue373@gmail.com in the window that opens…';
+                    const p1 = new GoogleAuthProvider();
+                    p1.addScope('https://www.googleapis.com/auth/gmail.modify');
+                    p1.setCustomParameters({ prompt: 'select_account', login_hint: 'taniadomingue373@gmail.com' });
+                    const r1 = await signInWithPopup(gmailAuth, p1);
+                    const cred1 = GoogleAuthProvider.credentialFromResult(r1);
+                    const srcTok = cred1 && cred1.accessToken, srcEmail = r1.user && r1.user.email;
+                    if (!srcTok) throw new Error('Google did not give access to the source account.');
+                    if ((srcEmail || '').toLowerCase() !== 'taniadomingue373@gmail.com') addLog('⚠️ Signed in as ' + srcEmail + ', not taniadomingue373@gmail.com -- continuing with whatever account was picked as the SOURCE.');
+                    msg.textContent = 'Reading drafts from ' + srcEmail + '…';
+                    const listRes = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/drafts?maxResults=200', { headers: { authorization: 'Bearer ' + srcTok } });
+                    const listJson = await listRes.json().catch(() => ({}));
+                    if (!listRes.ok) throw new Error((listJson.error && listJson.error.message) || ('Gmail error ' + listRes.status));
+                    const drafts = listJson.drafts || [];
+                    if (!drafts.length) { msg.textContent = 'No drafts found in ' + srcEmail + '. Nothing to move.'; startBtn.disabled = false; return; }
+                    addLog('Found ' + drafts.length + ' draft' + (drafts.length === 1 ? '' : 's') + ' in ' + srcEmail + '.');
+                    msg.textContent = 'Fetching each draft…';
+                    const raws = [];
+                    for (const d of drafts) {
+                        const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/drafts/' + d.id + '?format=raw', { headers: { authorization: 'Bearer ' + srcTok } });
+                        const j = await r.json().catch(() => ({}));
+                        if (r.ok && j.message && j.message.raw) raws.push(j.message.raw);
+                        else addLog('⚠️ Could not read one draft (' + d.id + '), skipping it.');
+                    }
+                    msg.textContent = 'Step 2 of 2: pick thewebswann@gmail.com in the window that opens…';
+                    const p2 = new GoogleAuthProvider();
+                    p2.addScope('https://www.googleapis.com/auth/gmail.modify');
+                    p2.setCustomParameters({ prompt: 'select_account', login_hint: 'thewebswann@gmail.com' });
+                    const r2 = await signInWithPopup(gmailAuth, p2);
+                    const cred2 = GoogleAuthProvider.credentialFromResult(r2);
+                    const dstTok = cred2 && cred2.accessToken, dstEmail = r2.user && r2.user.email;
+                    if (!dstTok) throw new Error('Google did not give access to the destination account.');
+                    if ((dstEmail || '').toLowerCase() === (srcEmail || '').toLowerCase()) throw new Error('That is the same account as the source (' + srcEmail + ') -- pick thewebswann@gmail.com this time.');
+                    msg.textContent = 'Copying ' + raws.length + ' draft' + (raws.length === 1 ? '' : 's') + ' into ' + dstEmail + '…';
+                    let ok = 0, fail = 0;
+                    for (const raw of raws) {
+                        // Gmail's raw format is base64url text, not the message's real bytes -- decode it back to
+                        // the actual RFC822 bytes before handing it to the drafts.create upload endpoint.
+                        const b64std = raw.replace(/-/g, '+').replace(/_/g, '/');
+                        const pad = (4 - (b64std.length % 4)) % 4;
+                        const bin = atob(b64std + '='.repeat(pad));
+                        const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                        const res = await fetch('https://gmail.googleapis.com/upload/gmail/v1/users/me/drafts?uploadType=media', { method: 'POST', headers: { authorization: 'Bearer ' + dstTok, 'content-type': 'message/rfc822' }, body: bytes });
+                        if (res.ok) ok++; else { fail++; addLog('⚠️ One draft failed to copy (Gmail error ' + res.status + ').'); }
+                    }
+                    addLog('✅ Copied ' + ok + ' of ' + raws.length + ' draft' + (raws.length === 1 ? '' : 's') + ' into ' + dstEmail + '.');
+                    if (fail) addLog(fail + ' failed -- run this again to retry just those.');
+                    msg.style.color = '#157a5e';
+                    msg.textContent = 'Done. ' + ok + ' draft' + (ok === 1 ? '' : 's') + ' now sit in ' + dstEmail + '\'s Drafts folder. The originals in ' + srcEmail + ' were left untouched -- delete them yourself once you\'ve checked the copies.';
+                } catch (e) {
+                    msg.style.color = '#b42318'; msg.textContent = 'Stopped: ' + (e.message || e);
+                } finally { startBtn.disabled = false; }
+            }
             function evaJimmyBrief() {
                 const l = evaLead || {};
                 return 'Jimmy, please make a one-page flyer for ' + (l.companyName || l.name || 'this business') + (l.industry ? ' (' + l.industry + ')' : '') + (l.website ? ', website ' + l.website : '') + '.\n'
@@ -10403,6 +10502,14 @@
             if (tmEditBtnTop) tmEditBtnTop.addEventListener('click', () => { if (tmCurrentLead) openTmLeadModal(tmCurrentLead, true); });
             const tmDncBtnTop = document.getElementById('tmDoNotCallBtn');
             if (tmDncBtnTop) tmDncBtnTop.addEventListener('click', () => markTmLeadDoNotCall(tmCurrentLead));
+            const evaMoveBtn = document.getElementById('evaMoveDraftsBtn');
+            if (evaMoveBtn) evaMoveBtn.addEventListener('click', openEvaMoveDrafts);
+            const evaMoveCloseBtn = document.getElementById('evaMoveDraftsCloseBtn');
+            if (evaMoveCloseBtn) evaMoveCloseBtn.addEventListener('click', closeEvaMoveDrafts);
+            const evaMoveCancelBtn = document.getElementById('evaMoveDraftsCancelBtn');
+            if (evaMoveCancelBtn) evaMoveCancelBtn.addEventListener('click', closeEvaMoveDrafts);
+            const evaMoveStartBtn = document.getElementById('evaMoveDraftsStartBtn');
+            if (evaMoveStartBtn) evaMoveStartBtn.addEventListener('click', evaMoveDraftsStart);
             const tmModalCloseBtn = document.getElementById('tmLeadModalCloseBtn');
             if (tmModalCloseBtn) tmModalCloseBtn.addEventListener('click', closeTmLeadModal);
             const tmModalOverlayEl = document.getElementById('tmLeadModalOverlay');
