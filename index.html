@@ -2793,6 +2793,7 @@
                     <button class="btn" id="tmEvaDraftBtn" type="button" style="background:#7c5cd6;color:white;border-color:#7c5cd6;"><i class="fas fa-envelope"></i> Email draft (Eva)</button>
                     <button class="btn" id="tmMarkSentBtn" type="button" style="background:#0e8f6f;color:white;border-color:#0e8f6f;display:none;"><i class="fas fa-paper-plane"></i> Mark email sent (starts 24h)</button>
                     <button class="btn" id="tmSiteFooterBtn" type="button" onclick="window.wpOpenLeadSite()" style="background:linear-gradient(90deg,#77c6e0,#0be0c0);color:#062743;border-color:#0be0c0;font-weight:800;"><i class="fas fa-globe"></i> Open website</button>
+                    <button class="btn" id="tmDoNotCallBtn" type="button" style="background:#b42318;color:white;border-color:#b42318;font-weight:800;"><i class="fas fa-ban"></i> Do Not Call</button>
                 </div>
             </div>
         </div>
@@ -8444,6 +8445,37 @@
                 return /^[\w-]{4,120}$/.test(id) ? id : '';
             }
             // Save the edits only (no push): Tania can call again first and push later. Kept on this device, reapplied after every refresh.
+                        // Tania, Dec 2 2026 ("Jacob Kirsch, we should not call anymore because that's a do not call. So
+            // we should not be doing email or anything for him"): one button that does both halves of "do not
+            // call, period" -- tags the lead itself (status: "Do not call", caught by the existing WorkPilot
+            // filters and by team.mjs's leadIsDoNotCall() guard on Sebastien's profile/email actions) AND adds
+            // the phone number to the permanent, server-side Do Not Call list that voice-autodial.mjs checks
+            // before every single future dial, for every agent, forever -- not just this one lead record.
+            async function markTmLeadDoNotCall(lead) {
+                if (!lead) return;
+                if (!confirm('Mark ' + (lead.business || lead.contact || lead.name || 'this lead') + ' as Do Not Call?\n\nNo more calls, ever, from any agent -- and no emails from Sebastien or Eva.')) return;
+                lead.status = 'Do not call';
+                if (tmCurrentLeadIsMine) { saveToStorage(); renderLeads(); }
+                else {
+                    const all = loadTmEdits(); all[String(lead.id)] = Object.assign(all[String(lead.id)] || {}, { status: 'Do not call' });
+                    try { localStorage.setItem('webswan_tm_edits', JSON.stringify(all)); scheduleFirebaseAutoSave(); } catch (e) {}
+                    renderTelemarketingLeads();
+                }
+                const phone = (lead.phone || '').replace(/[^\d+]/g, '');
+                if (phone) {
+                    try {
+                        const u = window.dailyFirebase && window.dailyFirebase.currentUser && window.dailyFirebase.currentUser();
+                        if (u) {
+                            const r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/voice-calls', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await u.getIdToken() }, body: JSON.stringify({ action: 'dnc', phone, add: true }) });
+                            if (!r.ok) throw new Error('voice-calls dnc ' + r.status);
+                            showToast('⛔ Marked Do Not Call -- tagged here and added to the permanent no-dial list.', 'success');
+                        } else { showToast('⛔ Lead tagged Do Not Call. Sign in to WorkPilot to also add the number to the permanent no-dial list.', 'success'); }
+                    } catch (e) { showToast('⛔ Lead tagged Do Not Call, but the permanent no-dial list update failed (' + (e.message || e) + '). Tell Claude so it can add the number directly.', 'error'); }
+                } else {
+                    showToast('⛔ Lead tagged Do Not Call. No phone number on file, so the permanent no-dial list was not updated.', 'success');
+                }
+                try { closeTmLeadModal(); } catch (e) {}
+            }
             function saveTmEditsOnly() {
                 const lead = tmCurrentLead; if (!lead) return;
                 const editEls = document.querySelectorAll('#tmLeadModalBody [data-tm-edit]'); if (!editEls.length) return;
@@ -10326,6 +10358,8 @@
             if (tmSaveTop) tmSaveTop.addEventListener('click', saveTmEditsOnly);
             if (tmListenTop) tmListenTop.addEventListener('click', () => openCallRecording(tmCallId(tmCurrentLead)));
             if (tmEditBtnTop) tmEditBtnTop.addEventListener('click', () => { if (tmCurrentLead) openTmLeadModal(tmCurrentLead, true); });
+            const tmDncBtnTop = document.getElementById('tmDoNotCallBtn');
+            if (tmDncBtnTop) tmDncBtnTop.addEventListener('click', () => markTmLeadDoNotCall(tmCurrentLead));
             const tmModalCloseBtn = document.getElementById('tmLeadModalCloseBtn');
             if (tmModalCloseBtn) tmModalCloseBtn.addEventListener('click', closeTmLeadModal);
             const tmModalOverlayEl = document.getElementById('tmLeadModalOverlay');
