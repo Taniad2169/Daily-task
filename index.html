@@ -2940,9 +2940,13 @@
             async token(forceNew) {
                 if (!forceNew && gmailTok && gmailTok.exp > Date.now() + 60000) return gmailTok.t;
                 const p = new GoogleAuthProvider();
-                p.addScope('https://www.googleapis.com/auth/gmail.compose');
-                // Tania, Dec 2 2026: login_hint pre-highlights the business account in Google's picker so it's the
-                // easy, obvious pick -- it's a hint, not a lock, so the chooser still lets another account be picked.
+                // Tania, Dec 2 2026 ("thewebswan@gmail taniadomingue373@gmail and designs@thewebswan.com full
+                // access read write"): gmail.modify is full read+write on both Gmail accounts below (reading,
+                // labeling, drafting, trashing -- everything except a permanent, bypass-Trash delete). It replaces
+                // the old compose-only scope, which could only ever create drafts and never read or clean inbox.
+                p.addScope('https://www.googleapis.com/auth/gmail.modify');
+                // login_hint pre-highlights the business account in Google's picker so it's the easy, obvious
+                // pick -- it's a hint, not a lock, so the chooser still lets taniadomingue373@gmail.com be picked.
                 p.setCustomParameters({ prompt: 'select_account', login_hint: 'thewebswann@gmail.com' });
                 const r = await signInWithPopup(gmailAuth, p);
                 const cred = GoogleAuthProvider.credentialFromResult(r);
@@ -8760,7 +8764,9 @@
 
             // ===== EVA: email draft (audit + Jimmy flyer) -> Gmail Drafts. Nothing is ever sent from here. =====
             const EVA_FROM = 'Tania Domingue <designs@thewebswan.com>';
-            const EVA_GMAIL_ACCOUNT = 'thewebswann@gmail.com'; // Tania, Dec 2 2026: Eva's drafts must land under this account, never her personal one
+            // Tania, Dec 2 2026: both of her own Google accounts are allowed -- this only catches a sign-in
+            // under neither of them (a stray/guest account), not a choice between the two of hers.
+            const EVA_GMAIL_ACCOUNTS = ['thewebswann@gmail.com', 'taniadomingue373@gmail.com'];
             const EVA_BOOK = 'https://calendar.app.google/V5vTgj1L22g4YvTq5';
             let evaLead = null;
             const evaDrafts = () => { try { return JSON.parse(localStorage.getItem('webswan_eva_drafts') || '{}') || {}; } catch (e) { return {}; } };
@@ -9178,23 +9184,23 @@
                 if (linkOnly) body += '\n\nHere is the flyer: [view the flyer](' + linkOnly + ')';
                 const total = files.reduce((n, f) => n + f.data.byteLength, 0);
                 if (total > 24 * 1024 * 1024) { msg.style.color = '#b42318'; msg.textContent = 'Attachments are over 24 MB, too big for Gmail.'; return; }
-                btn.disabled = true; msg.style.color = '#5b3fa8'; msg.textContent = 'Opening Google… pick ' + EVA_GMAIL_ACCOUNT + ' (the account that sends as designs@thewebswan.com)';
+                btn.disabled = true; msg.style.color = '#5b3fa8'; msg.textContent = 'Opening Google… pick one of your WebSwan Google accounts';
                 try {
                     // Tania, Dec 2 2026 ("Eva sent all my drafts to taniadomingue373, not thewebswann"): wpGmail.token()
                     // caches whichever account last signed in for up to 55 minutes and silently reuses it -- so once
-                    // the WRONG account got picked once in a session, every draft after it went there too, with no
-                    // re-prompt and no warning. Now every save checks the signed-in account first and, if it's not
-                    // the business one, forces a fresh account picker (and refuses to save at all if that still
-                    // doesn't land on the right account) instead of quietly filing it under the wrong inbox.
-                    let acct = window.wpGmail.account();
-                    if (acct && acct.toLowerCase() !== EVA_GMAIL_ACCOUNT) {
-                        msg.textContent = 'Signed in as ' + acct + ', not your business account -- pick ' + EVA_GMAIL_ACCOUNT + ' in the window that opens…';
+                    // a stray/wrong account got picked once in a session, every draft after it went there too, with
+                    // no re-prompt and no warning. This now only guards against a sign-in under NEITHER of her two
+                    // real accounts -- it forces a fresh picker once, and refuses to save if that still isn't one of
+                    // the two, instead of quietly filing it under some other inbox.
+                    let acct = (window.wpGmail.account() || '').toLowerCase();
+                    if (acct && !EVA_GMAIL_ACCOUNTS.includes(acct)) {
+                        msg.textContent = 'Signed in as ' + acct + ', not one of your WebSwan accounts -- pick thewebswann@gmail.com or taniadomingue373@gmail.com in the window that opens…';
                         await window.wpGmail.token(true);
-                        acct = window.wpGmail.account();
+                        acct = (window.wpGmail.account() || '').toLowerCase();
                     }
-                    if (acct && acct.toLowerCase() !== EVA_GMAIL_ACCOUNT) {
+                    if (acct && !EVA_GMAIL_ACCOUNTS.includes(acct)) {
                         msg.style.color = '#b42318';
-                        msg.textContent = '⛔ Not saved -- Eva only drafts to ' + EVA_GMAIL_ACCOUNT + ', and ' + acct + ' was picked instead. Press "Save to Drafts" again and choose ' + EVA_GMAIL_ACCOUNT + '.';
+                        msg.textContent = '⛔ Not saved -- ' + acct + ' isn\'t one of your WebSwan accounts. Press "Save to Drafts" again and choose thewebswann@gmail.com or taniadomingue373@gmail.com.';
                         btn.disabled = false;
                         return;
                     }
