@@ -2212,6 +2212,13 @@
                     <a class="btn btn-outline" href="https://www.perplexity.ai/session/6b7f3c4e-5dac-4852-b5cb-dd5ad799fa3a" target="_blank" rel="noopener noreferrer" style="border-color:#20808d;color:#156570;" title="This week's Perplexity lead-sourcing session (Modesto RE, Atlanta compliance, Utah Sentinel DIY, billboard advertisers)"><i class="fas fa-search"></i> Perplexity Leads</a>
                     <a class="btn btn-outline" href="https://business.google.com/locations?authuser=thewebswann%40gmail.com" target="_blank" rel="noopener noreferrer" style="border-color:#1182f0;color:#1182f0;" title="Your own Google Business Profiles (The WebSwan family), signed in as thewebswann@gmail.com"><i class="fab fa-google"></i> My GBP (WebSwan)</a>
                     <button class="btn btn-outline" id="evaMoveDraftsBtn" style="border-color:#7c5cd6;color:#5b3fa8;" title="One-time cleanup: copy every draft sitting in taniadomingue373@gmail.com over to thewebswann@gmail.com"><i class="fab fa-google"></i> Move Eva's Drafts</button>
+                    <!-- Tania, Dec 3 2026 ("eva has not sent me the email drafts from yesterday... check on her"):
+                         evaQueueSync() above only promotes a lead to light green once Eva's queue job already
+                         finished it -- it never retries a stuck one. There was no button anywhere to nudge the
+                         job itself, so a queue item that failed (the AI-provider outage that day) just sat
+                         pending forever. This calls eva_queue_run directly: safe to press any time, picks up
+                         right where it left off, does nothing if the queue is already empty. -->
+                    <button class="btn btn-outline" id="evaQueueRetryBtn" style="border-color:#7c5cd6;color:#5b3fa8;" title="Nudge Eva's drafting queue to run right now -- use this if a lead has been grey a while and hasn't turned light green"><i class="fas fa-rotate"></i> Retry Eva's Queue</button>
                     <button class="btn btn-outline" id="firebaseAuthBtn" style="border-color:#4285f4;color:#2467c7;"><i class="fab fa-google"></i> Sign in to Sync</button>
                     <span class="firebase-sync-status" id="firebaseSyncStatus">Local backup active</span>
                     <button class="btn btn-outline" id="lockAppBtn" style="border-color:#0077b6;"><i class="fas fa-lock"></i> Lock</button>
@@ -9002,6 +9009,22 @@
                     if (n) { try { renderTelemarketingLeads(); } catch (e) {} try { renderLeads(); } catch (e) {} showToast('💚 Eva saved ' + n + ' draft' + (n > 1 ? 's' : '') + ' in Gmail: light green now.', 'success'); }
                 } catch (e) { /* quiet: tries again on the next render */ }
             }
+            // "Retry Eva's Queue" button: kicks the same background job evaQueueSync() only ever watches for.
+            async function evaQueueRetryNow() {
+                try {
+                    const tok = await window.wpGmail.idToken(); if (!tok) { showToast('Sign in to Sync first.', 'error'); return; }
+                    const sr = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'eva_queue_status' }) });
+                    const sd = await sr.json().catch(() => ({}));
+                    const stuck = (sd.items || []).filter(it => it.status !== 'done').length;
+                    const r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'eva_queue_run' }) });
+                    const d = await r.json().catch(() => ({}));
+                    if (!r.ok) throw new Error(d.error || ('AI Office error ' + r.status));
+                    showToast('↻ Eva\'s queue is running' + (stuck ? ' (' + stuck + ' not drafted yet)' : '') + ' -- watch for leads turning light green over the next couple minutes.', 'success');
+                    evaQSyncAt = 0; setTimeout(evaQueueSync, 20000);
+                } catch (e) {
+                    showToast('↻ Couldn\'t restart Eva\'s queue (' + (e && e.message || e) + ').', 'error');
+                }
+            }
             // Tania, Nov 13: a doctor/dentist/chiropractor practice (any health-provider type) goes to Monica;
             // everything else (attorneys, barbershops, real estate, etc.) goes to Alek. Same split used all
             // through the CRM and WorkPilot lead distribution — judged from whatever text is on the lead.
@@ -10542,6 +10565,8 @@
             if (tmDncBtnTop) tmDncBtnTop.addEventListener('click', () => markTmLeadDoNotCall(tmCurrentLead));
             const evaMoveBtn = document.getElementById('evaMoveDraftsBtn');
             if (evaMoveBtn) evaMoveBtn.addEventListener('click', openEvaMoveDrafts);
+            const evaQueueRetryBtnTop = document.getElementById('evaQueueRetryBtn');
+            if (evaQueueRetryBtnTop) evaQueueRetryBtnTop.addEventListener('click', evaQueueRetryNow);
             const evaMoveCloseBtn = document.getElementById('evaMoveDraftsCloseBtn');
             if (evaMoveCloseBtn) evaMoveCloseBtn.addEventListener('click', closeEvaMoveDrafts);
             const evaMoveCancelBtn = document.getElementById('evaMoveDraftsCancelBtn');
