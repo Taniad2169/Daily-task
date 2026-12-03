@@ -7613,7 +7613,17 @@
                     const r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'tts', agent: 'mariska', text, lang: mariskaLangCode() }) });
                     const d = await r.json().catch(() => ({}));
                     if (!r.ok) { showToast(d.error || 'Could not get her voice just now.', 'error'); return; }
-                    new Audio('data:' + (d.mime || 'audio/mpeg') + ';base64,' + d.audio).play().catch(() => {});
+                    // Tania, Dec 2 2026 ("2 voices going, I need to be able to voluntarily stop her from talking"):
+                    // this 🔊 replay button used to create its own untracked Audio object -- mariskaVoiceStop()
+                    // (the mic button's stop) only ever knew about mariskaVoiceAudio, so a reply played from here
+                    // kept talking right through a click on the mic, and two of these played at once with no way
+                    // to silence either. Now it shares the same tracked audio slot and the mic/stop button can
+                    // always reach it, and starting one of these stops whatever was already playing first.
+                    try { mariskaVoiceStop(); } catch (e) {}
+                    const a = new Audio('data:' + (d.mime || 'audio/mpeg') + ';base64,' + d.audio);
+                    mariskaVoiceAudio = a;
+                    a.onended = () => { if (mariskaVoiceAudio === a) mariskaVoiceAudio = null; };
+                    a.play().catch(() => {});
                 } catch (e) { showToast('Voice: ' + e.message, 'error'); }
                 finally { if (btn) { btn.disabled = false; btn.textContent = '🔊'; } }
             }
