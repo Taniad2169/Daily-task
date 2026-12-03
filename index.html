@@ -10331,7 +10331,7 @@
                                 // Tania, Nov 21: these Rachel-callback leads are telemarketing (cold-agent) sourced, pushed into
                                 // WorkPilot from there -- so script/approved tags also apply against the gated telemarketing
                                 // store (via tmEdits), not just her hand-typed leads. Other tags stay hand-typed-only for now.
-                                const tmTarget = (it.tag === 'script' || it.tag === 'approved' || it.tag === 'hot') ? (telemarketingLeads || []).find(l => String(l.id) === String(it.leadId)) : null;
+                                const tmTarget = (it.tag === 'script' || it.tag === 'approved' || it.tag === 'hot' || it.tag === 'note') ? (telemarketingLeads || []).find(l => String(l.id) === String(it.leadId)) : null;
                                 if (!target && !tmTarget) { results.push({ id: it.id, ok: false, note: 'lead #' + it.leadId + ' not found in WorkPilot (hand-typed or telemarketing)' }); return; }
                                 // Tania, Nov 23: the script-writing/profiling job moved to Jonathan, so this queue now carries
                                 // entries from either him or Sebastien -- it.by says which one, default sebastien for anything
@@ -10365,6 +10365,19 @@
                                     else { const all = loadTmEdits(); all[String(it.leadId)] = Object.assign(all[String(it.leadId)] || {}, { flagged: true }); try { localStorage.setItem('webswan_tm_edits', JSON.stringify(all)); scheduleFirebaseAutoSave(); } catch (e) {} }
                                     applied++;
                                     results.push({ id: it.id, ok: true, note: 'flagged lead #' + it.leadId + ' 🧡 hot -- Jonathan: they asked for an appointment with Tania' });
+                                    try { renderTelemarketingLeads(); } catch (e) {}
+                                } else if (it.tag === 'note' && it.by === 'linda') {
+                                    // Tania, Dec 3 2026, her exact words: "he needs to add a note for each prospect
+                                    // he spoke to that i can see in their profile" -- his call note, from the real
+                                    // compliance callback (see jonathan-after-call.mjs), on hand-typed OR
+                                    // telemarketing-sourced leads alike (the generic note branch below only ever
+                                    // reaches hand-typed leads, which would have silently dropped his on a cold-
+                                    // called prospect).
+                                    const header = 'JONATHAN’S CALL NOTE — ' + new Date(it.at || Date.now()).toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }) + ' PT';
+                                    if (target) { target.comment = (target.comment ? target.comment + '\n\n' : '') + '--- ' + header + ' ---\n' + it.text; }
+                                    else { const all = loadTmEdits(); const prevComment = (all[String(it.leadId)] && all[String(it.leadId)].comment) || (tmTarget && tmTarget.comment) || ''; all[String(it.leadId)] = Object.assign(all[String(it.leadId)] || {}, { comment: (prevComment ? prevComment + '\n\n' : '') + '--- ' + header + ' ---\n' + it.text }); try { localStorage.setItem('webswan_tm_edits', JSON.stringify(all)); scheduleFirebaseAutoSave(); } catch (e) {} }
+                                    applied++;
+                                    results.push({ id: it.id, ok: true, note: 'added Jonathan’s call note to lead #' + it.leadId });
                                     try { renderTelemarketingLeads(); } catch (e) {}
                                 } else if (!target) {
                                     results.push({ id: it.id, ok: false, note: 'lead #' + it.leadId + ' is a telemarketing lead -- notes other than script/approved only reach the hand-typed WorkPilot list for now' });
