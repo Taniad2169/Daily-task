@@ -4527,11 +4527,11 @@
             // ----- TANIA'S CALLS (Tania, Nov 12): her own call list. Any lead (her own, or an agent's AI-call lead) can be moved here. -----
             // Saved in 'webswan_tania_calls' (synced like Future Calls). Colors, Done and notes are SHARED with the lead's own row:
             // change them here and they change on the Completed / telemarketing list too. Removing sets removedAt so it syncs.
-            const TC_COLORS = [['yellow', '#ffd600', 'Yellow: spoke to a person, call back'], ['green', '#2e7d32', 'Green: they asked for an email / email not sent yet'], ['orange', '#f57c00', 'Orange: hot lead'], ['lightgrey', '#cbd0d8', "Light grey: send to Eva's queue to edit from my notes and push to Gmail drafts"], ['lightgreen', '#bfe3c4', 'Light green: the draft is in Gmail'], ['blue', '#1565c0', 'Blue: no answer / voicemail'], ['lavender', '#c4a8f5', 'Lavender: I owe them the audit'], ['sky', '#50b9fa', 'Sky: I have an appointment'], ['jennagreen', '#3a9e05', "Jenna's green: hers to call"], ['rachelgreen', '#16a34a', "Rachel's green: Sebastien profiled her, script's ready -- hers to call this morning"], ['investor', '#92400e', "Tania's Investors: PR / funding / economic-development contact"]];
+            const TC_COLORS = [['yellow', '#ffd600', 'Yellow: spoke to a person, call back'], ['green', '#2e7d32', 'Green: they asked for an email / email not sent yet'], ['orange', '#f57c00', 'Orange: hot lead'], ['lightgrey', '#cbd0d8', "Light grey: send to Eva's queue to edit from my notes and push to Gmail drafts"], ['lightgreen', '#bfe3c4', 'Light green: the draft is in Gmail'], ['blue', '#1565c0', 'Blue: no answer / voicemail'], ['lavender', '#c4a8f5', 'Lavender: I owe them the audit'], ['sky', '#50b9fa', 'Sky: I have an appointment'], ['jonsky', '#06b6d4', "Jonathan's sky: they said yes to an appointment with Jonathan -- his cue to pick up and verify the day/time"], ['jennagreen', '#3a9e05', "Jenna's green: hers to call"], ['rachelgreen', '#16a34a', "Rachel's green: Sebastien profiled her, script's ready -- hers to call this morning"], ['investor', '#92400e', "Tania's Investors: PR / funding / economic-development contact"]];
             // Tania, Dec 2 2026: the AI Calls board's own dot legend, pulled out to one named constant so the
             // Workflow Color Codes cheatsheet (wpColorCodesBtn) reads the exact same list the dots themselves use
             // -- one source of truth, no second copy to drift out of sync.
-            const AI_COLOR_LEGEND = [['blue', '#1d4ed8', 'Light blue: no answer, voicemail, automated system, phone menu'], ['darkblue', '#0a3d62', 'Dark blue: hang up'], ['yellow', '#ffd600', 'Yellow: spoke to a person (call back later)'], ['green', '#2e7d32', "Green: got an email, transferred to Rachel or got Rachel's number"], ['lavender', '#c4a8f5', "Lavender: audit attached — Sebastien's queue to research and draft the email"], ['orange', '#f57c00', "Orange: hot lead -- email + appointment, Rachel's call alone, never a cold caller's"], ['sky', '#50b9fa', 'Sky blue: I have an appointment to talk to the doctor/attorney'], ['lightgrey', '#cbd0d8', "Light grey: Sebastien and Jonathan already wrote it — Eva just pushes it to Gmail"], ['lightgreen', '#bfe3c4', 'Light green: the draft is in Gmail with the audit, ready for you to review and send'], ['jennagreen', '#3a9e05', "Jenna's green: hers to call this week"], ['rachelpink', '#e0117a', "Rachel's pink: callback appointment, hers to call"]];
+            const AI_COLOR_LEGEND = [['blue', '#1d4ed8', 'Light blue: no answer, voicemail, automated system, phone menu'], ['darkblue', '#0a3d62', 'Dark blue: hang up'], ['yellow', '#ffd600', 'Yellow: spoke to a person (call back later)'], ['green', '#2e7d32', "Green: got an email, transferred to Rachel or got Rachel's number"], ['lavender', '#c4a8f5', "Lavender: audit attached — Sebastien's queue to research and draft the email"], ['orange', '#f57c00', "Orange: hot lead -- email + appointment, Rachel's call alone, never a cold caller's"], ['sky', '#50b9fa', 'Sky blue: I have an appointment to talk to the doctor/attorney'], ['jonsky', '#06b6d4', "Jonathan's sky: they said yes to an appointment with Jonathan on the call -- his cue to pick up and verify the day/time on his calendar"], ['lightgrey', '#cbd0d8', "Light grey: Sebastien and Jonathan already wrote it — Eva just pushes it to Gmail"], ['lightgreen', '#bfe3c4', 'Light green: the draft is in Gmail with the audit, ready for you to review and send'], ['jennagreen', '#3a9e05', "Jenna's green: hers to call this week"], ['rachelpink', '#e0117a', "Rachel's pink: callback appointment, hers to call"]];
             const TC_RANK = { orange: 7, green: 6, sky: 5, lightgreen: 4, lightgrey: 3, yellow: 2, blue: 1, lavender: 0, jennagreen: -1, rachelgreen: -1, investor: -1 };
             const tcOpenRows = new Set();
             const tcClean = (v) => { v = String(v == null ? '' : v).trim(); return /^no (name|phone|email|url|comment)$/i.test(v) ? '' : v; };
@@ -10331,7 +10331,7 @@
                                 // Tania, Nov 21: these Rachel-callback leads are telemarketing (cold-agent) sourced, pushed into
                                 // WorkPilot from there -- so script/approved tags also apply against the gated telemarketing
                                 // store (via tmEdits), not just her hand-typed leads. Other tags stay hand-typed-only for now.
-                                const tmTarget = (it.tag === 'script' || it.tag === 'approved' || it.tag === 'hot' || it.tag === 'note') ? (telemarketingLeads || []).find(l => String(l.id) === String(it.leadId)) : null;
+                                const tmTarget = (it.tag === 'script' || it.tag === 'approved' || it.tag === 'hot' || it.tag === 'note' || it.tag === 'jonscheduled') ? (telemarketingLeads || []).find(l => String(l.id) === String(it.leadId)) : null;
                                 if (!target && !tmTarget) { results.push({ id: it.id, ok: false, note: 'lead #' + it.leadId + ' not found in WorkPilot (hand-typed or telemarketing)' }); return; }
                                 // Tania, Nov 23: the script-writing/profiling job moved to Jonathan, so this queue now carries
                                 // entries from either him or Sebastien -- it.by says which one, default sebastien for anything
@@ -10366,6 +10366,19 @@
                                     applied++;
                                     results.push({ id: it.id, ok: true, note: 'flagged lead #' + it.leadId + ' 🧡 hot -- Jonathan: they asked for an appointment with Tania' });
                                     try { renderTelemarketingLeads(); } catch (e) {}
+                                } else if (it.tag === 'jonscheduled') {
+                                    // Tania, Dec 3 2026, her exact words: "anyone that say yes to schedule with
+                                    // jonathan are light green for him to pick up and verify date and time from
+                                    // his calendar" -- a distinct color (jonsky) so it never collides with the
+                                    // already-established lightgreen ("Gmail draft ready"). Fired automatically
+                                    // by voice-tools.mjs's book action the moment a prospect books with Jonathan
+                                    // on a live call; works on hand-typed or telemarketing-sourced leads alike,
+                                    // same as setTmColor already does for a manual color pick.
+                                    try { setTmColor(it.leadId, 'jonsky'); } catch (e) {}
+                                    if (target) { target.comment = (target.comment ? target.comment + '\n\n' : '') + '--- APPOINTMENT WITH JONATHAN -- ' + new Date(it.at || Date.now()).toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }) + ' PT ---\n' + it.text; }
+                                    applied++;
+                                    results.push({ id: it.id, ok: true, note: 'lead #' + it.leadId + ' 💙 jonsky -- scheduled with Jonathan, ready for his pickup' });
+                                    try { renderTelemarketingLeads(); } catch (e) {} try { renderLeads(); } catch (e) {}
                                 } else if (it.tag === 'note' && it.by === 'linda') {
                                     // Tania, Dec 3 2026, her exact words: "he needs to add a note for each prospect
                                     // he spoke to that i can see in their profile" -- his call note, from the real
