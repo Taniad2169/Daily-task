@@ -9199,7 +9199,13 @@
                     all[k] = (all[k] || []).concat([{ at: new Date().toISOString(), subject, to, files: files.map(f => f.name), by: window.WP_ROLE || 'owner', kind }]).slice(-20);
                     localStorage.setItem('webswan_eva_drafts', JSON.stringify(all)); scheduleFirebaseAutoSave();
                     if (evaLead.email !== to) { evaLead.email = to; const ed = loadTmEdits(); ed[k] = Object.assign(ed[k] || {}, { email: to }); localStorage.setItem('webswan_tm_edits', JSON.stringify(ed)); }
-                    msg.style.color = '#157a5e'; msg.innerHTML = '✅ Draft saved in Gmail' + (window.wpGmail.account() ? ' (' + tmEsc(window.wpGmail.account()) + ')' : '') + '. <a href="https://mail.google.com/mail/u/0/#drafts" target="_blank" rel="noopener">Open Drafts</a>';
+                    /* Tania, Dec 2 2026 ("Eva can only open taniadomingue373, not thewebswann -- she's authorized
+                       to open the 2 of them"): /mail/u/0/ always opens whichever Google account is the browser's
+                       FIRST signed-in slot, no matter which account actually holds the draft -- so this link
+                       quietly failed for thewebswann@gmail.com whenever it wasn't slot 0. authuser=<email> opens
+                       the right account directly, by email, regardless of slot order. */
+                    const draftsUrl = window.wpGmail.account() ? ('https://mail.google.com/mail/?authuser=' + encodeURIComponent(window.wpGmail.account()) + '#drafts') : 'https://mail.google.com/mail/u/0/#drafts';
+                    msg.style.color = '#157a5e'; msg.innerHTML = '✅ Draft saved in Gmail' + (window.wpGmail.account() ? ' (' + tmEsc(window.wpGmail.account()) + ')' : '') + '. <a href="' + draftsUrl + '" target="_blank" rel="noopener">Open Drafts</a>';
                     if (document.getElementById('evaHandoff').checked) msg.innerHTML += '<br>' + await evaHandoff(to, subject, files.map(f => f.name));
                     showToast('💜 Draft saved for ' + (evaLead.companyName || evaLead.name || 'lead'), 'success');
                     // Tania, Nov 11: the draft is now in Gmail with the audit, so the lead leaves Eva's
