@@ -1526,6 +1526,17 @@ Output ONLY the translated text in the target language. Do not add conversationa
 
       // Same bridge as Live Conversation: the provider key stays in Netlify, this page sends only the passphrase.
       const pass = window.SWANPAD_KEY || "";
+      // Dec 4 2026 (Tania: "the swanpad translator is not working"): the Translator silently shares its
+      // passphrase with the separate Live Conversation feature below (same window.SWANPAD_KEY, same saved
+      // key) but never told you that, or told you WHY it failed -- it just said "Could not complete
+      // translation" whether the real reason was a missing key, a wrong key, or anything else. Now it says
+      // plainly, and sends you to the one place that actually sets the key.
+      if (!pass) {
+        loadingOverlay.classList.add('hidden');
+        translateBtn.disabled = false;
+        showToast("No SwanPad passphrase saved on this device yet. Scroll to Live Conversation below, tap the key button, paste your passphrase, then come back and translate.", "error");
+        return;
+      }
 
       try {
         const res = await fetch("https://webswan-billing.netlify.app/.netlify/functions/swan-ai", {
@@ -1542,7 +1553,7 @@ Output ONLY the translated text in the target language. Do not add conversationa
           badgeElem.textContent = `Translated into ${targetLang}`;
           showToast(`Translated into ${targetLang}!`);
         } else {
-          showToast("Could not complete translation. Please try again.", "error");
+          showToast((data && data.error) ? data.error : "Could not complete translation. Please try again.", "error");
         }
       } catch (err) {
         console.error("Translation error:", err);
