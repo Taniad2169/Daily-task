@@ -667,10 +667,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-bet
       var btn=document.getElementById('submitBtn'); if(btn) btn.textContent='Request my full audit ($799)';
       var interest=document.getElementById('interest');
       if(interest){ for(var i=0;i<interest.options.length;i++){ if(/Thorough audit/i.test(interest.options[i].text)){ interest.selectedIndex=i; break; } } }
-      // Paste your $799 Stripe Payment Link below (Stripe Dashboard -> Payment Links -> create one for the $799 audit, no code needed).
-      // Once this is a real link, submitting this form on the ?tier=full page sends them to Stripe to pay before the thank-you screen shows.
-      // Leave it exactly as "REPLACE_WITH_STRIPE_PAYMENT_LINK" and nothing changes - the free-audit flow below still works as before.
-      var STRIPE_PAYMENT_LINK = 'REPLACE_WITH_STRIPE_PAYMENT_LINK';
+      // Live Stripe Payment Link for the $799 Full Website Audit product (The WebSwan account).
+      // Submitting this form on the ?tier=full page sends them to Stripe to pay before the thank-you screen shows.
+      var STRIPE_PAYMENT_LINK = 'https://buy.stripe.com/9B614pfrxdd65lc5xK3Nm0s';
       if(STRIPE_PAYMENT_LINK.indexOf('REPLACE_WITH_') !== 0){ window.__wsStripePaymentLink = STRIPE_PAYMENT_LINK; }
     }
   }catch(e){}
