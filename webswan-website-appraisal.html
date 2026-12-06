@@ -190,7 +190,7 @@ input,textarea,select,[contenteditable],[data-selectable]{-webkit-user-select:te
   <h2><span class="step">1</span>The website</h2>
   <p class="sub">Open the site, press <b>Ctrl+U</b> (Mac: <b>⌥⌘U</b>) to view the source, select all, copy, and paste it below. Or upload a saved .html / .txt file.</p>
   <div class="grid g3">
-    <div><label>Website URL</label><input id="url" placeholder="https://example.com"><div class="hint">If blank, it's read from the page's canonical tag.</div></div>
+    <div><label>Website URL</label><div class="row" style="gap:8px"><input id="url" placeholder="https://example.com" style="flex:1"><button class="btn ghost" id="fetchLive" type="button" style="white-space:nowrap">Fetch it live</button></div><div class="hint">If blank, it's read from the page's canonical tag. "Fetch it live" pulls the page automatically and fills the source box below.</div></div>
     <div><label>Business / owner name</label><input id="bizName" placeholder="e.g. Cambria Dental"></div>
     <div><label>Business model (sets the market multiple)</label>
       <select id="model"></select></div>
@@ -198,6 +198,9 @@ input,textarea,select,[contenteditable],[data-selectable]{-webkit-user-select:te
   <div style="margin-top:12px"><label>Page source (HTML)</label><textarea id="src" placeholder="<!DOCTYPE html> ..."></textarea></div>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".html,.htm,.txt" style="max-width:320px"><span class="status" id="srcInfo"></span></div>
   <div class="row no-print" style="margin-top:14px;align-items:center;gap:10px"><button class="btn ghost" id="openTestLab" type="button">Run standalone check in Website Test Lab →</button><span class="small">Opens the URL above, on its own, in the Test Lab — no need to fill out the rest of this appraisal.</span></div>
+  <div class="row no-print" style="margin-top:10px;align-items:center;gap:10px"><button class="btn ghost" id="crawlLinks" type="button">Check every page for broken links</button><span class="status" id="crawlStatus"></span></div>
+  <p class="small no-print">Fetches the links found on the page above (up to 25, same-site only) and checks whether each one loads. Click "Fetch it live" first if you haven't pasted the HTML yet.</p>
+  <div id="crawlResults"></div>
 </section>
 
 <section class="card">
@@ -874,6 +877,95 @@ loadSettings();
 try{const last=JSON.parse(localStorage.getItem("wsAppraisalLast")||"null");if(last)for(const k in last)if($("#"+k)&&last[k]!=null)$("#"+k).value=last[k]}catch(e){}
 $("#src").addEventListener("input",()=>{const n=$("#src").value.length;$("#srcInfo").textContent=n?`${Math.round(n/1024)} KB of source loaded`:""});
 $("#file").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$("#src").value=r.result;$("#src").dispatchEvent(new Event("input"))};r.readAsText(f)});
+function appraisalWebsiteUrl(){let v=$("#url").value.trim();if(!v)throw new Error("Enter a website URL first.");if(!/^https?:\/\//i.test(v))v="https://"+v;const u=new URL(v);if(!["https:","http:"].includes(u.protocol)||!u.hostname.includes(".")||u.username||u.password)throw new Error("Enter a valid public website URL.");return u.href;}
+const APPRAISAL_CORS_PROXIES=[
+  u=>"https://test.cors.workers.dev/?"+u,
+  u=>"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u),
+  u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u),
+  u=>"https://corsproxy.io/?url="+encodeURIComponent(u),
+  u=>"https://api.cors.lol/?url="+encodeURIComponent(u),
+  u=>"https://thingproxy.freeboard.io/fetch/"+u
+];
+function appraisalTimeout(ms){return new Promise((_,reject)=>setTimeout(()=>reject(new Error("Timed out")),ms));}
+function appraisalRace(list){
+  return new Promise((resolve,reject)=>{
+    let remaining=list.length,lastErr=null;
+    if(!remaining){reject(new Error("No proxies configured"));return;}
+    list.forEach(p=>p.then(resolve).catch(e=>{lastErr=e;remaining--;if(remaining===0)reject(lastErr||new Error("All proxies failed"));}));
+  });
+}
+async function appraisalFetchViaProxies(url,timeoutMs){
+  timeoutMs=timeoutMs||8000;
+  let targetHost="";try{targetHost=new URL(url).hostname.replace(/^www\./,"").toLowerCase();}catch(_e){}
+  const attempts=APPRAISAL_CORS_PROXIES.map(build=>Promise.race([fetch(build(url)),appraisalTimeout(timeoutMs)]).then(response=>{
+    if(!response.ok)throw new Error("HTTP "+response.status);
+    return Promise.race([response.text(),appraisalTimeout(timeoutMs)]);
+  }).then(html=>{
+    if(!html)throw new Error("Empty response");
+    if(targetHost&&html.length>=50&&html.toLowerCase().indexOf(targetHost)===-1)throw new Error("Proxy returned unrelated content");
+    return html;
+  }));
+  return appraisalRace(attempts);
+}
+$("#fetchLive").addEventListener("click",async()=>{
+  let url;try{url=appraisalWebsiteUrl()}catch(e){$("#srcInfo").textContent=e.message;return}
+  const btn=$("#fetchLive");btn.disabled=true;const prevLabel=btn.textContent;btn.textContent="Fetching…";
+  $("#srcInfo").textContent="Fetching the live page…";
+  try{
+    const html=await appraisalFetchViaProxies(url,9000);
+    $("#src").value=html;$("#src").dispatchEvent(new Event("input"));
+    $("#srcInfo").textContent="Live page fetched ("+Math.round(html.length/1024)+" KB). Ready to generate the appraisal or check links.";
+  }catch(e){
+    $("#srcInfo").textContent="Could not fetch the live page ("+e.message+"). Paste or upload the HTML instead.";
+  }finally{btn.disabled=false;btn.textContent=prevLabel;}
+});
+function extractInternalLinks(html,baseUrl,cap){
+  cap=cap||25;
+  const doc=new DOMParser().parseFromString(html,"text/html");
+  let base;try{base=new URL(baseUrl)}catch(e){base=null}
+  const host=base?base.hostname.replace(/^www\./,"").toLowerCase():null;
+  const seen=new Set(),out=[];
+  doc.querySelectorAll("a[href]").forEach(a=>{
+    const href=a.getAttribute("href");
+    if(!href||/^(mailto:|tel:|javascript:|#)/i.test(href.trim()))return;
+    let abs;try{abs=new URL(href,base||location.href).href.split("#")[0]}catch(e){return}
+    if(!/^https?:\/\//i.test(abs))return;
+    if(host){try{if(new URL(abs).hostname.replace(/^www\./,"").toLowerCase()!==host)return}catch(e){return}}
+    if(seen.has(abs))return;seen.add(abs);out.push(abs);
+    });
+  return out.slice(0,cap);
+}
+async function checkOneLink(url){
+  try{
+    const html=await appraisalFetchViaProxies(url,8000);
+    const lower=html.toLowerCase();
+    if(/\b(404|page not found|this page (could not be found|doesn.?t exist)|file not found)\b/.test(lower)&&html.length<4000)return{url,ok:false,note:"Page looks like a 404 / not-found page"};
+    return{url,ok:true,note:"Loaded ("+Math.round(html.length/1024)+" KB)"};
+  }catch(e){return{url,ok:false,note:e.message};}
+}
+$("#crawlLinks").addEventListener("click",async()=>{
+  const src=$("#src").value;
+  if(src.trim().length<50){$("#crawlStatus").textContent="Paste, upload, or fetch the page HTML first.";return;}
+  let baseUrl=$("#url").value.trim();
+  if(!baseUrl){try{baseUrl=new DOMParser().parseFromString(src,"text/html").querySelector('link[rel="canonical"]')?.getAttribute("href")||""}catch(e){}}
+  const links=extractInternalLinks(src,baseUrl||location.href,25);
+  if(!links.length){$("#crawlStatus").textContent="No same-site links were found on this page to check.";$("#crawlResults").innerHTML="";return;}
+  const btn=$("#crawlLinks");btn.disabled=true;
+  $("#crawlStatus").textContent="Checking "+links.length+" link(s)…";
+  $("#crawlResults").innerHTML="";
+  const results=[];
+  const batchSize=5;
+  for(let i=0;i<links.length;i+=batchSize){
+    const batch=links.slice(i,i+batchSize);
+    const done=await Promise.all(batch.map(checkOneLink));
+    results.push(...done);
+    $("#crawlStatus").textContent="Checked "+results.length+" of "+links.length+"…";
+  }
+  const broken=results.filter(r=>!r.ok);
+  $("#crawlStatus").textContent="Done — "+broken.length+" of "+results.length+" link(s) look broken.";
+  $("#crawlResults").innerHTML=`<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Page</th><th>Status</th><th>Note</th></tr></thead><tbody>${results.map(r=>`<tr><td style="word-break:break-all">${esc(r.url)}</td><td>${r.ok?'<span class="pill s-pass">ok</span>':'<span class="pill s-high">broken</span>'}</td><td>${esc(r.note)}</td></tr>`).join("")}</tbody></table></div>`;
+  btn.disabled=false;
+});
 $("#openTestLab").addEventListener("click",()=>{const u=$("#url").value.trim();window.open("webswan-website-test-lab.html"+(u?"?url="+encodeURIComponent(u):""),"_blank","noopener")});
 $("#saveSettings").onclick=saveSettings;
 $("#resetSettings").onclick=()=>{for(const k in DEFAULTS)$("#"+k).value=DEFAULTS[k];saveSettings()};
