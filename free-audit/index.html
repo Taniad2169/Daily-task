@@ -256,7 +256,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-bet
 
     <aside class="card rise d2" id="audit">
       <div id="formView">
-        <h2>Request your free audit</h2>
+        <h2 id="auditHeading">Request your free audit</h2>
         <p class="sub">Takes 30 seconds. I'll reach out within one business day.</p>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px">
           <div style="border:1px solid rgba(98,228,240,.45);border-radius:12px;padding:10px 12px"><strong style="display:block">Free audit</strong><span style="font-size:13px;opacity:.85">A quick review of your site's biggest compliance and trust gaps. $0.</span></div>
@@ -643,6 +643,18 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-bet
 })();
 </script>
 <script>
+(function(){
+  // When linked to with ?tier=full (e.g. from a Lead Prospector or Website Test Lab report asking for the full $799 test),
+  // frame the page around the paid thorough audit instead of the free one. Plain links (DesignRush, flyers, the site embed) are untouched.
+  try{
+    if(new URLSearchParams(location.search).get('tier')==='full'){
+      var h=document.getElementById('auditHeading'); if(h) h.textContent='Request your full audit — $799';
+      var btn=document.getElementById('submitBtn'); if(btn) btn.textContent='Request my full audit ($799)';
+      var interest=document.getElementById('interest');
+      if(interest){ for(var i=0;i<interest.options.length;i++){ if(/Thorough audit/i.test(interest.options[i].text)){ interest.selectedIndex=i; break; } } }
+    }
+  }catch(e){}
+})();
 (function(){
   // Tell a parent page (like webswandigitalsolutions.com) how tall this page is, so its embed fits without a scrollbar
   if(window.parent===window) return;
