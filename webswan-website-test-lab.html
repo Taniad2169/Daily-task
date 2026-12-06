@@ -852,7 +852,130 @@ function renderOptOut(){
   $('#optoutReport').hidden=false;
   $('#optoutStatus').textContent='';
 }
-function renderSource(){const src=$('#src').value;if(src.trim().length<50)throw Error('Paste or upload the page HTML first.');const {F,facts}=analyzeSource(src,$('#url').value.trim());F.sort((a,b)=>({critical:0,high:1,medium:2,low:3,info:4,pass:5}[a.sev]-{critical:0,high:1,medium:2,low:3,info:4,pass:5}[b.sev]));const L=facts.links;$('#report').innerHTML=`<div class="row no-print" style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn dark" onclick="window.print()">Print / Save as PDF</button></div><h2>Website test results — ${esc(facts.host)}</h2><p class="small">Source analysis · ${esc(new Date().toLocaleString())}</p><div class="kpis"><div class="kpi"><div class="k">Links found</div><div class="v">${L.total}</div></div><div class="kpi"><div class="k">Link-pattern suspects</div><div class="v">${facts.brokenSuspects}</div><div class="d">Not confirmed live 404s</div></div><div class="kpi"><div class="k">Missing image alt</div><div class="v">${facts.noAlt}</div></div><div class="kpi"><div class="k">HTML size</div><div class="v">${Math.round(facts.sizeKB)} KB</div></div><div class="kpi"><div class="k">AI search signals</div><div class="v">${facts.ai?facts.ai.ok+" of "+facts.ai.total:"-"}</div><div class="d">Found on this page</div></div></div><h3>Technology &amp; tracking detected</h3><p>${esc(facts.stack.join(', ')||'Not identified')}</p><p>${esc(facts.trackers.map(t=>t.n).join(', ')||'No known tracker patterns detected')}</p><p>Cookie consent tool: ${esc(facts.cmp||'Not detected')} · Accessibility tool: ${esc(facts.a11yTool||'Not detected')}</p><p>Business tools detected: ${esc((facts.tools||[]).join(', ')||'None of the common booking, chat, email or payment tools found')}</p>${facts.host?`<p class="small">Traffic, rankings and competitor numbers are not guessed here. Free check: <a href="https://www.similarweb.com/website/${encodeURIComponent(facts.host)}/" target="_blank" rel="noopener noreferrer">open ${esc(facts.host)} on Similarweb</a>.</p>`:''}${hipaaCard(facts)}${optOutCard(facts.optout)}<h3>Test findings</h3><div class="tablewrap"><table><thead><tr><th>Category</th><th>Status</th><th>Result</th></tr></thead><tbody>${F.map(f=>`<tr><td>${esc(({perf:'Performance',mobile:'Mobile',security:'Security',seo:'SEO',access:'Accessibility / privacy',analytics:'Tracking',pixel:'Pixels & events',hipaa:'HIPAA exposure',optout:'Cookie opt-out',links:'Links',trust:'Trust',ai:'AI search readiness'})[f.cat]||f.cat)}</td><td><span class="pill s-${esc(f.sev)}">${esc(f.sev)}</span></td><td>${findingCell(f)}</td></tr>`).join('')}</tbody></table></div><details class="sec"><summary>All extracted links for a live crawler check (${new Set(L.list).size})</summary><textarea readonly aria-label="Extracted links">${esc([...new Set(L.list)].join('\n'))}</textarea></details><div class="sec no-print"><h3>Automatic write-up (internal — screen only, not on the client PDF)</h3><p class="small">Assembled automatically from the results above. No outside service or paid tool is used to write it, so feel free to edit it before sharing. SSL and pixel specifics are spelled out here for our own file; the PDF only ever shows the teaser language.</p><textarea id="narrativeBox" style="min-height:260px">${esc(buildNarrative(facts,F))}</textarea></div>`;$('#report').hidden=false;$('#sourceStatus').textContent='Source tests complete.';}
+// Tania, Dec 5 2026: "i need it to pick up the state of the website we tested and populate
+// the important information for that particular prospect" -- same state-detection and
+// per-state penalty/WCAG data as the Cookie/ADA Tester, ported here so the Website Test Lab's
+// own comment box can auto-fill without her picking a state by hand.
+const WS_STATE_ABBR={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
+function wsDetectStateFromHtml(html){
+  if(!html) return '';
+  const votes={};
+  const vote=(name,w)=>{ if(name) votes[name]=(votes[name]||0)+w; };
+  const norm=v=>{ v=String(v||'').trim(); if(WS_STATE_ABBR[v.toUpperCase()]) return WS_STATE_ABBR[v.toUpperCase()]; return Object.values(WS_STATE_ABBR).find(n=>n.toLowerCase()===v.toLowerCase())||''; };
+  (html.match(/"addressRegion"\s*:\s*"([^"]{2,30})"/gi)||[]).forEach(m=>vote(norm(m.replace(/.*:\s*"/,'').replace(/"$/,'')),5));
+  const text=html.replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>/gi,' ').replace(/<style[\s\S]*?<\/style>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&nbsp;|&#160;/g,' ').replace(/\s+/g,' ');
+  let m; const re1=/,\s*([A-Z]{2})\.?,?\s+(\d{5})(?:-\d{4})?\b/g;
+  while((m=re1.exec(text))) vote(WS_STATE_ABBR[m[1]]||'',2);
+  const names=Object.values(WS_STATE_ABBR).map(n=>n.replace(/ /g,'\\s+')).join('|');
+  const re2=new RegExp('\\b('+names+')\\s*,?\\s+\\d{5}\\b','gi');
+  while((m=re2.exec(text))) vote(norm(m[1].replace(/\s+/g,' ')),2);
+  let best='',top=0; Object.keys(votes).forEach(k=>{ if(votes[k]>top){top=votes[k];best=k} });
+  return best;
+}
+// [law, effective date, max penalty]
+const WS_PRIVACY_LAWS={
+  California:['California Consumer Privacy Act as amended by the CPRA (CCPA/CPRA)','In effect since Jan 1, 2020','Up to $2,663 per violation; up to $7,988 per intentional violation or violation involving minors under 16'],
+  Virginia:['Virginia Consumer Data Protection Act (VCDPA)','In effect since Jan 1, 2023','Up to $7,500 per violation'],
+  Colorado:['Colorado Privacy Act (CPA)','In effect since Jul 1, 2023','Up to $20,000 per violation'],
+  Connecticut:['Connecticut Data Privacy Act (CTDPA), amended 2026','In effect since Jul 1, 2023','Up to $5,000 per willful violation'],
+  Utah:['Utah Consumer Privacy Act (UCPA)','In effect since Dec 31, 2023','Up to $7,500 per violation'],
+  Texas:['Texas Data Privacy and Security Act (TDPSA)','In effect since Jul 1, 2024','Up to $7,500 per violation'],
+  Oregon:['Oregon Consumer Privacy Act (OCPA)','In effect since Jul 1, 2024','Up to $7,500 per violation'],
+  Florida:['Florida Digital Bill of Rights (full law applies mainly to companies with $1B+ revenue; sensitive-data rules apply more broadly)','In effect since Jul 1, 2024','Up to $50,000 per violation'],
+  Montana:['Montana Consumer Data Privacy Act (MCDPA)','In effect since Oct 1, 2024','Up to $7,500 per violation'],
+  Delaware:['Delaware Personal Data Privacy Act (DPDPA)','In effect since Jan 1, 2025','Up to $10,000 per violation'],
+  Iowa:['Iowa Consumer Data Protection Act (ICDPA)','In effect since Jan 1, 2025','Up to $7,500 per violation'],
+  Nebraska:['Nebraska Data Privacy Act (NDPA)','In effect since Jan 1, 2025','Up to $7,500 per violation'],
+  'New Hampshire':['New Hampshire Data Privacy Act','In effect since Jan 1, 2025','Up to $10,000 per violation'],
+  'New Jersey':['New Jersey Data Privacy Act (NJDPA)','In effect since Jan 15, 2025','Up to $10,000 for a first violation; up to $20,000 for later violations'],
+  Tennessee:['Tennessee Information Protection Act (TIPA)','In effect since Jul 1, 2025','Up to $7,500 per violation; up to $22,500 if willful'],
+  Minnesota:['Minnesota Consumer Data Privacy Act (MCDPA)','In effect since Jul 31, 2025','Up to $7,500 per violation'],
+  Maryland:['Maryland Online Data Privacy Act (MODPA)','In effect since Oct 1, 2025','Up to $10,000 per violation; up to $25,000 for repeat violations'],
+  Indiana:['Indiana Consumer Data Protection Act (INCDPA)','In effect since Jan 1, 2026','Up to $7,500 per violation'],
+  Kentucky:['Kentucky Consumer Data Protection Act (KCDPA)','In effect since Jan 1, 2026','Up to $7,500 per violation'],
+  'Rhode Island':['Rhode Island Data Transparency and Privacy Protection Act','In effect since Jan 1, 2026','Up to $10,000 per violation']
+};
+const WS_STATE_EXTRAS={
+  California:['Unruh Civil Rights Act: minimum $4,000 in statutory damages per violation. California is one of the top states for website-accessibility lawsuits.','CalOPPA: any commercial website that collects personal information from Californians must post a privacy policy.'],
+  'New York':['SHIELD Act: reasonable data-security safeguards required; breached New York residents must be notified within 30 days; up to $5,000 per violation for failing to keep reasonable safeguards.','New York is one of the top states for website-accessibility lawsuits.'],
+  Florida:['Florida is one of the top states for website-accessibility (ADA Title III) lawsuits.'],
+  Illinois:['Biometric Information Privacy Act (BIPA): written consent required before collecting fingerprints, face scans, etc. Private lawsuits allowed: $1,000 per negligent violation, $5,000 per intentional or reckless violation.']
+};
+function buildRegProse(p){
+  if(!p) return 'Could not detect the state from this page automatically. Pick the state by hand and write in what applies, or leave this section out.';
+  const law=WS_PRIVACY_LAWS[p];
+  const lines=[];
+  if(law){
+    lines.push(`${p} comprehensive privacy law: ${law[0]} (${law[1]}). Covered businesses must post a privacy notice, honor consumer rights (access, correction, deletion, opt-out of targeted ads/sale of data) and get opt-in consent before processing sensitive data.`);
+    lines.push(`Privacy violations: ${law[2]}`);
+  } else {
+    lines.push(`No comprehensive consumer privacy law in effect yet for ${p} as of late 2026. The state's consumer-protection (unfair/deceptive practices) law still applies, so the website's privacy statements must be accurate.`);
+  }
+  (WS_STATE_EXTRAS[p]||[]).forEach(x=>lines.push(x));
+  lines.push('ADA Title III (federal, all states): in a U.S. DOJ enforcement action, civil penalties up to $118,225 for a first violation and $236,451 for a later violation. Private lawsuits seek a court order to fix the website plus the plaintiff\'s attorney\'s fees.');
+  lines.push('Every state and DC requires notice to affected residents after a breach of personal information.');
+  return lines.join('\n\n');
+}
+function regBoxKey(host){ return 'wsRegBox:'+String(host||''); }
+function populateRegBox(src,facts){
+  const ta=$('#regText'); if(!ta) return;
+  const editor=$('#regEditor'); if(editor) editor.hidden=false;
+  const key=regBoxKey(facts.host);
+  let saved=''; try{ saved=localStorage.getItem(key)||''; }catch(e){}
+  if(saved){ ta.value=saved; }
+  else{
+    const state=wsDetectStateFromHtml(src);
+    ta.value=buildRegProse(state);
+  }
+  updateRegCount();
+}
+function updateRegCount(){ const ta=$('#regText'),c=$('#regCount'); if(ta&&c) c.textContent=ta.value.length+' / 3000'; }
+function saveRegBox(){ const ta=$('#regText'); if(!ta) return; try{ localStorage.setItem(regBoxKey((window.__wstLastFacts||{}).host),ta.value); }catch(e){} }
+// Tania, Dec 5 2026: "i have no pdf download result for website test lab it should download
+// any test i do standalone single all etc" -- one export that gathers whichever of the three
+// cards (source test, cookie opt-out verifier, live speed test) actually have results, plus
+// the regulatory notes box above, into one clean branded print window (same window.print()
+// pattern as the Cookie/ADA Tester) instead of the old raw window.print() of the whole page.
+function exportTestLabReport(){
+  const reportEl=$('#report');
+  if(reportEl.hidden || !reportEl.innerHTML.trim()){ alert('Run the website source test first -- that is what this report is built from.'); return; }
+  const clone=reportEl.cloneNode(true);
+  clone.querySelectorAll('.no-print').forEach(el=>el.remove());
+  const regTa=$('#regText');
+  const slot=clone.querySelector('#regBox');
+  if(slot){
+    const text=(regTa&&regTa.value||'').trim();
+    slot.innerHTML=text?`<h3>Regulatory situation for this website</h3><div style="white-space:pre-wrap">${esc(text)}</div>`:'';
+  }
+  let extra='';
+  const optoutEl=$('#optoutReport');
+  if(optoutEl && !optoutEl.hidden && optoutEl.innerHTML.trim()) extra+=`<h2>Cookie opt-out verifier results</h2>${optoutEl.innerHTML}`;
+  const speedEl=$('#speedResults');
+  if(speedEl && speedEl.innerHTML.trim()) extra+=`<h2>Live speed &amp; quality test results</h2>${speedEl.innerHTML}`;
+  const win=window.open('','_blank','width=900,height=900');
+  if(!win){ alert('Please allow pop-ups to print the report.'); return; }
+  const host=(window.__wstLastFacts||{}).host||'';
+  win.document.open();
+  win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>WebSwan Website Test Report${host?' - '+esc(host):''}</title><style>
+body{font-family:Arial,Helvetica,sans-serif;color:#0a1e2f;padding:24px;max-width:860px;margin:0 auto}
+h2{color:#0a1e2f;border-bottom:2px solid #b8d9ec;padding-bottom:6px;margin-top:28px}
+h3{color:#1e6f9f}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+td,th{padding:6px 8px;border-top:1px solid #e3edf5;text-align:left}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.7rem;font-weight:700;text-transform:uppercase}
+.kpis{display:flex;gap:14px;flex-wrap:wrap;margin:14px 0}
+.kpi{border:1px solid #e3edf5;border-radius:10px;padding:10px 14px}
+.footer{margin-top:30px;font-size:.72rem;color:#63798b;border-top:1px solid #e3edf5;padding-top:10px}
+</style></head><body><header><strong>WebSwan Digital Solutions</strong> &middot; Website Test Lab report<br><span style="font-size:.8rem;color:#63798b">${esc(new Date().toLocaleString())}</span></header>${clone.innerHTML}${extra}<div class="footer">&copy; 2026 WebSwan Digital Solutions &middot; Automated findings are evidence-based screening, not legal certification.</div></body></html>`);
+  win.document.close();
+  setTimeout(()=>{win.focus();win.print()},400);
+}
+document.addEventListener('input',e=>{ if(e.target && e.target.id==='regText') updateRegCount(); });
+document.addEventListener('change',e=>{ if(e.target && e.target.id==='regText') saveRegBox(); });
+document.addEventListener('click',e=>{ if(e.target && e.target.id==='exportBtn') exportTestLabReport(); });
+
+function renderSource(){const src=$('#src').value;if(src.trim().length<50)throw Error('Paste or upload the page HTML first.');const {F,facts}=analyzeSource(src,$('#url').value.trim());F.sort((a,b)=>({critical:0,high:1,medium:2,low:3,info:4,pass:5}[a.sev]-{critical:0,high:1,medium:2,low:3,info:4,pass:5}[b.sev]));const L=facts.links;window.__wstLastFacts=facts;
+$('#report').innerHTML=`<div class="row no-print" style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn dark" id="exportBtn" type="button">Print / Download PDF</button></div><h2>Website test results— ${esc(facts.host)}</h2><p class="small">Source analysis · ${esc(new Date().toLocaleString())}</p><div class="kpis"><div class="kpi"><div class="k">Links found</div><div class="v">${L.total}</div></div><div class="kpi"><div class="k">Link-pattern suspects</div><div class="v">${facts.brokenSuspects}</div><div class="d">Not confirmed live 404s</div></div><div class="kpi"><div class="k">Missing image alt</div><div class="v">${facts.noAlt}</div></div><div class="kpi"><div class="k">HTML size</div><div class="v">${Math.round(facts.sizeKB)} KB</div></div><div class="kpi"><div class="k">AI search signals</div><div class="v">${facts.ai?facts.ai.ok+" of "+facts.ai.total:"-"}</div><div class="d">Found on this page</div></div></div><h3>Technology &amp; tracking detected</h3><p>${esc(facts.stack.join(', ')||'Not identified')}</p><p>${esc(facts.trackers.map(t=>t.n).join(', ')||'No known tracker patterns detected')}</p><p>Cookie consent tool: ${esc(facts.cmp||'Not detected')} · Accessibility tool: ${esc(facts.a11yTool||'Not detected')}</p><p>Business tools detected: ${esc((facts.tools||[]).join(', ')||'None of the common booking, chat, email or payment tools found')}</p>${facts.host?`<p class="small">Traffic, rankings and competitor numbers are not guessed here. Free check: <a href="https://www.similarweb.com/website/${encodeURIComponent(facts.host)}/" target="_blank" rel="noopener noreferrer">open ${esc(facts.host)} on Similarweb</a>.</p>`:''}${hipaaCard(facts)}${optOutCard(facts.optout)}<h3>Test findings</h3><div class="tablewrap"><table><thead><tr><th>Category</th><th>Status</th><th>Result</th></tr></thead><tbody>${F.map(f=>`<tr><td>${esc(({perf:'Performance',mobile:'Mobile',security:'Security',seo:'SEO',access:'Accessibility / privacy',analytics:'Tracking',pixel:'Pixels & events',hipaa:'HIPAA exposure',optout:'Cookie opt-out',links:'Links',trust:'Trust',ai:'AI search readiness'})[f.cat]||f.cat)}</td><td><span class="pill s-${esc(f.sev)}">${esc(f.sev)}</span></td><td>${findingCell(f)}</td></tr>`).join('')}</tbody></table></div><details class="sec"><summary>All extracted links for a live crawler check (${new Set(L.list).size})</summary><textarea readonly aria-label="Extracted links">${esc([...new Set(L.list)].join('\n'))}</textarea></details><div class="sec no-print"><h3>Automatic write-up (internal — screen only, not on the client PDF)</h3><p class="small">Assembled automatically from the results above. No outside service or paid tool is used to write it, so feel free to edit it before sharing. SSL and pixel specifics are spelled out here for our own file; the PDF only ever shows the teaser language.</p><textarea id="narrativeBox" style="min-height:260px">${esc(buildNarrative(facts,F))}</textarea></div><div id="regBox"></div><div class="sec no-print" id="regEditor" hidden><h3>Regulatory situation for this website</h3><p class="small">Auto-detected from the page source where possible &mdash; state privacy law, penalty range and ADA Title III exposure. Edit as needed; this goes into the PDF.</p><textarea id="regText" maxlength="3000" style="min-height:200px"></textarea><p class="small" id="regCount">0 / 3000</p></div>`;$('#report').hidden=false;$('#sourceStatus').textContent='Source tests complete.';populateRegBox(src,facts);}
 $('#verifyOptOut').onclick=()=>{try{renderOptOut()}catch(e){$('#optoutReport').hidden=true;$('#optoutStatus').textContent=e.message}};
 $('#analyze').onclick=()=>{try{renderSource()}catch(e){$('#report').hidden=true;$('#sourceStatus').textContent=e.message}};
 $('#url').addEventListener('input',()=>{PSI={mobile:null,desktop:null};$('#speedResults').innerHTML='';$('#psiStatus').textContent='';$('#report').hidden=true;});
