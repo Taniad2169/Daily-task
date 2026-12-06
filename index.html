@@ -8488,10 +8488,17 @@
             }
 
             // Voice Studio calls: the WorkPilot lead id is "ai-<Cartesia call id>" and the comment says "Call ID ...".
+            // CSO's item 7, Dec 6 2026: Jonathan's compliance-callback calls land on an ordinary (non-voice-studio)
+            // WorkPilot lead -- it went through Sebastien/Eva/lavender, not the cold-calling pipeline -- so his
+            // call's "Call ID ..." (jonathan-after-call.mjs writes it into the lead's comment) needs parsing
+            // regardless of source. The "ai-" id-slicing fallback stays voice-studio-only (that id shape only
+            // ever means a voice-studio lead); the comment-text parse now applies to any lead.
             function tmCallId(lead) {
-                if (!lead || lead.source !== 'voice-studio') return '';
+                if (!lead) return '';
                 const m = String(lead.comment || '').match(/Call ID ([\w-]{4,120})/);
-                const id = m ? m[1] : (String(lead.id || '').startsWith('ai-') ? String(lead.id).slice(3) : '');
+                if (m) return /^[\w-]{4,120}$/.test(m[1]) ? m[1] : '';
+                if (lead.source !== 'voice-studio') return '';
+                const id = String(lead.id || '').startsWith('ai-') ? String(lead.id).slice(3) : '';
                 return /^[\w-]{4,120}$/.test(id) ? id : '';
             }
             // Save the edits only (no push): Tania can call again first and push later. Kept on this device, reapplied after every refresh.
