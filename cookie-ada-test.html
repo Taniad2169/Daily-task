@@ -58,6 +58,18 @@
     .wcag-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#e3f2fd;color:#0d47a1;font-size:.66rem;font-weight:800;vertical-align:middle;white-space:nowrap}
     .wcag-block{display:none;margin-top:16px}
     .wcag-block.show{display:block}
+    .my-notes-box{display:none;margin-top:16px;padding:14px 16px;border:2px solid #b8d9ec;border-radius:14px;background:#f7fbfe}
+    .my-notes-box.show{display:block}
+    .my-notes-box h3{font-size:.95rem;margin-bottom:4px;color:#0a1e2f}
+    .my-notes-box h3 i{color:#1e6f9f;margin-right:6px}
+    .my-notes-box .wcag-sub{font-size:.75rem;color:#37566e;margin-bottom:10px}
+    .my-notes-box textarea{width:100%;min-height:110px;resize:vertical;font-size:.85rem}
+    .my-notes-actions{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+    .my-notes-count{font-size:.72rem;color:#63798b}
+    .my-notes-save{border:none;border-radius:10px;padding:8px 14px;background:#1e6f9f;color:#fff;font-weight:700;font-size:.8rem;cursor:pointer}
+    .my-notes-save:hover{background:#17587e}
+    .my-notes-saved{font-size:.78rem;color:#17864a;font-weight:700}
+    .my-notes-saved i{margin-right:4px}
     .wcag-block h3{font-size:.95rem;margin-bottom:4px;color:#0a1e2f}
     .wcag-block h3 i{color:#1e6f9f;margin-right:6px}
     .wcag-block .wcag-sub{font-size:.75rem;color:#37566e;margin-bottom:10px}
@@ -252,6 +264,17 @@
             <summary><span data-i18n="wcagFullTitle">Full WCAG 2.2 Level A &amp; AA checklist - all 55 success criteria</span><small id="wcagFullSummary"></small></summary>
             <div id="wcagFullTable"></div>
           </details>
+        </div>
+
+        <div id="myNotesBox" class="my-notes-box">
+          <h3><i class="fa-solid fa-pen"></i> My notes for this report</h3>
+          <p class="wcag-sub">Your own opinion or notes on this site &mdash; saved per website, and included in the PDF when you print it.</p>
+          <textarea id="myNotesText" maxlength="3000" placeholder="Type your notes here..."></textarea>
+          <div class="my-notes-actions">
+            <span id="myNotesCount" class="my-notes-count">0 / 3000</span>
+            <button type="button" id="myNotesSave" class="my-notes-save"><i class="fa-solid fa-floppy-disk"></i> Save notes</button>
+            <span id="myNotesSaved" class="my-notes-saved" hidden><i class="fa-solid fa-check"></i> Saved</span>
+          </div>
         </div>
 
         <div id="reportActionsTop" class="report-actions-top">
@@ -1289,6 +1312,7 @@ async function runAudit(){
   document.getElementById('wcagFullTable').innerHTML='';
   document.getElementById('wcagFullSummary').textContent='';
   document.getElementById('wcagBlock').classList.remove('show');
+  document.getElementById('myNotesBox').classList.remove('show');
   document.getElementById('requestSection').classList.remove('show');
   document.getElementById('reportActionsTop').classList.remove('show');
   window.lastAudit = null;
@@ -1324,6 +1348,7 @@ async function runAudit(){
     // Build the printable report right away so the secret print button has
     // something real to print even before the contact form is filled out.
     buildProfessionalReport({});
+    loadMyNotes();
   }catch(e){
     console.error('Audit error:', e);
     // Honest failure state: no fake scorecard, no report, no print button -
@@ -1448,15 +1473,51 @@ function buildProfessionalReport(requestData){
   const report=document.getElementById('pdfReport');
   report.innerHTML=`<header class="export-header ws-hdr"><div class="ws-hdr-brand"><img class="ws-hdr-logo" src="${WS_REPORT_LOGO}" alt="WebSwan logo"><div><div class="export-brand">WebSwan <span>Digital Solutions</span></div><div class="ws-hdr-powered">${lang==='es'?'Impulsado por The WebSwan':'Powered by The WebSwan'}</div><div class="export-kicker">${lang==='es'?'Informe profesional de evaluación web':'Professional website screening report'}</div></div></div><div class="ws-hdr-tech"><img class="ws-hdr-photo" src="${WS_REPORT_PHOTO}" alt="Tania Domingue"><div><div class="ws-hdr-name">Tania Domingue</div><div class="ws-hdr-role">${lang==='es'?'Técnica en Cumplimiento Web':'Website Compliance Technician'}</div><div class="export-kicker">${escapeHtml(checkedAt)}</div></div></div></header><section class="export-meta"><div><span class="export-label">${escapeHtml(t('website'))}</span>${escapeHtml(data.finalUrl||requestData.website||data.hostname||'')}</div><div><span class="export-label">${lang==='es'?'Estado del informe':'Report status'}</span>${escapeHtml(t('screened'))} - ${escapeHtml(t('manualReview'))}</div></section><section class="export-score"><div><strong>${escapeHtml(data.score)}/100</strong></div><div>${escapeHtml(t('score'))}</div></section>${explanation}${jsNoteSection}<section class="export-section"><h2>${lang==='es'?'Hallazgos de la evaluación':'Screening findings'}</h2>${findings}</section>${wcagSection}${fullSection}${requestSection}<div class="export-disclaimer">${escapeHtml(t('auditNotice'))}</div><footer class="export-footer"><span>© 2026 WebSwan Digital Solutions · Powered by The WebSwan</span><span>www.webswandigitalsolutions.com</span></footer>`;
   const reportState=(document.getElementById('jurisdiction')||{}).value||'';
-  report.innerHTML+=`<section class="export-section"><h2>${lang==='es'?'Enlaces de referencia de cumplimiento':'Compliance reference links'}${reportState?(lang==='es'?' para ':' for ')+escapeHtml(reportState):''}</h2><div class="export-check manual">${lang==='es'?'Haga clic en cualquier enlace para leer las reglas y sanciones.':'Click any link to read the rules and penalties for yourself.'}</div><ul style="padding-left:20px;margin-top:10px">${wsComplianceLinksHTML(reportState)}</ul></section>`;
+  report.innerHTML+=`<section class="export-section"><h2>${lang==='es'?'Enlaces de referencia de cumplimiento':'Compliance reference links'}${reportState?(lang==='es'?' para ':' for ')+escapeHtml(reportState):''}</h2><div class="export-check manual">${lang==='es'?'Haga clic en cualquier enlace para leer las reglas y sanciones.':'Click any link to read the rules and penalties for yourself.'}</div><ul style="padding-left:20px;margin-top:10px">${wsComplianceLinksHTML(reportState)}</ul></section><div id="pdfMyNotesSection"></div>`;
   report.dataset.filename=`webswan-compliance-report-${String(data.hostname||'website').replace(/[^a-z0-9.-]+/gi,'-')}.pdf`;
 }
+// Tania, Dec 5 2026: her own written opinion on this report -- a free-text box, saved per
+// website (localStorage, keyed by hostname, so revisiting the same site's test brings her
+// note back), read fresh at print time so whatever is in the box is what ends up in the PDF.
+function myNotesKey(){ return 'wsMyNotes:' + String((window.lastAudit||{}).hostname || ''); }
+function loadMyNotes(){
+  const box=document.getElementById('myNotesBox'), ta=document.getElementById('myNotesText');
+  if(!box||!ta) return;
+  box.classList.add('show');
+  let saved=''; try{ saved=localStorage.getItem(myNotesKey())||''; }catch(e){}
+  ta.value=saved;
+  updateMyNotesCount();
+  document.getElementById('myNotesSaved').hidden=true;
+}
+function updateMyNotesCount(){
+  const ta=document.getElementById('myNotesText'), c=document.getElementById('myNotesCount');
+  if(ta&&c) c.textContent = ta.value.length + ' / 3000';
+}
+function saveMyNotes(){
+  const ta=document.getElementById('myNotesText');
+  if(!ta) return;
+  try{ localStorage.setItem(myNotesKey(), ta.value); }catch(e){}
+  const saved=document.getElementById('myNotesSaved');
+  saved.hidden=false;
+  clearTimeout(window.__myNotesSavedTimer);
+  window.__myNotesSavedTimer=setTimeout(()=>{ saved.hidden=true; }, 2500);
+}
+function buildMyNotesSectionHtml(){
+  const ta=document.getElementById('myNotesText');
+  const text=(ta&&ta.value||'').trim();
+  if(!text) return '';
+  return `<section class="export-section"><h2>${lang==='es'?'Notas':'Notes'}</h2><div class="export-check manual" style="white-space:pre-wrap">${escapeHtml(text)}</div></section>`;
+}
+document.getElementById('myNotesText').addEventListener('input', updateMyNotesCount);
+document.getElementById('myNotesSave').addEventListener('click', saveMyNotes);
 function printReport() {
   const report=document.getElementById('pdfReport');
   if(!report.innerHTML){
     alert('Please run a compliance check first.');
     return;
   }
+  const notesSlot=document.getElementById('pdfMyNotesSection');
+  if(notesSlot) notesSlot.innerHTML = buildMyNotesSectionHtml();
   const win=window.open('','_blank','width=900,height=900');
   if(!win){alert('Please allow pop-ups to print the report.');return}
   win.document.open();
