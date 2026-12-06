@@ -1914,5 +1914,27 @@ applyLanguage();
   window.__wsxTestPage = testPage; // used for local testing only
 })();
 </script>
+<script>
+// Tania, Dec 5 2026: "i want my software to be blocked just like that where no one can
+// open the page source" (after sentinelinsights.com blocked her view-source). This is a
+// DETERRENT only -- it stops the casual right-click / Ctrl+U / F12 route a prospect might
+// try, same as most sites that do this. It cannot make view-source impossible: anyone who
+// types view-source:<url> directly into the address bar, or opens their browser's own
+// DevTools menu instead of using a keyboard shortcut, still sees the page. No client-side
+// JavaScript can close that gap -- that would need a server that refuses to serve the raw
+// HTML at all, which this page (served as a plain static file) does not do.
+(function () {
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  document.addEventListener('keydown', function (e) {
+    const k = (e.key || '').toLowerCase();
+    const blocked =
+      k === 'f12' ||
+      (e.ctrlKey && !e.shiftKey && !e.altKey && k === 'u') ||
+      (e.ctrlKey && e.shiftKey && ['i', 'j', 'c'].includes(k)) ||
+      (e.metaKey && e.altKey && ['i', 'j', 'c'].includes(k)); // Safari/Mac equivalents
+    if (blocked) e.preventDefault();
+  });
+})();
+</script>
 </body>
 </html>
