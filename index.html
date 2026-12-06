@@ -2132,7 +2132,11 @@
                     <a class="btn btn-outline" href="webswan-website-appraisal.html" target="_blank" rel="noopener" style="border-color:#2586e6;color:#2586e6;" title="Website Appraisal Lab: value a website, find what's holding it back, quote fixes or a redesign (appraisal valuation worth)"><i class="fas fa-gem"></i> Website Appraisal</a>
                     <a class="btn btn-outline" href="invoice.html" target="_blank" rel="noopener" style="border-color:#0f9d58;color:#0f9d58;" title="Create a client invoice -- it links straight over to the Receipt tool too"><i class="fas fa-file-invoice-dollar"></i> Invoice</a>
                     <a class="btn btn-outline" href="https://taniad2169.github.io/webswan-dagigoia-task/swan-video/admin.html" target="_blank" rel="noopener noreferrer" style="border-color:#0be0c0;color:#0b6b70;" title="Swan Video back office: pick a website from the dropdown to change its videos, Watch-next specials, greeting, Rachel, Start-your-project and Estimate buttons"><i class="fas fa-video"></i> Video Back Office</a>
-                    <a class="btn btn-outline" href="https://claude.ai/artifact/1sLyCTq95VBc5jGwZqK1FE" target="_blank" rel="noopener noreferrer" style="border-color:#7c3aed;color:#7c3aed;" title="Product cheatsheet: Sentinel Audit &amp; Autofix, Sentinel in Studio, Sentinell DIY, and WebSwan Video Maker -- how to use each one"><i class="fas fa-book"></i> Cheatsheet</a>
+                    <!-- Dec 6 2026, Tania + CSO: removed the old external "Cheatsheet" button -- it pointed to a
+                         dead claude.ai artifact. Sentinel Audit & Autofix / Sentinel in Studio / Video Maker info
+                         lives at their own dedicated buttons on this same toolbar (Video Back Office above, Talk
+                         to Sentinel and Sentinel DIY below, Video Maker further down); Sentinel DIY is now also
+                         linked directly inside the Color Codes modal, per Tania's explicit ask. -->
                     <button class="btn btn-outline" id="wpColorCodesBtn" type="button" style="border-color:#f57c00;color:#f57c00;font-weight:700;" title="Every color used anywhere in WorkPilot and the AI Calls board, in one place"><i class="fas fa-palette"></i> Color Codes</button>
                     <a class="btn btn-outline" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" style="border-color:#ff0000;color:#c4302b;" title="YouTube: open it to search and play videos (meditation audio, research, anything). Say &quot;open youtube&quot; to Mariska or Dispatch and they'll open this for you."><i class="fab fa-youtube"></i> YouTube</a>
                     <a class="btn btn-outline" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" style="border-color:#34a853;color:#188038;" title="Google Maps: open it to search places, addresses, businesses and directions. Say &quot;open google maps&quot; to Mariska or Dispatch and they'll open it for you."><i class="fas fa-map-marked-alt"></i> Google Maps</a>
@@ -2270,6 +2274,9 @@
 
                     <h3 style="color:#1b2a4a;border-bottom:2px solid #f1f5f9;padding-bottom:6px;">📋 Highlight Key (the main lead list, at the top of Tasks)</h3>
                     <div id="wpColorCodesHl" style="display:flex;flex-direction:column;gap:6px;margin:10px 0 4px;"></div>
+
+                    <h3 style="color:#1b2a4a;border-bottom:2px solid #f1f5f9;padding-bottom:6px;">🔗 Quick links</h3>
+                    <div style="margin:10px 0 4px;"><a href="https://webswan-billing.netlify.app/diy-starter/admin.html" target="_blank" rel="noopener noreferrer" style="color:#1fa8a3;font-weight:600;"><i class="fas fa-chart-pie"></i> Sentinel DIY admin</a> -- visits, landing page, analysis and compliance-check attempts for the $698 DIY builder.</div>
                 </div>
             </div>
 
@@ -10397,6 +10404,18 @@
                                     applied++;
                                     results.push({ id: it.id, ok: true, note: 'flagged lead #' + it.leadId + ' 🧡 hot -- Jonathan: they asked for an appointment with Tania' });
                                     try { renderTelemarketingLeads(); } catch (e) {}
+                                } else if (it.tag === 'lightgrey') {
+                                    // Tania, Dec 6 2026, her exact words: "the lavendar was not changing the
+                                    // light grey" -- fired automatically by team-jobs.mjs's evaQueue() the
+                                    // moment a lavender-stage lead's Gmail draft is confirmed created, the one
+                                    // step nothing was actually doing before now. Same universal setTmColor()
+                                    // mechanism as jonscheduled right below (works on a hand-typed OR
+                                    // telemarketing-sourced lead either way -- leadColorOf()/tmColorOf() both
+                                    // read the same webswan_tm_colors store by lead id).
+                                    try { setTmColor(it.leadId, 'lightgrey'); } catch (e) {}
+                                    applied++;
+                                    results.push({ id: it.id, ok: true, note: 'lead #' + it.leadId + ' 🩶 lightgrey -- Gmail draft confirmed, ready for Tania to review and send' });
+                                    try { renderTelemarketingLeads(); } catch (e) {} try { renderLeads(); } catch (e) {}
                                 } else if (it.tag === 'jonscheduled') {
                                     // Tania, Dec 3 2026, her exact words: "anyone that say yes to schedule with
                                     // jonathan are light green for him to pick up and verify date and time from
