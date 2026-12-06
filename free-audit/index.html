@@ -634,6 +634,21 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-bet
       });
   });
   function done(){
+    // Full ($799) audits: send them straight to Stripe to pay before we show the "you're on my list" screen.
+    // Free audits are untouched — no payment step for those.
+    if(window.__wsStripePaymentLink){
+      try{
+        var email = document.getElementById('email').value.trim();
+        var name = document.getElementById('name').value.trim();
+        var business = document.getElementById('business').value.trim();
+        var u = new URL(window.__wsStripePaymentLink);
+        if(email) u.searchParams.set('prefilled_email', email);
+        var ref = (name + ' / ' + business).slice(0,200);
+        if(ref.trim(' / ')) u.searchParams.set('client_reference_id', ref);
+        window.location.href = u.toString();
+        return;
+      }catch(e){ /* fall through to the normal thank-you screen if the link is malformed */ }
+    }
     var n = document.getElementById('name').value.trim().split(' ')[0];
     if(n) document.getElementById('doneName').textContent = ', ' + n;
     document.getElementById('formView').hidden = true;
@@ -652,6 +667,11 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-bet
       var btn=document.getElementById('submitBtn'); if(btn) btn.textContent='Request my full audit ($799)';
       var interest=document.getElementById('interest');
       if(interest){ for(var i=0;i<interest.options.length;i++){ if(/Thorough audit/i.test(interest.options[i].text)){ interest.selectedIndex=i; break; } } }
+      // Paste your $799 Stripe Payment Link below (Stripe Dashboard -> Payment Links -> create one for the $799 audit, no code needed).
+      // Once this is a real link, submitting this form on the ?tier=full page sends them to Stripe to pay before the thank-you screen shows.
+      // Leave it exactly as "REPLACE_WITH_STRIPE_PAYMENT_LINK" and nothing changes - the free-audit flow below still works as before.
+      var STRIPE_PAYMENT_LINK = 'REPLACE_WITH_STRIPE_PAYMENT_LINK';
+      if(STRIPE_PAYMENT_LINK.indexOf('REPLACE_WITH_') !== 0){ window.__wsStripePaymentLink = STRIPE_PAYMENT_LINK; }
     }
   }catch(e){}
 })();
