@@ -366,6 +366,7 @@
   </div>
   <footer class="footer"><span>© 2026 The WebSwan</span><a href="https://www.thewebswan.com/privacy-policy" target="_blank" rel="noopener" data-i18n="privacy">Privacy Policy</a></footer>
 </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script>
 // SECRET BUTTON - stage 1: 7 clicks on the key emoji opens a modal;
 // stage 2: 3 more clicks inside that modal reveals the print button.
@@ -1295,6 +1296,8 @@ urlInput.addEventListener('paste',function(e){
 });
 urlInput.addEventListener('focus',function(){ if(this.value !== '') this.select(); });
 document.getElementById('analyzeBtn').addEventListener('click',runAudit);
+// Dec 7 2026: Dispatch opens this page with ?url=<site> (and &run=1 to start the inspection right away) so Tania only has to review the result.
+try { const qp=new URLSearchParams(location.search), pre=(qp.get('url')||'').trim().replace(/\s+/g,''); if(/^[a-z0-9.\-]+\.[a-z]{2,}(\/[^\s]*)?$/i.test(pre.replace(/^https?:\/\//i,''))){ urlInput.value=pre; if(qp.get('run')==='1') setTimeout(function(){ try{ runAudit(); }catch(e){} },400); } } catch(e) {}
 urlInput.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); runAudit(); } });
 async function runAudit(){
   const raw=document.getElementById('urlInput').value.trim();
@@ -1525,6 +1528,36 @@ function printReport() {
   win.document.close();
   setTimeout(()=>{win.focus();win.print()},400);
 }
+// Dec 7 2026 (Tania): a REAL PDF file of this report, made from the same report HTML the print button uses, so WorkPilot / Dispatch can attach it to the lead going to Jonathan.
+// ?pdf=1 (with &run=1&url=) runs the inspection, builds the PDF and posts it to the parent window (WorkPilot's hidden frame); ?pdf=dl downloads it instead.
+async function wsMakePdfBlob(){
+  const report=document.getElementById('pdfReport');
+  if(!report||!report.innerHTML||!window.lastAudit) throw new Error('Run the inspection first.');
+  if(typeof html2pdf==='undefined') throw new Error('The PDF library could not load.');
+  const host=document.createElement('div'); host.style.cssText='position:fixed;left:-10000px;top:0;width:800px;background:#fff';
+  host.innerHTML='<style>'+reportCss()+'</style><article class="export-report" style="position:static;left:0;width:720px;background:#fff">'+report.innerHTML+'</article>';
+  document.body.appendChild(host);
+  try{
+    const blob=await html2pdf().set({margin:[10,10,10,10],image:{type:'jpeg',quality:.92},html2canvas:{scale:1.5,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'letter',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['.export-check']}}).from(host.querySelector('article')).outputPdf('blob');
+    return {blob,filename:report.dataset.filename||'webswan-compliance-report.pdf'};
+  } finally { host.remove(); }
+}
+(function(){
+  const qp=new URLSearchParams(location.search), mode=qp.get('pdf'); if(mode!=='1'&&mode!=='dl') return;
+  let done=false; const t0=Date.now();
+  const tick=setInterval(async()=>{
+    if(done) return;
+    const timedOut=Date.now()-t0>110000;
+    if(!(window.lastAudit&&document.getElementById('pdfReport').innerHTML)&&!timedOut) return;
+    done=true; clearInterval(tick);
+    try{
+      if(timedOut) throw new Error('The inspection took too long or the site could not be read.');
+      const {blob,filename}=await wsMakePdfBlob();
+      if(mode==='dl'){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename; document.body.appendChild(a); a.click(); a.remove(); }
+      else parent.postMessage({type:'wp-audit-pdf',ok:true,filename,buffer:await blob.arrayBuffer(),score:window.lastAudit.score},location.origin);
+    }catch(e){ if(mode==='1') parent.postMessage({type:'wp-audit-pdf',ok:false,error:String(e&&e.message||e)},location.origin); else alert(String(e&&e.message||e)); }
+  },800);
+})();
 document.getElementById('jurisdiction').addEventListener('change',e=>{delete e.target.dataset.auto;if(window.lastAudit)buildProfessionalReport(window.lastRequest||{})});
 document.getElementById('language').addEventListener('change',e=>{lang=e.target.value;applyLanguage()});
 document.getElementById('stateBtn').addEventListener('click',()=>{
