@@ -2255,6 +2255,7 @@
                 <button class="btn btn-outline" id="jcOpenBtn" type="button" style="border-color:#3a9e05;color:#3a9e05;font-weight:700;">🕵️‍♀️ Jenna's Calls <span id="jcBadge" style="background:#3a9e05;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
                 <button class="btn btn-outline" id="acOpenBtn" type="button" style="border-color:#7c3aed;color:#7c3aed;font-weight:700;">🗣️ Mariska's Calls <span id="acBadge" style="background:#7c3aed;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
                 <button class="btn btn-outline" id="rcOpenBtn" type="button" style="border-color:#e0117a;color:#e0117a;font-weight:700;">📞 Rachel's Calls <span id="rcBadge" style="background:#e0117a;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
+                <button class="btn btn-outline" id="wtOpenBtn" type="button" style="border-color:#0f766e;color:#0f766e;font-weight:700;">📋 Work Tracker <span id="wtBadge" style="background:#0f766e;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
             </div>
 
             <!-- ===== WORKFLOW COLOR CODES CHEATSHEET (Tania, Dec 2 2026) ===== -->
@@ -2345,6 +2346,29 @@
                         <button type="button" class="btn btn-outline" id="rcSendApprovedBtn" style="color:#a30d58;border-color:#a30d58;">📞 Send all approved to Rachel</button>
                     </div>
                     <div id="rcList"></div>
+                </div>
+            </div>
+
+            <!-- ===== WORK TRACKER (Tania, Dec 8 2026): To do / Doing / Done board ===== -->
+            <div id="wtModal" hidden style="position:fixed;inset:0;background:rgba(10,25,45,.55);z-index:9999;overflow:auto;padding:24px 12px;">
+                <div style="max-width:1100px;margin:0 auto;background:#fff;border-radius:16px;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.3);">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                        <h3 style="margin:0;color:#0f766e;">📋 Work Tracker</h3>
+                        <button class="btn btn-outline" id="wtCloseBtn" type="button"><i class="fas fa-times"></i> Close</button>
+                    </div>
+                    <p style="margin:6px 0 12px;color:#555;font-size:14px;">What is open, who has it, and when. Move a card with the buttons. Saved on this device and synced with Firebase like the rest of WorkPilot.</p>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;">
+                        <input id="wtTitle" placeholder="What needs doing?" style="padding:9px;border:1px solid #ccd;border-radius:8px;grid-column:span 2;">
+                        <select id="wtOwner" style="padding:9px;border:1px solid #ccd;border-radius:8px;"><option>Tania</option><option>Claude</option><option>Gips</option><option>Jenna</option><option>Rebecca</option><option>Sebastien</option><option>Eva</option><option>Mariska</option><option>Rachel</option></select>
+                        <input id="wtDue" type="date" style="padding:9px;border:1px solid #ccd;border-radius:8px;">
+                        <input id="wtNote" placeholder="Note (optional)" style="padding:9px;border:1px solid #ccd;border-radius:8px;grid-column:span 2;">
+                        <button class="btn btn-primary" id="wtAddBtn" type="button"><i class="fas fa-plus"></i> Add</button>
+                    </div>
+                    <div style="margin:10px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                        <label style="font-size:13px;color:#555;">Show:</label>
+                        <select id="wtFilter" style="padding:6px;border:1px solid #ccd;border-radius:8px;"><option value="">Everyone</option></select>
+                    </div>
+                    <div id="wtBoard" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;"></div>
                 </div>
             </div>
 
@@ -5487,6 +5511,96 @@
             }
             setupAlekCalls();
 
+            // ===== WORK TRACKER (Tania, Dec 8 2026) =====
+            // Saved in 'webswan_worktracker'. Each card has an `updated` time; on sync the newest edit wins, and a deleted card stays deleted (deleted:true).
+            const WT_COLS = [['todo', 'To do', '#b45309'], ['doing', 'Doing', '#1d4ed8'], ['done', 'Done', '#15803d']];
+            const WT_SEED = [
+                ['Push all local code to Netlify with Gips (ONE batched push, only when I say push it)', 'Gips', 'todo'],
+                ['Retest the Family Dental lavender email after the push', 'Claude', 'todo'],
+                ['Delete the 3 old Family Dental Gmail drafts (08:32, 09:50, 09:58)', 'Tania', 'todo'],
+                ['Jenna: doctors 7-9 morning, lawyers 12-2 second window, 50 each', 'Claude', 'todo'],
+                ['Jenna: never use the doctor script or "Dr." with law firms; lawyers get ads + $899 web design', 'Claude', 'todo'],
+                ['Jenna: 2-second pause fix, and decide on her model', 'Claude', 'todo'],
+                ['Elmalamu website: fix typos, contact address, schema markup', 'Tania', 'todo'],
+                ['Siteswan account payment banner (pending cancellation)', 'Tania', 'todo'],
+                ['Elmalamu: add TikTok and Instagram links, photos for 7 more posts, price list', 'Tania', 'todo'],
+                ['SwanPad translator: set the SWANPAD_PASS passphrase', 'Tania', 'todo'],
+                ['Elmalamu TikTok: first video posted (in review)', 'Tania', 'done']
+            ];
+            function wtLoad() {
+                let raw = localStorage.getItem('webswan_worktracker');
+                if (raw === null) {
+                    const now = Date.now();
+                    const seeded = WT_SEED.map((r, i) => ({ id: 'wt-seed-' + (i + 1), title: r[0], owner: r[1], status: r[2], due: '', note: '', created: now, updated: now }));
+                    localStorage.setItem('webswan_worktracker', JSON.stringify(seeded));
+                    return seeded;
+                }
+                try { const a = JSON.parse(raw); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+            }
+            function wtSave(list) { localStorage.setItem('webswan_worktracker', JSON.stringify(list)); scheduleFirebaseAutoSave(); renderWorkTracker(); }
+            function wtEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+            function renderWorkTracker() {
+                const board = document.getElementById('wtBoard'); if (!board) return;
+                const all = wtLoad().filter(x => !x.deleted);
+                const sel = document.getElementById('wtFilter');
+                const owners = [...new Set(all.map(x => x.owner).filter(Boolean))].sort();
+                if (sel) {
+                    const cur = sel.value;
+                    sel.innerHTML = '<option value="">Everyone</option>' + owners.map(o => `<option value="${wtEsc(o)}">${wtEsc(o)}</option>`).join('');
+                    sel.value = owners.includes(cur) ? cur : '';
+                }
+                const who = sel ? sel.value : '';
+                const today = new Date().toISOString().slice(0, 10);
+                const open = all.filter(x => x.status !== 'done').length;
+                const badge = document.getElementById('wtBadge');
+                if (badge) { badge.textContent = open; badge.style.display = open ? '' : 'none'; }
+                board.innerHTML = WT_COLS.map(([st, label, color]) => {
+                    const items = all.filter(x => (x.status || 'todo') === st && (!who || x.owner === who)).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (a.created || 0) - (b.created || 0));
+                    return `<div style="background:#f6f8fb;border-radius:12px;padding:10px;border-top:4px solid ${color};">
+                        <div style="font-weight:800;color:${color};margin-bottom:8px;">${label} <span style="font-weight:600;color:#667;">(${items.length})</span></div>
+                        ${items.map(x => {
+                            const late = st !== 'done' && x.due && x.due < today;
+                            const prev = st === 'doing' ? 'todo' : st === 'done' ? 'doing' : '';
+                            const next = st === 'todo' ? 'doing' : st === 'doing' ? 'done' : '';
+                            return `<div style="background:#fff;border:1px solid ${late ? '#dc2626' : '#dde3ec'};border-radius:10px;padding:9px;margin-bottom:8px;">
+                                <div style="font-weight:600;${st === 'done' ? 'text-decoration:line-through;color:#667;' : ''}">${wtEsc(x.title)}</div>
+                                <div style="font-size:12px;color:#556;margin-top:4px;">👤 ${wtEsc(x.owner)}${x.due ? ` · 📅 <span style="${late ? 'color:#dc2626;font-weight:700;' : ''}">${wtEsc(x.due)}${late ? ' (overdue)' : ''}</span>` : ''}</div>
+                                ${x.note ? `<div style="font-size:12px;color:#556;margin-top:4px;">${wtEsc(x.note)}</div>` : ''}
+                                <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+                                    ${prev ? `<button class="btn btn-outline wtAct" data-act="${prev}" data-id="${wtEsc(x.id)}" type="button">← ${prev === 'todo' ? 'To do' : 'Doing'}</button>` : ''}
+                                    ${next ? `<button class="btn btn-outline wtAct" data-act="${next}" data-id="${wtEsc(x.id)}" type="button">${next === 'doing' ? 'Start →' : '✅ Done'}</button>` : ''}
+                                    <button class="btn btn-outline wtAct" data-act="del" data-id="${wtEsc(x.id)}" type="button" title="Remove">🗑️</button>
+                                </div></div>`;
+                        }).join('') || '<div style="color:#889;font-size:13px;">Nothing here.</div>'}
+                    </div>`;
+                }).join('');
+            }
+            function setupWorkTracker() {
+                const modal = document.getElementById('wtModal'); if (!modal) return;
+                document.body.appendChild(modal);
+                const $w = id => document.getElementById(id);
+                $w('wtOpenBtn').addEventListener('click', () => { modal.hidden = false; renderWorkTracker(); });
+                $w('wtCloseBtn').addEventListener('click', () => { modal.hidden = true; });
+                modal.addEventListener('click', e => { if (e.target === modal) modal.hidden = true; });
+                $w('wtFilter').addEventListener('change', renderWorkTracker);
+                $w('wtAddBtn').addEventListener('click', () => {
+                    const title = $w('wtTitle').value.trim(); if (!title) { showToast('Write what needs doing first', 'error'); return; }
+                    const now = Date.now(), list = wtLoad();
+                    list.push({ id: 'wt-' + now + '-' + Math.random().toString(36).slice(2, 6), title, owner: $w('wtOwner').value, due: $w('wtDue').value, note: $w('wtNote').value.trim(), status: 'todo', created: now, updated: now });
+                    $w('wtTitle').value = ''; $w('wtNote').value = ''; $w('wtDue').value = '';
+                    wtSave(list);
+                });
+                $w('wtBoard').addEventListener('click', e => {
+                    const b = e.target.closest('.wtAct'); if (!b) return;
+                    const list = wtLoad(), x = list.find(k => String(k.id) === b.dataset.id); if (!x) return;
+                    if (b.dataset.act === 'del') { x.deleted = true; } else { x.status = b.dataset.act; }
+                    x.updated = Date.now();
+                    wtSave(list);
+                });
+                renderWorkTracker();
+            }
+            setupWorkTracker();
+
             // ----- COMPLETE DATA BACKUP / RESTORE -----
             const DAILY_TASK_STORAGE_KEYS = [
                 'webswan_page',
@@ -5504,6 +5618,7 @@
                 'webswan_translator_script',
                 'webswan_deleted_leads',
                 'webswan_future_calls',
+                'webswan_worktracker',
                 'webswan_tania_calls',
                 'webswan_tm_dismissed',
                 'webswan_tm_colors',
@@ -5606,6 +5721,14 @@
                         merged[key] = localVal !== undefined ? localVal : remoteVal;
                         return;
                     }
+                    // Work Tracker: same card on two devices -> the newest edit wins; deleted cards stay deleted.
+                    if (key === 'webswan_worktracker') {
+                        let a = [], b = []; try { a = JSON.parse(localVal || '[]'); } catch (e) {} try { b = JSON.parse(remoteVal || '[]'); } catch (e) {}
+                        const by = new Map();
+                        [].concat(Array.isArray(b) ? b : [], Array.isArray(a) ? a : []).forEach(x => { if (!x || x.id === undefined) return; const o = by.get(x.id); if (!o || (x.updated || 0) >= (o.updated || 0)) by.set(x.id, x); });
+                        merged[key] = JSON.stringify([...by.values()]);
+                        return;
+                    }
                     if (ARRAY_STORAGE_KEYS.has(key)) {
                         merged[key] = mergeJsonArrayStrings(localVal, remoteVal);
                         return;
@@ -5652,7 +5775,7 @@
                 updateNotesWordCounter();
                 updateLeadFormWordCounter();
                 updateNoteInputWordCounter();
-                renderFutureCalls();
+                renderFutureCalls(); try { renderWorkTracker(); } catch (e) {}
                 loadTmDismissed(); renderTelemarketingLeads();
                 try { checkEvaHandoffs(); } catch (e) {} // Tania, Nov 13: 24h-after-sent handoff to Monica/Alek
             }
