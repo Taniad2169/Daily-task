@@ -8382,10 +8382,14 @@
                 // every AI call from today (her own calendar day) gets its own group at the very top, newest first, whatever its colour.
                 const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
                 const isToday = (l) => { const t = Date.parse(l.timestamp || ''); return t && t >= dayStart.getTime(); };
-                const todayAI = visibleMain.filter(l => isAI(l) && isToday(l) && !isTestCall(l)).sort(byRank); // Dec 8 2026: email-captured first, then lavender, yellow, the rest; newest first inside each colour
+                // Dec 9 2026 (Tania: "dark green leads always on top, always first -- I see them scattered among the blue ones"): EVERY dark green (email captured) lead, from any day, gets its own group above everything else and is left out of every other group below.
+                const greenTop = visibleMain.filter(l => tmColorOf(l) === 'green' && !isTestCall(l)).sort(byHaitianThenRank);
+                const greenIds = new Set(greenTop.map(l => String(l.id)));
+                const todayAI = visibleMain.filter(l => isAI(l) && isToday(l) && !isTestCall(l) && !greenIds.has(String(l.id))).sort(byRank); // Dec 8 2026: email-captured first, then lavender, yellow, the rest; newest first inside each colour
                 const todayIds = new Set(todayAI.map(l => String(l.id)));
-                const restMain = visibleMain.filter(l => !todayIds.has(String(l.id)));
+                const restMain = visibleMain.filter(l => !todayIds.has(String(l.id)) && !greenIds.has(String(l.id)));
                 const groups = [
+                    { list: greenTop, title: '<span style="background:#2e7d32;color:#fff;padding:0 8px;border-radius:6px">Dark green</span> email captured -- always first (' + greenTop.length + ')', color: '#1b5e20', border: '#2e7d32', hl: 'green' },
                     { list: todayAI, title: '<i class="fas fa-bolt"></i> Today\'s AI calls · email captured first, then lavender, yellow, the rest (' + todayAI.length + ')', color: '#b45309', border: '#f59e0b', hl: 'orange' },
                     { list: restMain.filter(l => isAI(l) && tmRank(l) >= 1).sort(byHaitianThenRank), title: '<i class="fas fa-star"></i> AI Calls: real conversations (call these first) · <span style="background:#ffe0b2;color:#7a3b00;padding:0 6px;border-radius:6px">orange hot: email + appointment</span> <span style="background:#50b9fa;color:#04263d;padding:0 6px;border-radius:6px">sky: my appointment with the doctor/attorney</span> <span style="background:#c8f0c8;color:#14532d;padding:0 6px;border-radius:6px">green: email or Rachel</span> <span style="background:#e6d9ff;color:#3b2470;padding:0 6px;border-radius:6px">lavender: Sebastien\'s queue</span> <span style="background:#fff3a3;color:#4a3b00;padding:0 6px;border-radius:6px">yellow: spoke to a person</span>', color: '#8a6d00', border: '#e0b100', hl: 'aiblue', refresh: false },
                     { list: restMain.filter(l => !isPros(l) && !isAI(l)).sort((a, b) => isHaitianLead(b) - isHaitianLead(a)), title: '<i class="fas fa-phone-volume"></i> From Telemarketing Calls', color: '#ad1457', border: '#ec407a', hl: 'pink', refresh: true },
