@@ -9247,11 +9247,17 @@
             async function tmMaybeScheduleRachel(id) {
                 try {
                     const lead = (telemarketingLeads || []).find((x) => String(x.id) === String(id));
-                    if (!lead || tmColorOf(lead) !== 'lightgrey') return;
-                    const tok = await window.wpGmail.idToken(); if (!tok) return;
+                    // Dec 8 2026 (Tania: Done gave the checkmark but Rachel never got it, and the lead had gone back to lavender):
+                    // this used to return in silence unless the lead was light grey at that exact moment. Lavender counts too now (the server
+                    // still only schedules a lead whose script Sebastien really finished), and a refusal is now said out loud instead of hidden.
+                    const col = lead ? tmColorOf(lead) : '';
+                    if (!lead || (col !== 'lightgrey' && col !== 'lavender')) return;
+                    const tok = await window.wpGmail.idToken();
+                    if (!tok) { showToast('Rachel was NOT scheduled: sign in to Sync first, then press Done again.', 'error'); return; }
                     const r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'lead_done_grey', id: String(id) }) });
                     const d = await r.json().catch(() => ({}));
-                    if (d && d.ok && d.rachel && d.rachel.ok) showToast('📞 Rachel\'s call is scheduled -- waiting for your OK in her chat.', 'success');
+                    if (d && d.ok && d.rachel && d.rachel.ok) showToast('📞 Rebecca/Rachel\'s call is scheduled for this lead.', 'success');
+                    else showToast('Rachel was NOT scheduled: ' + ((d && d.rachel && d.rachel.why) || (d && d.why) || (d && d.error) || 'no answer from the AI Office') + '.', 'error');
                 } catch (e) {}
             }
             // Leads whose draft Eva saved in Gmail turn light green (checked when the lead list renders, at most every 90 seconds).
