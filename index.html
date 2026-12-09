@@ -7459,7 +7459,8 @@
             }
             // Tania's own color for a telemarketing / AI-call lead. Orange = hot (email + appointment). Green = got an email, transferred to Rachel or got Rachel's number.
             // Yellow = spoke to a real person (call back later / need to speak to someone else). Blue = hang up, voicemail, phone menu ("press 1") or another AI.
-            const TM_RANK = { orange: 7, green: 6, sky: 5, jonsky: 4.5, darkgrey: -2, lightgreen: 4, lightgrey: 3, yellow: 2, lavender: 1, jennagreen: 1, rachelpink: 1, investor: 1, blue: 0, darkblue: -1 }; // Tania, Dec 1 2026: her real order, top to bottom, inside the "real conversations" bucket (tmRank >= 1) -- orange
+            // Dec 8 2026 (Tania): email-captured leads FIRST (orange hot, then green), then lavender (leads I still owe work on), then yellow, then everything else.
+            const TM_RANK = { orange: 9, green: 8, lavender: 7, yellow: 6, sky: 5, jonsky: 4.5, darkgrey: -2, lightgreen: 4, lightgrey: 3, jennagreen: 1, rachelpink: 1, investor: 1, blue: 0, darkblue: -1 }; // Tania, Dec 1 2026: her real order, top to bottom, inside the "real conversations" bucket (tmRank >= 1) -- orange
 // (hot: email + appointment), green (got email), sky (her own appointment with the doctor/attorney), lightgreen
 // (Eva put the draft in Gmail), lightgrey (Sebastien's to inspect before Eva), yellow (spoke to a person); lavender
 // (still owed the audit), Jenna's/Rachel's own colors and investor are real-conversation leads too but go after
@@ -8381,11 +8382,11 @@
                 // every AI call from today (her own calendar day) gets its own group at the very top, newest first, whatever its colour.
                 const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
                 const isToday = (l) => { const t = Date.parse(l.timestamp || ''); return t && t >= dayStart.getTime(); };
-                const todayAI = visibleMain.filter(l => isAI(l) && isToday(l) && !isTestCall(l)).sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')));
+                const todayAI = visibleMain.filter(l => isAI(l) && isToday(l) && !isTestCall(l)).sort(byRank); // Dec 8 2026: email-captured first, then lavender, yellow, the rest; newest first inside each colour
                 const todayIds = new Set(todayAI.map(l => String(l.id)));
                 const restMain = visibleMain.filter(l => !todayIds.has(String(l.id)));
                 const groups = [
-                    { list: todayAI, title: '<i class="fas fa-bolt"></i> Today\'s AI calls · newest first (' + todayAI.length + ')', color: '#b45309', border: '#f59e0b', hl: 'orange' },
+                    { list: todayAI, title: '<i class="fas fa-bolt"></i> Today\'s AI calls · email captured first, then lavender, yellow, the rest (' + todayAI.length + ')', color: '#b45309', border: '#f59e0b', hl: 'orange' },
                     { list: restMain.filter(l => isAI(l) && tmRank(l) >= 1).sort(byHaitianThenRank), title: '<i class="fas fa-star"></i> AI Calls: real conversations (call these first) · <span style="background:#ffe0b2;color:#7a3b00;padding:0 6px;border-radius:6px">orange hot: email + appointment</span> <span style="background:#50b9fa;color:#04263d;padding:0 6px;border-radius:6px">sky: my appointment with the doctor/attorney</span> <span style="background:#c8f0c8;color:#14532d;padding:0 6px;border-radius:6px">green: email or Rachel</span> <span style="background:#e6d9ff;color:#3b2470;padding:0 6px;border-radius:6px">lavender: Sebastien\'s queue</span> <span style="background:#fff3a3;color:#4a3b00;padding:0 6px;border-radius:6px">yellow: spoke to a person</span>', color: '#8a6d00', border: '#e0b100', hl: 'aiblue', refresh: false },
                     { list: restMain.filter(l => !isPros(l) && !isAI(l)).sort((a, b) => isHaitianLead(b) - isHaitianLead(a)), title: '<i class="fas fa-phone-volume"></i> From Telemarketing Calls', color: '#ad1457', border: '#ec407a', hl: 'pink', refresh: true },
                     { list: restMain.filter(l => isAI(l) && tmRank(l) <= 0).sort(byHaitianThenRank), title: '<i class="fas fa-robot"></i> AI Calls (Voice Studio) · <span style="background:#cfe9fb;color:#0077be;padding:0 6px;border-radius:6px">light blue</span> no answer, voicemail, automated system · <span style="background:#9db8d8;color:#fff;padding:0 6px;border-radius:6px">dark blue</span> hang up · 🎧 recording on every row', color: '#0077be', border: '#0077be', hl: 'aiblue', refresh: false },
