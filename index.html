@@ -2254,7 +2254,7 @@
                 <button class="btn btn-outline" id="tcOpenBtn" type="button" style="border-color:#b45309;color:#b45309;font-weight:700;">📒 Tania's Calls <span id="tcBadge" style="background:#b45309;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
                 <button class="btn btn-outline" id="jcOpenBtn" type="button" style="border-color:#3a9e05;color:#3a9e05;font-weight:700;">🕵️‍♀️ Jenna's Calls <span id="jcBadge" style="background:#3a9e05;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
                 <button class="btn btn-outline" id="acOpenBtn" type="button" style="border-color:#7c3aed;color:#7c3aed;font-weight:700;">🗣️ Mariska's Calls <span id="acBadge" style="background:#7c3aed;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
-                <button class="btn btn-outline" id="rcOpenBtn" type="button" style="border-color:#e0117a;color:#e0117a;font-weight:700;">📞 Rachel's Calls <span id="rcBadge" style="background:#e0117a;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
+                <button class="btn btn-outline" id="rcOpenBtn" type="button" style="border-color:#e0117a;color:#e0117a;font-weight:700;">📞 Rebecca's Calls <span id="rcBadge" style="background:#e0117a;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
                 <button class="btn btn-outline" id="wtOpenBtn" type="button" style="border-color:#0f766e;color:#0f766e;font-weight:700;">📋 Work Tracker <span id="wtBadge" style="background:#0f766e;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
             </div>
 
@@ -2335,15 +2335,15 @@
             <div id="rcModal" hidden style="position:fixed;inset:0;background:rgba(10,25,45,.55);z-index:9999;overflow:auto;padding:16px;">
                 <div style="background:#fff;max-width:980px;margin:24px auto;border-radius:16px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.3);">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                        <h3 style="margin:0;color:#a30d58;">📞 Rachel's Calls</h3>
+                        <h3 style="margin:0;color:#a30d58;">📞 Rebecca's Calls</h3>
                         <button class="btn btn-outline" id="rcCloseBtn" type="button"><i class="fas fa-times"></i> Close</button>
                     </div>
-                    <p style="margin:6px 0 12px;color:#555;font-size:14px;">Callback appointments for leads who already got an email. Write your notes in the yellow box. Sebastien profiles and writes each one's script in the purple box and gives it a ✅ -- once a lead is checked, send it (or the whole approved batch) to Rachel so she can call to book the appointment (compliance goes to Jonathan, everything else goes to Mariska -- Sebastien writes the script, he no longer takes the call).</p>
+                    <p style="margin:6px 0 12px;color:#555;font-size:14px;">Callback appointments for leads who already got an email. Write your notes in the yellow box. Sebastien profiles and writes each one's script in the purple box and gives it a ✅ -- once a lead is checked, send it (or the whole approved batch) to Rebecca so she can call to book the appointment (compliance goes to Jonathan, everything else goes to Mariska -- Sebastien writes the script, he no longer takes the call).</p>
                     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
                         <input id="rcSearch" placeholder="Search her calls…" style="flex:1;min-width:200px;padding:9px;border:1px solid #ccd;border-radius:8px;">
                         <label style="font-size:13px;color:#555;"><input type="checkbox" id="rcShowDone"> Show done</label>
                         <label style="font-size:13px;color:#555;"><input type="checkbox" id="rcOnlyApproved"> Only approved</label>
-                        <button type="button" class="btn btn-outline" id="rcSendApprovedBtn" style="color:#a30d58;border-color:#a30d58;">📞 Send all approved to Rachel</button>
+                        <button type="button" class="btn btn-outline" id="rcSendApprovedBtn" style="color:#a30d58;border-color:#a30d58;">📞 Send all approved to Rebecca</button>
                     </div>
                     <div id="rcList"></div>
                 </div>
@@ -5117,16 +5117,16 @@
                 const snap = src === 'lead'
                     ? { name: obj.name, contact: obj.contact, phone: obj.phone, email: obj.email, url: obj.url, comment: obj.comment, myNotes: obj.myNotes || '', snapColor }
                     : { name: obj.name, companyName: obj.companyName, decisionMakerName: obj.decisionMakerName, phone: obj.phone, email: obj.email, website: obj.website, comment: obj.comment, category: obj.category, status: obj.status, source: obj.source, snapColor };
-                if (had && !had.removedAt) { showToast("📞 Already in Rachel's Calls.", 'success'); return; }
+                if (had && !had.removedAt) { showToast("📞 Already in Rebecca's Calls.", 'success'); return; }
                 if (had) { delete had.removedAt; had.snap = snap; had.addedAt = new Date().toISOString(); } else list.push({ id, src, refId: String(obj.id), snap, addedAt: new Date().toISOString() });
                 rcSave(list);
                 wpAutoProfile('rachel', src, String(obj.id));
                 if (src === 'lead') {
                     setOwnLeadColor(obj.id, 'rachelpink');
                     const copy = Object.assign({}, obj, { comment: [obj.myNotes ? "Tania's notes: " + obj.myNotes : '', obj.comment || ''].filter(Boolean).join('\n') });
-                    pushCompletedLeadToTm(copy, 'rachelpink').then(id => { if (!id) showToast("Rachel's list could not be reached. Try again.", 'error'); });
+                    pushCompletedLeadToTm(copy, 'rachelpink').then(id => { if (!id) showToast("Rebecca's list could not be reached. Try again.", 'error'); });
                 }
-                showToast("📞 " + (tcClean(obj.companyName || obj.name) || 'Lead') + " moved to Rachel's Calls.", 'success');
+                showToast("📞 " + (tcClean(obj.companyName || obj.name) || 'Lead') + " moved to Rebecca's Calls.", 'success');
             }
             // autofollow rows have no WorkPilot lead behind them -- x.snap IS the record, so a local-only edit
             // (color, Tania's own note) just patches the list item; approval and script edits also go to the
@@ -5178,7 +5178,7 @@
                 if (x.src === 'autofollow') {
                     rcAutoPatch(x, { script: text });
                     const ok = await rcAutoSetServer(x.refId, { script: text });
-                    showToast(ok ? "📝 Script saved -- Rachel's call will read from this." : '📝 Saved here, but the server copy could not be updated.', ok ? 'success' : 'error');
+                    showToast(ok ? "📝 Script saved -- Rebecca's call will read from this." : '📝 Saved here, but the server copy could not be updated.', ok ? 'success' : 'error');
                     return;
                 }
                 if (x.src === 'lead') {
@@ -5194,7 +5194,7 @@
             async function rcSetApproved(x, val) {
                 if (x.src === 'autofollow') {
                     const ok = await rcAutoSetServer(x.refId, { approved: val });
-                    if (ok) { rcAutoPatch(x, { approved: val }); showToast(val ? '✅ Approved -- Rachel will call this one.' : '⬜ Approval cleared.', 'success'); }
+                    if (ok) { rcAutoPatch(x, { approved: val }); showToast(val ? '✅ Approved -- Rebecca will call this one.' : '⬜ Approval cleared.', 'success'); }
                     return;
                 }
                 if (x.src === 'lead') {
@@ -5205,7 +5205,7 @@
                     try { localStorage.setItem('webswan_tm_edits', JSON.stringify(all)); scheduleFirebaseAutoSave(); } catch (e) {}
                     try { renderTelemarketingLeads(); } catch (e) {}
                 }
-                showToast(val ? '✅ Marked approved — ready for Rachel.' : '⬜ Approval cleared.', 'success'); renderRachelCalls();
+                showToast(val ? '✅ Marked approved — ready for Rebecca.' : '⬜ Approval cleared.', 'success'); renderRachelCalls();
             }
             function rcSaveRachelNotes(x, text) {
                 if (x.src === 'autofollow') return; // this is Rachel's own auto-reported outcome, not editable here
@@ -5217,7 +5217,7 @@
                     try { localStorage.setItem('webswan_tm_edits', JSON.stringify(all)); scheduleFirebaseAutoSave(); } catch (e) {}
                     try { renderTelemarketingLeads(); } catch (e) {}
                 }
-                showToast("📞 Rachel's notes saved.", 'success'); renderRachelCalls();
+                showToast("📞 Rebecca's notes saved.", 'success'); renderRachelCalls();
             }
             // Pushes straight to her, no picker — this list is hers only. Requires Jonathan's green check first.
             async function rcToVoice(x) {
@@ -5239,7 +5239,7 @@
                 const onlyApproved = !!(document.getElementById('rcOnlyApproved') || {}).checked;
                 let rows = (showDone ? views : open).filter(r => !onlyApproved || r.v.approved).filter(r => !q || [r.v.name, r.v.contact, r.v.phone, r.v.email, r.v.my, r.v.theirs, r.v.color].join(' ').toLowerCase().includes(q));
                 rows.sort((a, b) => (a.v.done - b.v.done) || (b.v.approved - a.v.approved) || String(b.x.addedAt).localeCompare(String(a.x.addedAt)));
-                if (!rows.length) { box.innerHTML = '<p style="color:#777;">' + (all.length ? 'Nothing matches.' : "No leads here yet. On any lead, open the ✈️ send menu and choose “Move to Rachel's Calls” once the audit email has gone out.") + '</p>'; return; }
+                if (!rows.length) { box.innerHTML = '<p style="color:#777;">' + (all.length ? 'Nothing matches.' : "No leads here yet. On any lead, open the ✈️ send menu and choose “Move to Rebecca's Calls” once the audit email has gone out.") + '</p>'; return; }
                 box.innerHTML = rows.map(({ x, v }) => {
                     const isOpen = rcOpenRows.has(x.id), tel = v.phone.replace(/[^\d+]/g, '');
                     const href = v.url ? (/^https?:/i.test(v.url) ? v.url : 'https://' + v.url) : '';
@@ -5251,10 +5251,10 @@
                     const authorLabel = v.scriptBy === 'jonathan' ? 'Jonathan' : 'Sebastien';
                     // autofollow rows are the automatic Eva -> Sebastien -> Rachel pipeline (rachel-pipeline.mjs):
                     // say plainly what stage it's at instead of the manual "needs script"/"send to Rachel" labels.
-                    const autoBadge = !v.auto ? '' : v.autoStatus === 'called' ? '<span style="font-size:11px;font-weight:700;background:#e9f7ee;color:#1b8f3a;border:1px solid #7cc08a;border-radius:8px;padding:1px 6px;">☎️ Rachel called</span>'
+                    const autoBadge = !v.auto ? '' : v.autoStatus === 'called' ? '<span style="font-size:11px;font-weight:700;background:#e9f7ee;color:#1b8f3a;border:1px solid #7cc08a;border-radius:8px;padding:1px 6px;">☎️ Rebecca called</span>'
                         : v.autoStatus === 'skipped' ? '<span style="font-size:11px;font-weight:700;background:#f1f3f6;color:#555;border:1px solid #ccd2db;border-radius:8px;padding:1px 6px;">🚫 skipped</span>'
                         : v.autoStatus === 'error' ? '<span style="font-size:11px;font-weight:700;background:#fff3f3;color:#a3151b;border:1px solid #f3b4b4;border-radius:8px;padding:1px 6px;">⚠️ call error</span>'
-                        : v.approved ? '<span style="font-size:11px;font-weight:700;background:#e9f7ee;color:#1b8f3a;border:1px solid #7cc08a;border-radius:8px;padding:1px 6px;">📅 Rachel calls ' + fcEsc(v.callAt ? new Date(v.callAt).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' PT' : 'soon') + '</span>'
+                        : v.approved ? '<span style="font-size:11px;font-weight:700;background:#e9f7ee;color:#1b8f3a;border:1px solid #7cc08a;border-radius:8px;padding:1px 6px;">📅 Rebecca calls ' + fcEsc(v.callAt ? new Date(v.callAt).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' PT' : 'soon') + '</span>'
                         : '<span style="font-size:11px;font-weight:700;background:#fff8e1;color:#8a6d00;border:1px solid #f2d24b;border-radius:8px;padding:1px 6px;">⏳ waiting on your OK</span>';
                     return `<div style="border:1px solid #e3e8ef;border-radius:12px;margin:8px 0;${v.done ? 'opacity:.6;' : ''}">
                         <div class="rcAct" data-act="toggle" data-id="${fcEsc(x.id)}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;cursor:pointer;">
@@ -5276,11 +5276,11 @@
                                 ${v.theirs ? `<div style="margin-top:6px;"><b>Lead notes:</b><div style="white-space:pre-wrap;background:#f6f8fb;border-radius:8px;padding:8px;margin-top:2px;max-height:180px;overflow:auto;">${fcEsc(v.theirs)}</div></div>` : ''}
                             </div>
                             <label style="display:block;font-weight:700;color:#8a6d00;margin:10px 0 4px;">📝 Tania's notes — name of the person you spoke to, who the audit went to (doctor/attorney name)</label>
-                            <textarea class="rcNotes" data-id="${fcEsc(x.id)}" maxlength="2500" placeholder="Spoke to: … · Audit sent to Dr./Attorney … · anything Rachel needs to know before she calls…" style="width:100%;min-height:80px;padding:9px;border:2px solid #f2d24b;background:#fffbe0;border-radius:8px;box-sizing:border-box;">${fcEsc(v.my)}</textarea>
+                            <textarea class="rcNotes" data-id="${fcEsc(x.id)}" maxlength="2500" placeholder="Spoke to: … · Audit sent to Dr./Attorney … · anything Rebecca needs to know before she calls…" style="width:100%;min-height:80px;padding:9px;border:2px solid #f2d24b;background:#fffbe0;border-radius:8px;box-sizing:border-box;">${fcEsc(v.my)}</textarea>
                             <label style="display:block;font-weight:700;color:#0b5fa5;margin:10px 0 4px;">📞 Call script prepared by ${fcEsc(authorLabel)} (his profiling, website inspection and intelligence) — word for word for Rebecca to set the appointment with Jonathan</label>
                             <textarea class="rcScript" data-id="${fcEsc(x.id)}" maxlength="4200" placeholder="(${fcEsc(authorLabel)} writes this once the lead is profiled)" style="width:100%;min-height:180px;padding:9px;border:2px solid #4aa3e8;background:#e6f3ff;border-radius:8px;box-sizing:border-box;">${fcEsc(v.script || '')}</textarea>
-                            <label style="display:block;font-weight:700;color:#a30d58;margin:10px 0 4px;">📞 Rachel's notes — what she learned on the call (hers to write, yours to read)</label>
-                            <textarea class="rcRachelNotes" data-id="${fcEsc(x.id)}" maxlength="2500" placeholder="(Rachel fills this in after the call)" style="width:100%;min-height:70px;padding:9px;border:2px solid #f48fb1;background:#ffeef6;border-radius:8px;box-sizing:border-box;color:#7a0a40;" ${v.auto ? 'readonly' : ''}>${fcEsc(v.rachelNotes)}</textarea>
+                            <label style="display:block;font-weight:700;color:#a30d58;margin:10px 0 4px;">📞 Rebecca's notes — what she learned on the call (hers to write, yours to read)</label>
+                            <textarea class="rcRachelNotes" data-id="${fcEsc(x.id)}" maxlength="2500" placeholder="(Rebecca fills this in after the call)" style="width:100%;min-height:70px;padding:9px;border:2px solid #f48fb1;background:#ffeef6;border-radius:8px;box-sizing:border-box;color:#7a0a40;" ${v.auto ? 'readonly' : ''}>${fcEsc(v.rachelNotes)}</textarea>
                             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;">
                                 <button type="button" class="btn btn-primary rcAct" data-act="save" data-id="${fcEsc(x.id)}">💾 Save</button>
                                 ${v.auto && v.autoStatus !== 'scheduled' ? '' : `<button type="button" class="btn btn-outline rcAct" data-act="approve" data-id="${fcEsc(x.id)}" style="color:${v.approved ? '#b42318' : '#1b8f3a'};border-color:${v.approved ? '#b42318' : '#1b8f3a'};">${v.approved ? '⬜ Undo approval' : '✅ Mark approved'}</button>`}
@@ -5289,7 +5289,7 @@
                                 ${v.auto ? '' : `<button type="button" class="btn btn-outline rcAct" data-act="done" data-id="${fcEsc(x.id)}">${v.done ? '↩️ Not done' : '☐ Done'}</button>`}
                                 <label class="btn btn-outline" style="color:#a30d58;border-color:#a30d58;cursor:pointer;" title="Attach a PDF or text file: its text goes with this lead when it's sent to Rachel">📎 ${x.doc ? 'Replace document' : 'Attach document'}<input type="file" class="rcDoc" data-id="${fcEsc(x.id)}" accept=".pdf,application/pdf,.txt,.md,.csv,.html,text/*" style="display:none;"></label>
                                 ${x.doc ? `<span style="font-size:0.8rem;color:#a30d58;font-weight:700;" title="${fcEsc(String(x.doc.text || '').slice(0, 300))}">✓ ${fcEsc(x.doc.name)}</span> <button type="button" class="btn btn-outline rcAct" data-act="undoc" data-id="${fcEsc(x.id)}" style="font-size:0.75rem;padding:2px 8px;">✕</button>` : ''}
-                                ${v.auto ? '' : `<button type="button" class="btn btn-outline rcAct" data-act="voice" data-id="${fcEsc(x.id)}" style="color:#a30d58;border-color:#a30d58;" title="${v.approved ? 'Send to Rachel now' : 'Needs approval first'}">📞 Send to Rachel</button>`}
+                                ${v.auto ? '' : `<button type="button" class="btn btn-outline rcAct" data-act="voice" data-id="${fcEsc(x.id)}" style="color:#a30d58;border-color:#a30d58;" title="${v.approved ? 'Send to Rebecca now' : 'Needs approval first'}">📞 Send to Rebecca</button>`}
                                 <button type="button" class="btn btn-outline rcAct" data-act="remove" data-id="${fcEsc(x.id)}" style="color:#b42318;border-color:#b42318;">${v.auto ? 'Hide from this list' : 'Remove from her calls'}</button>
                             </div>
                         </div>` : ''}
@@ -5340,7 +5340,7 @@
                     const all = rcLoad().filter(x => !x.removedAt && x.src !== 'autofollow' && !isTmDone(x.refId));
                     const ready = all.filter(x => rcView(x).approved);
                     if (!ready.length) { showToast("No approved leads waiting — mark them ✅ first.", 'error'); return; }
-                    showToast('📞 Sending ' + ready.length + ' approved lead(s) to Rachel…', 'success');
+                    showToast('📞 Sending ' + ready.length + ' approved lead(s) to Rebecca…', 'success');
                     for (const x of ready) { try { await rcToVoice(x); } catch (e) {} }
                 });
                 $r('rcList').addEventListener('change', async (e) => {
@@ -6439,7 +6439,7 @@
                     + '<button class="wp-agent-pick" data-agent="rebecca" style="' + btn + '">📣 Rebecca<span style="' + sub + '">Media Network / Ads</span></button>'
                     + '<button class="wp-agent-pick" data-agent="alek" style="' + btn + '">🗣️ Alek<span style="' + sub + '">Spanish</span></button>'
                     + '<button class="wp-agent-pick" data-agent="jonathan" style="' + btn + '">🧑‍⚖️ Jonathan<span style="' + sub + '">One-on-one outbound — give him this number to try personally (compliance)</span></button>'
-                    + '<button class="wp-agent-pick" data-agent="rachel" style="' + rbtn + '">📞 Rachel<span style="' + sub + '">Callback appt. — after the audit email, to book the 10-min review</span></button>'
+                    + '<button class="wp-agent-pick" data-agent="rachel" style="' + rbtn + '">📞 Rebecca<span style="' + sub + '">Callback appt. — after the audit email, to book the 10-min review</span></button>'
                     + '<button class="wp-agent-pick" data-agent="jenna" style="' + jbtn + 'grid-column:1 / -1;">🕵️‍♀️ Jenna<span style="' + sub + '">Market Intelligence — ads, SwanDesk AI or compliance, she decides. Put what you need her to say in Comments.</span></button>'
                     + '<label style="grid-column:1 / -1;font-size:0.78rem;font-weight:700;color:#2d7a03;">📎 Attach a document for Jenna (optional: audit PDF, flyer text, notes)<input id="wpJennaDoc" type="file" accept=".pdf,application/pdf,.txt,.md,.csv,.html,text/*" style="display:block;margin-top:4px;font-size:0.78rem;max-width:100%;"></label>'
                     + '</div>'
@@ -6553,7 +6553,7 @@
                     <button class="send-option" data-action="tania" ${extraAttr} style="color:#b45309;font-weight:700;">📒 Move to Tania's Calls</button>
                     <button class="send-option" data-action="jenna" ${extraAttr} style="color:#2d7a03;font-weight:700;">🕵️‍♀️ Move to Jenna's Calls</button>
                     <button class="send-option" data-action="alek" ${extraAttr}><i class="fas fa-headset"></i> Move to Mariska's Calls</button>
-                    <button class="send-option" data-action="rachel" ${extraAttr} style="color:#a30d58;font-weight:700;">📞 Move to Rachel's Calls</button>
+                    <button class="send-option" data-action="rachel" ${extraAttr} style="color:#a30d58;font-weight:700;">📞 Move to Rebecca's Calls</button>
                     <button class="send-option" data-action="crm" ${extraAttr}><i class="fas fa-database"></i> Open in CRM</button>
                     <button class="send-option" data-action="studio" ${extraAttr}><i class="fas fa-swatchbook"></i> WebSwan Studio (hot lead)</button>`;
             }
@@ -8449,7 +8449,7 @@
                             <button class="tm-tania-btn" data-tm-id="${lead.id}" title="Move to Tania's Calls (it stays here too)" aria-label="Move to Tania's Calls" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:2px 4px;">📒</button>
                             <button class="tm-jenna-btn" data-tm-id="${lead.id}" title="Move to Jenna's Calls (it stays here too)" aria-label="Move to Jenna's Calls" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:2px 4px;">🕵️‍♀️</button>
                             <button class="tm-alek-btn" data-tm-id="${lead.id}" title="Move to Mariska's Calls (it stays here too)" aria-label="Move to Mariska's Calls" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:2px 4px;">🗣️</button>
-                            <button class="tm-rachel-btn" data-tm-id="${lead.id}" title="Move to Rachel's Calls (it stays here too)" aria-label="Move to Rachel's Calls" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:2px 4px;">📞</button>
+                            <button class="tm-rachel-btn" data-tm-id="${lead.id}" title="Move to Rebecca's Calls (it stays here too)" aria-label="Move to Rebecca's Calls" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:2px 4px;">📞</button>
                             <button class="tm-voice-btn tm-push-btn" data-tm-id="${lead.id}" title="Send or move this lead to a Voice Studio agent (Monica, George, Rebecca, Alek or Jenna)" aria-label="Send to a Voice Studio agent" style="color:#1d4ed8;"><i class="fas fa-phone-volume"></i></button>
                             <button class="tm-push-btn tm-edit-btn" data-tm-id="${lead.id}" title="Edit (name, email, comments), then push to the Lead Form" style="color:#ad1457;"><i class="fas fa-pen"></i></button>
                             <button class="tm-push-btn" data-tm-id="${lead.id}" title="Push to Lead Form"><i class="fas fa-share-square"></i></button>
@@ -9254,11 +9254,11 @@
                     const col = lead ? tmColorOf(lead) : '';
                     if (!lead || (col !== 'lightgrey' && col !== 'lavender')) return;
                     const tok = await window.wpGmail.idToken();
-                    if (!tok) { showToast('Rachel was NOT scheduled: sign in to Sync first, then press Done again.', 'error'); return; }
+                    if (!tok) { showToast('Rebecca was NOT scheduled: sign in to Sync first, then press Done again.', 'error'); return; }
                     const r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'lead_done_grey', id: String(id), lead: { practice: lead.companyName || lead.name || '', contact: lead.decisionMakerName || lead.contact || '', phone: lead.phone || '', email: lead.email || lead.contactEmail || '', state: lead.state || '', website: lead.website || (typeof tmFindSite === 'function' ? tmFindSite(lead) : '') || '', notes: String(lead.comment || lead.myNotes || '').slice(0, 900) } }) });
                     const d = await r.json().catch(() => ({}));
-                    if (d && d.ok && d.rachel && d.rachel.ok) showToast('📞 Rebecca/Rachel\'s call is scheduled for this lead.', 'success');
-                    else showToast('Rachel was NOT scheduled: ' + ((d && d.rachel && d.rachel.why) || (d && d.why) || (d && d.error) || 'no answer from the AI Office') + '.', 'error');
+                    if (d && d.ok && d.rachel && d.rachel.ok) showToast('📞 Rebecca\'s call is scheduled for this lead.', 'success');
+                    else showToast('Rebecca was NOT scheduled: ' + ((d && d.rachel && d.rachel.why) || (d && d.why) || (d && d.error) || 'no answer from the AI Office') + '.', 'error');
                 } catch (e) {}
             }
             // Leads whose draft Eva saved in Gmail turn light green (checked when the lead list renders, at most every 90 seconds).
@@ -9587,7 +9587,7 @@
             // on the server (their site + its style, a social/reputation search, the findings and your notes) and
             // writes the sharp, personalized draft, which drops straight into the Subject/Message boxes here. Then
             // you (or Eva) Save to Gmail Drafts as usual -- the lead turns light green and the rest of the flow
-            // (Sebastien writes Rachel's script, Rachel calls next day 8am) already runs on the server.
+            // (Sebastien writes Rachel's script, Rebecca calls next day 8am) already runs on the server.
             async function evaSebastienDraft() {
                 const l = evaLead; if (!l) { showToast('Open a lead first.', 'error'); return; }
                 const btn = document.getElementById('evaSebDraftBtn'); const old = btn ? btn.innerHTML : '';
