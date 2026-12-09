@@ -9030,6 +9030,19 @@
             let evaLead = null;
             // Dec 7 2026 (Tania): runs the cookie/ADA inspection on the lead's site in a hidden frame, makes a REAL PDF of the report, and drops it
             // into the "Their audit (PDF)" slot -- so it goes to Sebastien and Jonathan with the lead (lavender / Ready for Eva) exactly like a hand-attached file.
+            // Dec 9 2026 (Tania: she attached the audit PDF but "Hand it to Sebastien anyway?" still said no file was attached): the file box is wiped every time the
+            // draft window is (re)opened, so a re-render lost the file. Now the chosen file is remembered per lead and used when the box is empty.
+            let evaPickedFile = null, evaPickedLeadId = '';
+            function evaAuditFile() {
+                const inp = document.getElementById('evaAudit'); const f = inp && inp.files && inp.files[0];
+                if (f) return f;
+                return (evaPickedFile && evaLead && String(evaLead.id) === evaPickedLeadId) ? evaPickedFile : null;
+            }
+            document.addEventListener('change', (e) => {
+                if (!e.target || e.target.id !== 'evaAudit') return;
+                const f = e.target.files && e.target.files[0];
+                if (f) { evaPickedFile = f; evaPickedLeadId = evaLead ? String(evaLead.id) : ''; }
+            });
             function evaSetAuditFile(file) {
                 const inp = document.getElementById('evaAudit'); if (!inp) return false;
                 const dt = new DataTransfer(); dt.items.add(file); inp.files = dt.files; return inp.files.length === 1;
@@ -9166,7 +9179,7 @@
             // which is Eva's queue: Eva edits the email from Tania's notes, then pushes it to Gmail Drafts.
             async function evaReady() {
                 const l = evaLead; if (!l) return;
-                const auditFile = document.getElementById('evaAudit').files[0];
+                const auditFile = evaAuditFile();
                 const hadBefore = (evaDrafts()[String(l.id)] || []).some(d => (d.files || []).some(f => /\.pdf$/i.test(f)));
                 if (!auditFile && !hadBefore && !confirm('No audit file is attached yet. Hand it to Eva anyway?')) return;
                 const to = (document.getElementById('evaTo').value || l.email || '').trim();
@@ -9217,7 +9230,7 @@
                 const evaLinksList = evaParseLinks();
                 const tplVal = (document.getElementById('evaTpl') || {}).value || 'audit';
                 const kind = ['advertising', 'swandesk', 'newpatients'].includes(tplVal) ? 'advertising' : 'compliance';
-                const attachFile = document.getElementById('evaAudit').files[0];
+                const attachFile = evaAuditFile();
                 if (!attachFile && !evaLinksList.length && !confirm((kind === 'advertising' ? 'No SwanDesk AI demo file is' : 'No audit file is') + ' attached yet. Hand it to Sebastien anyway?')) return;
                 const to = (document.getElementById('evaTo').value || l.email || '').trim();
                 if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { alert('Add the practice\'s email address first, so Eva can save the draft to Gmail once Sebastien is done.'); return; }
@@ -9419,6 +9432,7 @@
                 document.getElementById('evaCall').innerHTML = evaCallSummary(lead);
                 evaUpdateGuidance();
                 ['evaAudit', 'evaFlyer'].forEach(id => document.getElementById(id).value = '');
+                if (evaPickedFile && evaPickedLeadId === String(lead.id)) { try { evaSetAuditFile(evaPickedFile); } catch (e) {} } else { evaPickedFile = null; evaPickedLeadId = ''; }
                 // Tania, Nov 11: the file box always starts empty, so say plainly whether an audit
                 // already went out for this lead instead of leaving her guessing.
                 (function () {
@@ -9473,7 +9487,7 @@
             const encWord = (t) => /^[\x20-\x7e]*$/.test(t) ? t : '=?UTF-8?B?' + btoa(unescape(encodeURIComponent(t))) + '?=';
             async function evaFiles() {
                 const out = [];
-                for (const id of ['evaAudit', 'evaFlyer']) { const f = document.getElementById(id).files[0]; if (f) out.push({ name: f.name, type: f.type || 'application/octet-stream', data: await f.arrayBuffer() }); }
+                for (const id of ['evaAudit', 'evaFlyer']) { const f = id === 'evaAudit' ? evaAuditFile() : document.getElementById(id).files[0]; if (f) out.push({ name: f.name, type: f.type || 'application/octet-stream', data: await f.arrayBuffer() }); }
                 const url = document.getElementById('evaFlyerUrl').value.trim();
                 let linkOnly = '';
                 if (url) {
@@ -9495,7 +9509,7 @@
                 if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { msg.style.color = '#b42318'; msg.textContent = 'Add a valid email in "To".'; return; }
                 const kind = document.getElementById('evaTpl').value;
                 const { files, linkOnly } = await evaFiles();
-                if ((kind === 'audit' || kind === 'both') && !document.getElementById('evaAudit').files[0] && !confirm('No audit file attached. Save the draft anyway?')) return;
+                if ((kind === 'audit' || kind === 'both') && !evaAuditFile() && !confirm('No audit file attached. Save the draft anyway?')) return;
                 if (kind === 'newpatients') {
                     const today = new Date().toDateString();
                     const sentToday = Object.values(evaDrafts()).flat().filter(d => d.kind === 'newpatients' && new Date(d.at).toDateString() === today).length;
