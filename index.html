@@ -3702,7 +3702,7 @@
                 const qNormC = normalizeSearchTerm(rawQuery);
                 rows.forEach(r => {
                     const textEl = r.querySelector('.item-text');
-                    const rowText = (r.textContent || '').toLowerCase();
+                    const rowText = ((r.textContent || '') + ' ' + (r.getAttribute('data-search') || '')).toLowerCase();
                     const rowPhoneNorm = normalizeSearchTerm(rowText);
                     const match = colorMatch
                         ? !!(textEl && textEl.getAttribute('data-highlight') === colorMatch)
@@ -3756,6 +3756,8 @@
                         card.style.display = 'none';
                     }
                 });
+                // Dec 9 2026: the count only looked at lead-form cards, so it said "No matches" even when the telemarketing / completed rows below matched.
+                matches += [...document.querySelectorAll('#completedContainer .completed-item, #telemarketingLeadsContainer .completed-item')].filter(r => r.style.display !== 'none').length;
                 if (countLabel) {
                     const label = colorMatch ? ` (${colorMatch} highlight)` : '';
                     countLabel.textContent = matches === 0 ? 'No matches' : `${matches} match${matches === 1 ? '' : 'es'} found${label}`;
@@ -8436,7 +8438,7 @@
                     const safeCompany = !unknownName && lead.companyName && (lead.decisionMakerName || lead.name) && String(lead.decisionMakerName || lead.name).trim() !== String(lead.companyName).trim() ? ' — ' + lead.companyName.replace(/</g, '&lt;') : '';
                     const done = isTmDone(lead.id);
                     return `
-                        <div class="completed-item tm-lead-row${done ? ' tm-lead-done' : ''}" data-tm-id="${lead.id}">
+                        <div class="completed-item tm-lead-row${done ? ' tm-lead-done' : ''}" data-tm-id="${lead.id}" data-search="${String([lead.companyName, lead.name, lead.decisionMakerName, lead.contact, lead.phone, lead.email, lead.state].filter(Boolean).join(' ')).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}">
                             <span style="font-size:1.1rem;">${isPros(lead) ? '🔎' : lead.source === 'voice-studio' ? '🤖' : emoji}</span>
                             <span class="item-text" data-highlight="${({ blue: 'aiblue', darkblue: 'aidarkblue', yellow: isAI(lead) ? 'aiyellow' : 'yellow', green: 'green', orange: 'orange', lavender: 'lavender', lightgrey: 'lightgrey', lightgreen: 'lightgreen', jonsky: 'lightgreen', darkgrey: 'charcoal', sky: 'sky', jennagreen: 'jennagreen', rachelpink: 'rachelpink' })[tmColorOf(lead)] || hl}">${safeName}${safeCompany}</span>
                             ${done ? '<span class="tm-done-mark" title="You already handled this one' + (loadTmDone()[String(lead.id)] ? ' · ' + new Date(loadTmDone()[String(lead.id)]).toLocaleString() : '') + '" style="color:#1b8f3a;font-weight:800;font-size:0.9rem;white-space:nowrap;">✓ done</span>' : ''}
