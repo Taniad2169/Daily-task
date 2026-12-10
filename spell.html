@@ -183,6 +183,7 @@ button { font: inherit; cursor: pointer; }
       <button class="big alt" id="retry" type="button">Try again</button>
       <button class="big alt" id="close" type="button">Close</button>
     </div>
+    <a class="big cta" id="visit" href="#" target="_blank" rel="noopener" hidden></a>
     <a class="big cta" href="compliance-quiz.html">&#129504; How much do you know about compliance?</a>
     <div class="sig">The WebSwan</div>
   </div>
@@ -410,7 +411,14 @@ button { font: inherit; cursor: pointer; }
     if (w.foot) h += '<p class="foot">' + esc(w.foot) + '</p>';
     document.getElementById("svc").innerHTML = h;
     document.getElementById("winWord").textContent = game.name;
+    // Tania, Dec 10 2026: spell WebSwan -> thewebswan.com, spell SwanDeskAI -> the SwanDesk AI page on WebSwan Media Network.
+    var go = VISIT[game.id], v = document.getElementById("visit");
+    if (go) { v.href = go.url; v.textContent = go.label; v.hidden = false; } else { v.hidden = true; v.removeAttribute("href"); }
   }
+  var VISIT = {
+    webswan: { url: "https://www.thewebswan.com", label: "\ud83e\udda2 Visit thewebswan.com" },
+    swandesk: { url: "https://webswanmedianetwork.com/swandesk-ai", label: "\ud83e\udda2 See SwanDesk AI" }
+  };
   function win() {
     solved = true; stopTimer();
     var secs = Math.max(1, Math.round(elapsed));
