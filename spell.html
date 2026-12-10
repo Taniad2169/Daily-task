@@ -1,0 +1,429 @@
+<title>Spell WebSwan</title>
+<meta name="claude:search" content="A one-finger path puzzle in swan colors. Draw a single line through every square of the grid, touching the letters W, E, B, S, W, A, N in that order. A white swan glides in when you spell WebSwan. Like a Zip or numberlink puzzle with letters instead of numbers; three levels.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito+Sans:wght@400;600;700&display=swap">
+<style>
+/* Layout: one centered column, a square board between the title and the controls, win panel over everything. */
+:root {
+  --navy-900: #031a30;
+  --navy-800: #062a4a;
+  --navy-700: #0b4a7e;
+  --blue: #098de6;
+  --teal: #098de6;
+  --teal-soft: #89c6f0;
+  --gold: #f0b94a;
+  --white: #f4faff;
+  --mist: #bfe0f7;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: auto; }
+body {
+  margin: 0;
+  background: var(--navy-900);
+  background-image:
+    radial-gradient(900px 500px at 50% -10%, #0a4a80 0%, rgba(10,74,128,0) 70%),
+    linear-gradient(180deg, var(--navy-900), #021120);
+  color: var(--white);
+  font-family: var(--font-body);
+  font-size: 16px;
+  min-height: 100vh;
+  padding-block: 20px 28px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 460px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.brand { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--teal-soft); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; font-size: 12px; }
+.brand svg { width: 22px; height: 22px; }
+h1 { margin: 0; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: clamp(30px, 8.5vw, 40px); line-height: 1.05; text-wrap: balance; letter-spacing: -.01em; }
+h1 span { color: var(--teal-soft); }
+.how { margin: 0; text-align: center; color: var(--mist); font-size: 15px; line-height: 1.45; text-wrap: balance; }
+.how b { color: var(--gold); font-weight: 700; }
+
+.letters { display: flex; justify-content: center; gap: 6px; }
+.chip { width: 38px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: 22px; color: var(--mist); background: var(--navy-800); border: 2px solid var(--navy-700); transition: background .2s, color .2s, border-color .2s, transform .2s; }
+.chip.on { background: var(--teal-soft); border-color: var(--teal-soft); color: var(--navy-900); transform: translateY(-2px); }
+
+.board-shell { position: relative; background: var(--navy-800); border: 2px solid var(--navy-700); border-radius: 18px; padding: 10px; box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+.board { position: relative; display: grid; aspect-ratio: 1; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 10px; overflow: hidden; outline: none; background: var(--navy-900); }
+.board:focus-visible { box-shadow: 0 0 0 3px var(--gold); }
+.cell { position: relative; border: 1px solid rgba(137,198,240,.12); display: grid; place-items: center; background: transparent; transition: background .12s; }
+.cell.vis { background: rgba(9,141,230,.20); }
+.cell.nope { animation: nope .28s; }
+@keyframes nope { 25% { background: rgba(240,185,74,.5); } 100% { background: transparent; } }
+.mark { position: relative; z-index: 3; width: 64%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: var(--white); color: var(--navy-800); font-family: var(--font-display); font-weight: 800; font-size: clamp(18px, 6.4vw, 28px); box-shadow: 0 2px 0 rgba(0,0,0,.25); transition: background .2s, color .2s; pointer-events: none; }
+.mark.hit { background: var(--teal-soft); color: var(--navy-900); }
+.mark.next::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; border: 2px solid var(--gold); animation: pulse 1.4s ease-out infinite; }
+@keyframes pulse { 0% { transform: scale(.82); opacity: .95; } 100% { transform: scale(1.18); opacity: 0; } }
+svg.trail { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+svg.trail polyline { fill: none; stroke: url(#trailGrad); stroke-width: .42; stroke-linecap: round; stroke-linejoin: round; }
+
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.levels { display: flex; gap: 6px; }
+button { font: inherit; cursor: pointer; }
+.lvl, .act { border-radius: 999px; border: 2px solid var(--navy-700); background: var(--navy-800); color: var(--white); font-weight: 700; font-size: 14px; padding: 8px 14px; min-height: 40px; }
+.lvl[aria-pressed="true"] { background: var(--teal-soft); border-color: var(--teal-soft); color: var(--navy-900); }
+.act:hover, .lvl:hover { border-color: var(--teal-soft); }
+.act:focus-visible, .lvl:focus-visible, .big:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.stats { display: flex; justify-content: center; gap: 18px; color: var(--mist); font-size: 14px; font-variant-numeric: tabular-nums; }
+.stats b { color: var(--white); }
+
+.win { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(2,17,32,.95); padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px)); }
+.win[hidden] { display: none !important; }
+.panel { width: min(440px, 100%); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.scene { width: 100%; max-width: 400px; height: auto; overflow: visible; }
+.scene .swan { animation: glide 1.6s cubic-bezier(.2,.8,.2,1) both; }
+.scene .r1, .scene .r2, .scene .r3 { transform-box: fill-box; transform-origin: center; animation: ripple 2.6s ease-out infinite; }
+.scene .r2 { animation-delay: .8s; } .scene .r3 { animation-delay: 1.6s; }
+.scene .spark { animation: twinkle 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes glide { from { transform: translateX(210px); opacity: 0; } 60% { opacity: 1; } to { transform: translateX(0); opacity: 1; } }
+@keyframes ripple { 0% { transform: scale(.5); opacity: .8; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes twinkle { 0%,100% { transform: scale(.4); opacity: .2; } 50% { transform: scale(1.2); opacity: 1; } }
+.win h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(30px, 9vw, 42px); line-height: 1.05; text-wrap: balance; }
+.win h2 span { color: var(--teal-soft); }
+.win p { margin: 0; color: var(--mist); font-size: 16px; line-height: 1.45; text-wrap: balance; }
+.win .sig { color: var(--teal-soft); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; font-size: 12px; margin-top: 4px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+.big { border-radius: 999px; border: 0; background: var(--teal-soft); color: var(--navy-900); font-weight: 800; font-size: 16px; padding: 12px 22px; min-height: 46px; }
+.big.alt { background: transparent; border: 2px solid var(--teal-soft); color: var(--white); }
+
+
+.games { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.game { border-radius: 999px; border: 2px solid var(--navy-700); background: var(--navy-800); color: var(--white); font-weight: 800; font-size: 14px; padding: 8px 14px; min-height: 40px; }
+.game[aria-pressed="true"] { background: var(--white); border-color: var(--white); color: var(--navy-900); }
+.game:hover { border-color: var(--teal-soft); }
+.game:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.chip { flex: 1 1 0; min-width: 0; max-width: 38px; width: auto; font-size: clamp(14px, 4.4vw, 22px); }
+.win { overflow-y: auto; align-items: start; }
+.panel { margin: auto; }
+.win h2 .emo { font-style: normal; }
+.svc { width: 100%; text-align: left; background: rgba(9,141,230,.14); border: 1px solid var(--navy-700); border-radius: 14px; padding: 12px 14px; display: grid; gap: 8px; }
+.svc h3 { margin: 0; font-family: var(--font-display); font-size: 17px; color: var(--teal-soft); }
+.svc ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.svc li { font-size: 14px; line-height: 1.4; color: var(--mist); }
+.svc li b { color: var(--white); }
+.svc .foot { margin: 0; font-size: 12.5px; color: var(--mist); opacity: .9; text-align: left; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mark.next::after, .scene .r1, .scene .r2, .scene .r3, .scene .spark { animation: none; }
+  .scene .swan { animation: none; }
+}
+
+.quizcta{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;text-decoration:none;color:var(--navy-900);background:linear-gradient(135deg,#89c6f0,#098de6);border-radius:16px;padding:12px 16px;font-weight:800;box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.quizcta small{font-weight:600;font-size:13px;color:#06304f}
+.quizcta:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.big.cta{background:linear-gradient(135deg,#89c6f0,#098de6);text-decoration:none}
+</style>
+
+<div class="wrap">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20c-2.4 0-4-1.5-4-3.5 0-2.3 2-3.6 5-3.6h4c2.2 0 3.6-1 3.6-2.7 0-1-.4-1.7-1-2.3-.8-.8-.8-2 0-2.8.9-.9 2.3-.9 3.2 0 1.3 1.3 2 3 2 5 0 5.5-4.2 10.9-9.8 10.9z" fill="currentColor"/></svg>
+    The WebSwan
+  </div>
+  <div class="games" id="games" role="group" aria-label="Choose a game"></div>
+  <h1 id="gameTitle">Spell <span>WebSwan</span></h1>
+  <p class="how" id="how"></p>
+  <div class="letters" id="letters" aria-label="Letters to reach, in order"></div>
+
+  <div class="board-shell">
+    <div class="board" id="board" tabindex="0" role="application" aria-label="Puzzle grid. Drag, or use the arrow keys, to draw the line. Backspace undoes a step."></div>
+  </div>
+
+  <div class="stats"><span>Time <b id="time">0:00</b></span><span>Best <b id="best">&ndash;</b></span></div>
+
+  <div class="bar">
+    <div class="levels" id="levels"></div>
+    <div class="acts">
+      <button class="act" id="undo" type="button">Undo</button>
+      <button class="act" id="reset" type="button">Reset</button>
+      <button class="act" id="hint" type="button">Hint</button>
+    </div>
+  </div>
+  <div class="bar" style="justify-content:center"><button class="act" id="show" type="button">Watch it solved</button></div>
+  <a class="quizcta" href="compliance-quiz.html">&#129504; How much do you know about compliance?<small>Take the 3-minute quiz</small></a>
+</div>
+
+<div class="win" id="win" hidden role="dialog" aria-modal="true" aria-labelledby="winTitle">
+  <div class="panel">
+    <svg class="scene" viewBox="0 0 300 190" aria-hidden="true">
+      <g fill="none" stroke="#098de6" stroke-width="2">
+        <ellipse class="r1" cx="150" cy="150" rx="110" ry="14"/>
+        <ellipse class="r2" cx="150" cy="150" rx="110" ry="14"/>
+        <ellipse class="r3" cx="150" cy="150" rx="110" ry="14"/>
+      </g>
+      <path d="M30 150 q22 -7 44 0 t44 0 t44 0 t44 0 t44 0 t44 0" fill="none" stroke="#098de6" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+      <path d="M52 160 q20 -6 40 0 t40 0 t40 0 t40 0 t40 0" fill="none" stroke="#0b4a7e" stroke-width="3" stroke-linecap="round"/>
+      <g class="swan">
+        <path d="M70 132 C64 112 96 102 136 102 C172 102 198 108 220 92 C220 122 188 144 140 144 C102 144 74 142 70 132 Z" fill="#f6fbff" stroke="#cfe8f5" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M104 124 C128 114 168 116 196 118" fill="none" stroke="#cfe8f5" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M120 130 C140 124 168 126 188 128" fill="none" stroke="#cfe8f5" stroke-width="3" stroke-linecap="round"/>
+        <path d="M88 112 C56 108 50 78 74 64 C92 53 106 43 98 28" fill="none" stroke="#cfe8f5" stroke-width="17" stroke-linecap="round"/>
+        <path d="M88 112 C56 108 50 78 74 64 C92 53 106 43 98 28" fill="none" stroke="#f6fbff" stroke-width="13" stroke-linecap="round"/>
+        <circle cx="96" cy="24" r="10.5" fill="#f6fbff" stroke="#cfe8f5" stroke-width="2.5"/>
+        <path d="M88 20 L66 27 L88 32 Z" fill="#f0b94a" stroke="#d9982a" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M88 21 L82 23 L88 25 Z" fill="#061a30"/>
+        <circle cx="97" cy="21" r="2" fill="#061a30"/>
+      </g>
+      <g fill="#f0b94a">
+        <path class="spark" d="M40 40 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z" style="animation-delay:.2s"/>
+        <path class="spark" d="M244 36 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z" style="animation-delay:.9s"/>
+        <path class="spark" d="M262 96 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" style="animation-delay:1.3s"/>
+        <path class="spark" d="M30 98 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" style="animation-delay:.6s"/>
+      </g>
+    </svg>
+    <h2 id="winTitle">You spelled <span id="winWord">WebSwan</span> <span class="emo" aria-hidden="true">🦢</span></h2>
+    <p id="winMsg"></p>
+    <div class="svc" id="svc"></div>
+    <div class="row">
+      <button class="big" id="again" type="button">Next puzzle</button>
+      <button class="big alt" id="retry" type="button">Try again</button>
+      <button class="big alt" id="close" type="button">Close</button>
+    </div>
+    <a class="big cta" href="compliance-quiz.html">&#129504; How much do you know about compliance?</a>
+    <div class="sig">The WebSwan</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var GAMES = [
+    { id: "webswan", name: "WebSwan", word: "WEBSWAN", levels: ["Easy", "Medium", "Hard"], puzzles: [{"n":5,"marks":[[0,0],[3,1],[1,4],[2,2],[2,4],[4,2],[3,3]],"solution":[[0,0],[1,0],[2,0],[3,0],[4,0],[4,1],[3,1],[2,1],[1,1],[0,1],[0,2],[0,3],[0,4],[1,4],[1,3],[1,2],[2,2],[2,3],[2,4],[3,4],[4,4],[4,3],[4,2],[3,2],[3,3]]},{"n":5,"marks":[[3,1],[3,2],[1,1],[0,2],[0,4],[4,4],[4,0]],"solution":[[3,1],[3,0],[2,0],[2,1],[2,2],[3,2],[3,3],[2,3],[1,3],[1,2],[1,1],[1,0],[0,0],[0,1],[0,2],[0,3],[0,4],[1,4],[2,4],[3,4],[4,4],[4,3],[4,2],[4,1],[4,0]]},{"n":6,"marks":[[3,2],[0,3],[4,4],[1,3],[3,3],[1,0],[4,2]],"solution":[[3,2],[2,2],[1,2],[0,2],[0,3],[0,4],[0,5],[1,5],[2,5],[3,5],[4,5],[5,5],[5,4],[4,4],[3,4],[2,4],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[5,2],[5,1],[5,0],[4,0],[3,0],[2,0],[1,0],[0,0],[0,1],[1,1],[2,1],[3,1],[4,1],[4,2]]}],
+      win: { head: "What The WebSwan does", items: [
+        ["Website compliance audits", "We screen your site for ADA accessibility, HIPAA tracking pixels, state privacy and cookie rules, and state bar advertising rules, then walk you through what we found."],
+        ["WebSwan Media Network", "A verified directory and advertising platform for licensed doctors and attorneys. It gives you visibility and direct links to your practice, never guaranteed leads."],
+        ["SwanDesk AI", "AI teammates for small businesses: a 24/7 receptionist, an executive assistant and a social media manager."],
+        ["Websites", "Professional website design and development, including Sentinel DIY starter sites."]
+      ], foot: "Our audits are screening, not legal certification." } },
+    { id: "swandesk", name: "SwanDesk AI", word: "SWANDESKAI", levels: ["Puzzle 1", "Puzzle 2", "Puzzle 3"], puzzles: [{"n":6,"marks":[[0,5],[5,5],[5,0],[4,2],[4,4],[0,4],[3,3],[0,2],[3,1],[2,0]],"solution":[[0,5],[1,5],[2,5],[3,5],[4,5],[5,5],[5,4],[5,3],[5,2],[5,1],[5,0],[4,0],[4,1],[4,2],[4,3],[4,4],[3,4],[2,4],[1,4],[0,4],[0,3],[1,3],[2,3],[3,3],[3,2],[2,2],[1,2],[0,2],[0,1],[0,0],[1,0],[1,1],[2,1],[3,1],[3,0],[2,0]]},{"n":6,"marks":[[0,1],[0,3],[3,5],[5,5],[1,3],[3,3],[5,2],[2,2],[3,1],[4,0]],"solution":[[0,1],[0,0],[1,0],[1,1],[1,2],[0,2],[0,3],[0,4],[0,5],[1,5],[2,5],[3,5],[4,5],[5,5],[5,4],[4,4],[3,4],[2,4],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[5,2],[4,2],[3,2],[2,2],[2,1],[2,0],[3,0],[3,1],[4,1],[5,1],[5,0],[4,0]]},{"n":6,"marks":[[5,4],[4,5],[0,4],[4,3],[3,2],[0,2],[0,0],[2,2],[3,1],[5,1]],"solution":[[5,4],[5,5],[4,5],[3,5],[2,5],[1,5],[0,5],[0,4],[1,4],[2,4],[3,4],[4,4],[4,3],[5,3],[5,2],[4,2],[3,2],[3,3],[2,3],[1,3],[0,3],[0,2],[0,1],[0,0],[1,0],[1,1],[1,2],[2,2],[2,1],[2,0],[3,0],[3,1],[4,1],[4,0],[5,0],[5,1]]}],
+      win: { head: "What SwanDesk AI does", lead: "One smart desk with three AI teammates for your small business. Pick one, two or all three.", items: [
+        ["AI receptionist", "Answers every call day and night, books appointments and calls warm leads back."],
+        ["Executive assistant", "Briefs you on your inbox every morning, drafts replies for your OK and keeps your follow-ups on track."],
+        ["Social media manager", "Plans a month of posts, makes branded pictures and schedules them."]
+      ], foot: "How it works: you pick your teammates, WebSwan builds your private desk, the team goes to work, and you stay in control. You can pause or resume each teammate from your dashboard. SwanDesk supports your team and does not replace it." } },
+    { id: "sentinel", name: "Sentinel DIY", word: "SENTINELDIY", levels: ["Puzzle 1", "Puzzle 2", "Puzzle 3"], puzzles: [{"n":6,"marks":[[3,1],[5,1],[4,4],[3,3],[2,4],[3,5],[0,4],[1,3],[1,2],[2,0],[0,1]],"solution":[[3,1],[3,0],[4,0],[5,0],[5,1],[4,1],[4,2],[5,2],[5,3],[5,4],[5,5],[4,5],[4,4],[4,3],[3,3],[3,2],[2,2],[2,3],[2,4],[3,4],[3,5],[2,5],[1,5],[0,5],[0,4],[1,4],[1,3],[0,3],[0,2],[1,2],[1,1],[2,1],[2,0],[1,0],[0,0],[0,1]]},{"n":6,"marks":[[3,4],[3,0],[2,2],[1,4],[0,0],[1,5],[5,5],[4,3],[4,2],[5,1],[4,0]],"solution":[[3,4],[3,3],[3,2],[3,1],[3,0],[2,0],[2,1],[2,2],[2,3],[2,4],[1,4],[1,3],[1,2],[1,1],[1,0],[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,5],[2,5],[3,5],[4,5],[5,5],[5,4],[4,4],[4,3],[5,3],[5,2],[4,2],[4,1],[5,1],[5,0],[4,0]]},{"n":6,"marks":[[2,2],[0,0],[1,1],[0,4],[1,3],[3,5],[3,1],[4,1],[4,3],[4,5],[5,4]],"solution":[[2,2],[2,1],[2,0],[1,0],[0,0],[0,1],[1,1],[1,2],[0,2],[0,3],[0,4],[0,5],[1,5],[1,4],[1,3],[2,3],[2,4],[2,5],[3,5],[3,4],[3,3],[3,2],[3,1],[3,0],[4,0],[5,0],[5,1],[4,1],[4,2],[5,2],[5,3],[4,3],[4,4],[4,5],[5,5],[5,4]]}],
+      win: { head: "What Sentinel does, and how", lead: "Sentinel is the AI that helps busy owners build their own professional starter website with Sentinel DIY.", items: [
+        ["1. Tell Sentinel about your business", "Share what you do and your logo."],
+        ["2. Design it together", "Sentinel helps you design and refine your page. Up to two hours of AI help are included."],
+        ["3. Approve it", "You decide when it is right. We can send a live sample first."],
+        ["4. Launch", "Your page goes live with a booking button tied to your calendar, so people can schedule without calling."]
+      ], extra: "Every site includes a professional page with your logo, SEO-ready content about your business, a booking button, a Q&A section and a compliance banner.", foot: "A built-in compliance banner helps, but it does not make a site certified or lawsuit-proof." } }
+  ];
+  var board = document.getElementById("board");
+  var lettersEl = document.getElementById("letters");
+  var levelsEl = document.getElementById("levels");
+  var gamesEl = document.getElementById("games");
+  var timeEl = document.getElementById("time");
+  var bestEl = document.getElementById("best");
+  var winEl = document.getElementById("win");
+  var gi = 0, game = GAMES[0], WORD = game.word, L = WORD.length;
+  var level = 0, n = 5, marks = [], markAt = {}, path = [], dragging = false;
+  var t0 = 0, timer = null, elapsed = 0, solved = false, busy = false;
+  var NS = "http://www.w3.org/2000/svg";
+
+  function key(r, c) { return r + "," + c; }
+  function same(a, b) { return a[0] === b[0] && a[1] === b[1]; }
+  function fmt(s) { return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0"); }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
+  function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+
+  function buildGames() {
+    gamesEl.innerHTML = "";
+    GAMES.forEach(function (g, i) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "game"; b.textContent = g.name; b.setAttribute("aria-pressed", i === gi ? "true" : "false");
+      b.addEventListener("click", function () { setGame(i, 0); });
+      gamesEl.appendChild(b);
+    });
+  }
+  function buildLetters() {
+    lettersEl.innerHTML = "";
+    WORD.split("").forEach(function (ch, i) {
+      var d = document.createElement("div");
+      d.className = "chip"; d.id = "chip" + i; d.textContent = ch;
+      lettersEl.appendChild(d);
+    });
+  }
+  function buildLevels() {
+    levelsEl.innerHTML = "";
+    game.puzzles.forEach(function (p, i) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "lvl"; b.textContent = game.levels[i] || ("Puzzle " + (i + 1));
+      b.setAttribute("aria-pressed", i === level ? "true" : "false");
+      b.addEventListener("click", function () { load(i); });
+      levelsEl.appendChild(b);
+    });
+  }
+  function setGame(i, lv) {
+    gi = i; game = GAMES[i]; WORD = game.word; L = WORD.length;
+    Array.prototype.forEach.call(gamesEl.children, function (b, k) { b.setAttribute("aria-pressed", k === i ? "true" : "false"); });
+    document.getElementById("gameTitle").innerHTML = "Spell <span>" + esc(game.name) + "</span>";
+    document.getElementById("how").innerHTML = "Drag one line from the first <b>" + WORD[0] + "</b> to the last <b>" + WORD[L - 1] + "</b>. Touch the letters in order and fill every square.";
+    document.title = "Spell " + game.name;
+    buildLetters(); level = lv || 0; buildLevels(); load(level);
+  }
+  function load(i) {
+    stopTimer(); level = i; var p = game.puzzles[i]; n = p.n; marks = p.marks; markAt = {};
+    marks.forEach(function (m, k) { markAt[key(m[0], m[1])] = k; });
+    path = []; solved = false; elapsed = 0; timeEl.textContent = "0:00"; winEl.hidden = true;
+    Array.prototype.forEach.call(levelsEl.children, function (b, k) { b.setAttribute("aria-pressed", k === i ? "true" : "false"); });
+    showBest();
+    board.innerHTML = ""; board.style.gridTemplateColumns = "repeat(" + n + ", 1fr)"; board.style.gridTemplateRows = "repeat(" + n + ", 1fr)";
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
+      var cell = document.createElement("div");
+      cell.className = "cell"; cell.id = "c" + r + "_" + c;
+      var k = markAt[key(r, c)];
+      if (k !== undefined) { var m = document.createElement("div"); m.className = "mark"; m.id = "m" + k; m.textContent = WORD[k]; if (L > 9) m.style.fontSize = "clamp(15px, 5vw, 24px)"; cell.appendChild(m); }
+      board.appendChild(cell);
+    }
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "trail"); svg.setAttribute("viewBox", "0 0 " + n + " " + n); svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = '<defs><linearGradient id="trailGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="' + n + '" y2="' + n + '"><stop offset="0" stop-color="#098de6"/><stop offset="1" stop-color="#89c6f0"/></linearGradient></defs><polyline id="trailLine" points=""/>';
+    board.appendChild(svg);
+    render();
+  }
+  function bestKey() { return "swan-best-" + game.id + "-" + level; }
+  function showBest() { var b = store(bestKey()); bestEl.textContent = b ? fmt(+b) : "–"; }
+  function startTimer() {
+    if (timer || solved) return; t0 = Date.now() - elapsed * 1000;
+    timer = setInterval(function () { elapsed = (Date.now() - t0) / 1000; timeEl.textContent = fmt(elapsed); }, 250);
+  }
+  function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
+
+  function reached() { var c = 0; path.forEach(function (p) { if (markAt[key(p[0], p[1])] !== undefined) c++; }); return c; }
+  function inPath(cell) { for (var i = 0; i < path.length; i++) if (same(path[i], cell)) return i; return -1; }
+
+  function render() {
+    var vis = {}; path.forEach(function (p) { vis[key(p[0], p[1])] = 1; });
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
+      var el = document.getElementById("c" + r + "_" + c); if (el) el.classList.toggle("vis", !!vis[key(r, c)]);
+    }
+    var got = reached();
+    marks.forEach(function (m, k) {
+      var el = document.getElementById("m" + k); if (!el) return;
+      el.classList.toggle("hit", k < got);
+      el.classList.toggle("next", (k === got && path.length > 0) || (k === 0 && path.length === 0));
+    });
+    WORD.split("").forEach(function (ch, i) { var c = document.getElementById("chip" + i); if (c) c.classList.toggle("on", i < got); });
+    var pts = path.map(function (p) { return (p[1] + 0.5) + "," + (p[0] + 0.5); }).join(" ");
+    var line = document.getElementById("trailLine"); if (line) line.setAttribute("points", pts);
+    if (!solved && path.length === n * n && got === L) win();
+  }
+
+  function flash(cell) {
+    var el = document.getElementById("c" + cell[0] + "_" + cell[1]); if (!el) return;
+    el.classList.remove("nope"); void el.offsetWidth; el.classList.add("nope");
+  }
+  function canExtend(cell) {
+    if (cell[0] < 0 || cell[1] < 0 || cell[0] >= n || cell[1] >= n) return false;
+    if (inPath(cell) >= 0) return false;
+    var got = reached(); if (got >= L) return false;
+    var m = markAt[key(cell[0], cell[1])];
+    if (m !== undefined && m !== got) return false;
+    return true;
+  }
+  function extend(cell) {
+    if (!canExtend(cell)) { if (cell[0] >= 0 && cell[1] >= 0 && cell[0] < n && cell[1] < n && inPath(cell) < 0) flash(cell); return false; }
+    path.push(cell); return true;
+  }
+  function moveTo(target) {
+    if (!path.length || solved) return;
+    var guard = 0;
+    while (guard++ < 12) {
+      var pos = inPath(target);
+      if (pos >= 0) { path = path.slice(0, pos + 1); break; }
+      var last = path[path.length - 1];
+      var dr = target[0] - last[0], dc = target[1] - last[1];
+      if (!dr && !dc) break;
+      var a = Math.abs(dr) >= Math.abs(dc) ? [last[0] + Math.sign(dr), last[1]] : [last[0], last[1] + Math.sign(dc)];
+      var b = Math.abs(dr) >= Math.abs(dc) ? (dc ? [last[0], last[1] + Math.sign(dc)] : null) : (dr ? [last[0] + Math.sign(dr), last[1]] : null);
+      if (!extend(a)) { if (!b || !extend(b)) break; }
+    }
+  }
+  function cellAt(e) {
+    var rc = board.getBoundingClientRect();
+    var c = Math.floor((e.clientX - rc.left) / rc.width * n), r = Math.floor((e.clientY - rc.top) / rc.height * n);
+    if (r < 0 || c < 0 || r >= n || c >= n) return null; return [r, c];
+  }
+  board.addEventListener("pointerdown", function (e) {
+    if (solved || busy) return; var cell = cellAt(e); if (!cell) return;
+    e.preventDefault(); try { board.setPointerCapture(e.pointerId); } catch (x) {}
+    dragging = true;
+    if (!path.length) { if (same(cell, marks[0])) { path = [cell]; startTimer(); } else flash(marks[0]); }
+    else moveTo(cell);
+    render();
+  });
+  board.addEventListener("pointermove", function (e) {
+    if (!dragging || solved || busy) return; var cell = cellAt(e); if (!cell) return;
+    moveTo(cell); render();
+  });
+  function endDrag() { dragging = false; }
+  board.addEventListener("pointerup", endDrag); board.addEventListener("pointercancel", endDrag);
+
+  board.addEventListener("keydown", function (e) {
+    if (solved || busy) return;
+    var d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    if (e.key === "Backspace") { e.preventDefault(); undo(); return; }
+    if (!d) return; e.preventDefault();
+    if (!path.length) { path = [marks[0]]; startTimer(); render(); return; }
+    var last = path[path.length - 1], t = [last[0] + d[0], last[1] + d[1]];
+    if (path.length > 1 && same(t, path[path.length - 2])) path.pop(); else extend(t);
+    render();
+  });
+
+  function undo() {
+    if (busy || !path.length) return;
+    if (solved) { solved = false; winEl.hidden = true; }
+    path.pop(); if (!path.length) stopTimer(); render();
+  }
+  function reset() { if (busy) return; stopTimer(); path = []; solved = false; elapsed = 0; timeEl.textContent = "0:00"; winEl.hidden = true; render(); }
+  function hint() {
+    if (solved || busy) return; var sol = game.puzzles[level].solution, k = 0;
+    while (k < path.length && k < sol.length && same(path[k], sol[k])) k++;
+    path = sol.slice(0, Math.min(sol.length - 1, Math.max(k, 1) + 2)); startTimer(); render();
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  async function show() {
+    if (busy) return; reset(); busy = true; var sol = game.puzzles[level].solution;
+    for (var i = 0; i < sol.length; i++) { path = sol.slice(0, i + 1); render(); await sleep(i === 0 ? 500 : 230); }
+    busy = false;
+  }
+
+  function fillWin() {
+    var w = game.win, h = '<h3>' + esc(w.head) + '</h3>';
+    if (w.lead) h += '<p style="margin:0;font-size:14px;line-height:1.4;color:var(--mist)">' + esc(w.lead) + '</p>';
+    h += '<ul>' + w.items.map(function (it) { return '<li><b>' + esc(it[0]) + '.</b> ' + esc(it[1]) + '</li>'; }).join("") + '</ul>';
+    if (w.extra) h += '<p class="foot">' + esc(w.extra) + '</p>';
+    if (w.foot) h += '<p class="foot">' + esc(w.foot) + '</p>';
+    document.getElementById("svc").innerHTML = h;
+    document.getElementById("winWord").textContent = game.name;
+  }
+  function win() {
+    solved = true; stopTimer();
+    var secs = Math.max(1, Math.round(elapsed));
+    var msg = document.getElementById("winMsg");
+    var prev = +store(bestKey());
+    if (path.length && elapsed > 0 && (!prev || secs < prev)) { store(bestKey(), String(secs)); showBest(); }
+    msg.textContent = elapsed > 0 ? ("Solved in " + fmt(secs) + ". Every square filled, every letter in order.") : "Every square filled, every letter in order.";
+    document.getElementById("again").textContent = level < game.puzzles.length - 1 ? "Next puzzle" : "Play again";
+    fillWin();
+    setTimeout(function () { winEl.hidden = false; winEl.scrollTop = 0; }, 350);
+  }
+  document.getElementById("again").addEventListener("click", function () { load(level < game.puzzles.length - 1 ? level + 1 : 0); });
+  document.getElementById("retry").addEventListener("click", reset);
+  document.getElementById("close").addEventListener("click", function () { winEl.hidden = true; });
+  document.getElementById("undo").addEventListener("click", undo);
+  document.getElementById("reset").addEventListener("click", reset);
+  document.getElementById("hint").addEventListener("click", hint);
+  document.getElementById("show").addEventListener("click", show);
+
+  buildGames(); setGame(0, 0);
+  var h = (location.hash || "").replace("#", "");
+  GAMES.forEach(function (g, i) { if (g.id === h) setGame(i, 0); });
+  window.__swan = { show: show, load: load, game: function (id) { GAMES.forEach(function (g, i) { if (g.id === id) setGame(i, 0); }); } };
+})();
+</script>
+

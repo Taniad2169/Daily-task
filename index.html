@@ -2224,6 +2224,7 @@
                          pending forever. This calls eva_queue_run directly: safe to press any time, picks up
                          right where it left off, does nothing if the queue is already empty. -->
                     <button class="btn btn-outline" id="evaQueueRetryBtn" style="border-color:#7c5cd6;color:#5b3fa8;" title="Nudge Eva's drafting queue to run right now -- use this if a lead has been grey a while and hasn't turned light green"><i class="fas fa-rotate"></i> Retry Eva's Queue</button>
+                    <button type="button" class="btn btn-outline" data-ws-games style="border-color:#098de6;color:#0a6fb8;" title="WebSwan games: open or copy the links for social media"><i class="fas fa-gamepad"></i> Games</button>
                     <button class="btn btn-outline" id="firebaseAuthBtn" style="border-color:#4285f4;color:#2467c7;"><i class="fab fa-google"></i> Sign in to Sync</button>
                     <span class="firebase-sync-status" id="firebaseSyncStatus">Local backup active</span>
                     <button class="btn btn-outline" id="lockAppBtn" style="border-color:#0077b6;"><i class="fas fa-lock"></i> Lock</button>
@@ -11730,6 +11731,64 @@ body { min-height: 100dvh; }
   if(endBtn) endBtn.addEventListener('click',function(){
     (leadsEnd||document.body).scrollIntoView({behavior:'smooth',block:'start'});
   });
+})();
+</script>
+<!-- WebSwan games (Tania, Dec 9 2026): public pages + click-to-copy links for social media. -->
+<div id="wsGamesModal" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(3,26,48,.72);align-items:center;justify-content:center;padding:16px;" role="dialog" aria-modal="true" aria-labelledby="wsGamesTitle">
+  <div style="width:min(460px,100%);background:#062a4a;color:#f4faff;border:2px solid #098de6;border-radius:18px;padding:18px;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.45);">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+      <h2 id="wsGamesTitle" style="margin:0;font-size:20px;">&#127918; WebSwan games</h2>
+      <button type="button" id="wsGamesClose" aria-label="Close" style="background:transparent;border:0;color:#bfe0f7;font-size:26px;line-height:1;cursor:pointer;">&times;</button>
+    </div>
+    <p style="margin:0 0 12px;color:#bfe0f7;font-size:14px;">Open a game, or copy its link and paste it into Instagram, TikTok, Facebook or LinkedIn.</p>
+    <div id="wsGamesList" style="display:grid;gap:10px;"></div>
+    <p id="wsGamesMsg" aria-live="polite" style="margin:10px 0 0;min-height:18px;font-size:13px;color:#89c6f0;font-weight:700;"></p>
+  </div>
+</div>
+<script>
+(function () {
+  var GAMES = [
+    { n: "Spell WebSwan (puzzle)", d: "WebSwan, SwanDesk AI and Sentinel DIY puzzles", u: "https://taniad2169.github.io/Daily-task/spell.html" },
+    { n: "Compliance quiz", d: "How much do you know about website compliance?", u: "https://taniad2169.github.io/Daily-task/compliance-quiz.html" }
+  ];
+  var modal = document.getElementById("wsGamesModal"), list = document.getElementById("wsGamesList"), msg = document.getElementById("wsGamesMsg");
+  if (!modal || !list) return;
+  function say(t) { msg.textContent = t; clearTimeout(say.t); say.t = setTimeout(function () { msg.textContent = ""; }, 3500); }
+  function copy(u) {
+    function fallback() {
+      var ta = document.createElement("textarea"); ta.value = u; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta); say(ok ? "Link copied. Paste it into your post." : "Could not copy. Press and hold the link below to copy it.");
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(function () { say("Link copied. Paste it into your post."); }, fallback);
+    else fallback();
+  }
+  GAMES.forEach(function (g) {
+    var box = document.createElement("div");
+    box.style.cssText = "background:rgba(9,141,230,.14);border:1px solid #0b4a7e;border-radius:14px;padding:12px;display:grid;gap:8px;";
+    var t = document.createElement("div"); t.innerHTML = "<b style='font-size:16px'></b><div style='font-size:13px;color:#bfe0f7'></div>";
+    t.firstChild.textContent = g.n; t.lastChild.textContent = g.d;
+    var url = document.createElement("input"); url.type = "text"; url.readOnly = true; url.value = g.u; url.setAttribute("aria-label", g.n + " link");
+    url.style.cssText = "width:100%;background:#031a30;color:#89c6f0;border:1px solid #0b4a7e;border-radius:10px;padding:8px 10px;font-size:13px;";
+    url.addEventListener("focus", function () { url.select(); });
+    var row = document.createElement("div"); row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
+    var st = "border-radius:999px;font-weight:800;font-size:14px;padding:9px 16px;cursor:pointer;min-height:40px;text-decoration:none;display:inline-flex;align-items:center;";
+    var c = document.createElement("button"); c.type = "button"; c.textContent = "Copy link"; c.style.cssText = st + "border:0;background:linear-gradient(135deg,#89c6f0,#098de6);color:#031425;";
+    c.addEventListener("click", function () { copy(g.u); });
+    var o = document.createElement("a"); o.href = g.u; o.target = "_blank"; o.rel = "noopener"; o.textContent = "Open"; o.style.cssText = st + "border:2px solid #89c6f0;color:#f4faff;background:transparent;";
+    row.appendChild(c); row.appendChild(o);
+    box.appendChild(t); box.appendChild(url); box.appendChild(row); list.appendChild(box);
+  });
+  function open() { modal.style.display = "flex"; document.getElementById("wsGamesClose").focus(); }
+  function close() { modal.style.display = "none"; }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-ws-games]");
+    if (b) { e.preventDefault(); open(); }
+    else if (e.target === modal) close();
+  });
+  document.getElementById("wsGamesClose").addEventListener("click", close);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && modal.style.display !== "none") close(); });
 })();
 </script>
 </body>

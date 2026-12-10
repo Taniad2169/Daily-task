@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How Much Do You Know About Website Compliance? | The WebSwan</title>
+<meta name="description" content="A quick 11-question quiz on website compliance: ADA, HIPAA, cookies, state rules and why a banner alone is not enough.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito+Sans:wght@400;600;700&display=swap">
+<style>
+:root{--navy-900:#031a30;--navy-800:#062a4a;--navy-700:#0b4a7e;--blue:#098de6;--teal-soft:#89c6f0;--gold:#f0b94a;--white:#f4faff;--mist:#bfe0f7;--good:#4ad6a0;--bad:#ff9a8a;
+--font-display:"Fraunces",Georgia,"Times New Roman",serif;--font-body:"Nunito Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--navy-900);background-image:radial-gradient(900px 500px at 50% -10%,#0a4a80 0%,rgba(10,74,128,0) 70%),linear-gradient(180deg,var(--navy-900),#021120);color:var(--white);font-family:var(--font-body);font-size:16px;line-height:1.45;min-height:100vh;padding-block:20px 36px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.brand{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--teal-soft);font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:12px}
+h1{margin:0;text-align:center;font-family:var(--font-display);font-weight:800;font-size:clamp(28px,8vw,38px);line-height:1.08;text-wrap:balance}
+h1 span{color:var(--teal-soft)}
+.sub{margin:0;text-align:center;color:var(--mist);text-wrap:balance}
+.card{background:var(--navy-800);border:2px solid var(--navy-700);border-radius:18px;padding:16px;box-shadow:0 18px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:12px}
+.prog{display:flex;align-items:center;gap:10px;color:var(--mist);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.prog .bar{flex:1;height:8px;border-radius:99px;background:rgba(137,198,240,.18);overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal-soft),var(--blue));border-radius:99px;transition:width .3s}
+.tag{display:inline-block;align-self:flex-start;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--navy-900);background:var(--gold);border-radius:99px;padding:3px 10px}
+.q{margin:0;font-family:var(--font-display);font-weight:800;font-size:clamp(20px,5.6vw,25px);line-height:1.2;text-wrap:balance}
+.opts{display:grid;gap:9px;margin:0;padding:0;list-style:none}
+.opt{width:100%;text-align:left;font:inherit;cursor:pointer;color:var(--white);background:rgba(9,141,230,.12);border:2px solid var(--navy-700);border-radius:14px;padding:12px 14px;min-height:50px;display:flex;gap:10px;align-items:flex-start}
+.opt .k{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--navy-700);color:var(--white);font-weight:800;font-size:13px;margin-top:1px}
+.opt:hover:not([disabled]){border-color:var(--teal-soft)}
+.opt:focus-visible,.big:focus-visible,.link:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.opt[disabled]{cursor:default}
+.opt.right{border-color:var(--good);background:rgba(74,214,160,.14)}
+.opt.right .k{background:var(--good);color:var(--navy-900)}
+.opt.wrong{border-color:var(--bad);background:rgba(255,154,138,.12)}
+.opt.wrong .k{background:var(--bad);color:var(--navy-900)}
+.opt.dim{opacity:.55}
+.why{border-radius:14px;padding:12px 14px;background:rgba(137,198,240,.12);border:1px solid var(--navy-700);display:grid;gap:8px}
+.why[hidden]{display:none}
+.why .verdict{margin:0;font-family:var(--font-display);font-weight:800;font-size:19px}
+.why .verdict.good{color:var(--good)}.why .verdict.bad{color:var(--bad)}.why .verdict.note{color:var(--teal-soft)}
+.why p{margin:0;color:var(--mist);font-size:15px}
+.why p b{color:var(--white)}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.big{font:inherit;cursor:pointer;border-radius:999px;border:0;background:var(--teal-soft);color:var(--navy-900);font-weight:800;font-size:16px;padding:12px 22px;min-height:46px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.big.alt{background:transparent;border:2px solid var(--teal-soft);color:var(--white)}
+.big[hidden]{display:none}
+.result{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+.result .emo{font-size:46px;line-height:1}
+.result .score{font-family:var(--font-display);font-weight:800;font-size:clamp(38px,12vw,56px);line-height:1;color:var(--teal-soft)}
+.result h2{margin:0;font-family:var(--font-display);font-weight:800;font-size:24px;text-wrap:balance}
+.result p{margin:0;color:var(--mist);text-wrap:balance}
+.take{width:100%;text-align:left;background:rgba(9,141,230,.14);border:1px solid var(--navy-700);border-radius:14px;padding:12px 14px;display:grid;gap:6px}
+.take h3{margin:0;font-family:var(--font-display);font-size:17px;color:var(--teal-soft)}
+.take ul{margin:0;padding-left:18px;color:var(--mist);font-size:14.5px;display:grid;gap:4px}
+.foot{margin:0;text-align:center;font-size:12.5px;color:var(--mist);opacity:.85;text-wrap:balance}
+.sig{text-align:center;color:var(--teal-soft);font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:12px}
+.start-list{margin:0;padding-left:18px;color:var(--mist);display:grid;gap:4px;font-size:15px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.prog .bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">&#129442; The WebSwan</div>
+  <h1>How much do you know about <span>website compliance?</span></h1>
+
+  <section class="card" id="start">
+    <p class="sub">Eleven quick questions for doctors and attorneys. Tap an answer and the swan tells you why, whether you got it right or not.</p>
+    <ul class="start-list">
+      <li>ADA, HIPAA, cookies and state rules</li>
+      <li>What an inspector really looks at</li>
+      <li>About 3 minutes, no sign-up</li>
+    </ul>
+    <div class="row"><button class="big" id="go" type="button">Start the quiz</button></div>
+  </section>
+
+  <section class="card" id="quiz" hidden aria-live="polite">
+    <div class="prog"><span id="pn">1 / 11</span><div class="bar"><i id="pb"></i></div><span id="ps">0 right</span></div>
+    <span class="tag" id="tag" hidden>Think about it</span>
+    <h2 class="q" id="q"></h2>
+    <ul class="opts" id="opts"></ul>
+    <div class="why" id="why" hidden>
+      <p class="verdict" id="verdict"></p>
+      <div id="whyText"></div>
+    </div>
+    <div class="row"><button class="big" id="next" type="button" hidden>Next question</button></div>
+  </section>
+
+  <section class="card" id="end" hidden>
+    <div class="result">
+      <div class="emo" aria-hidden="true">&#129442;</div>
+      <div class="score" id="rs"></div>
+      <h2 id="rh"></h2>
+      <p id="rp"></p>
+      <div class="take">
+        <h3>The big takeaway</h3>
+        <ul>
+          <li>A banner or a button on the page is not compliance. The functionality under the hood is.</li>
+          <li>Accessibility, patient privacy and cookie consent are tested in the code, not by how nice the site looks.</li>
+          <li>Rules differ by state, so a real review checks the states where you serve patients or clients.</li>
+        </ul>
+      </div>
+      <div class="row">
+        <button class="big" id="again" type="button">Take it again</button>
+        <a class="big alt" id="spell" href="spell.html">Play the WebSwan game</a>
+      </div>
+      <p class="foot">Ask The WebSwan for a website compliance review of your practice.</p>
+    </div>
+  </section>
+
+  <p class="foot">Educational information only, not legal advice. Rules depend on your state, your profession and your site.</p>
+  <div class="sig">The WebSwan</div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  // Each question: t = text, o = options, a = index of the right answer in o (-1 = reflection, not scored),
+  // e = explanation after ANY answer (array of paragraphs), g/b = short verdict lines.
+  var QS = [
+    { t: "Which group of states is best known for the heaviest website accessibility lawsuits and strictest privacy rules?",
+      o: ["New York, California, Florida, Nevada and Illinois",
+          "New York, Pennsylvania, Virginia and Massachusetts",
+          "California, Westland, Pacifica and New Dakota",
+          "Wyoming, North Dakota, Vermont and Alaska"],
+      a: 0,
+      e: ["<b>New York, California, Florida, Nevada and Illinois</b> are the states most often named for website accessibility lawsuits and for strict privacy and tracking rules. California, New York and Florida lead in accessibility filings, Illinois is known for its privacy suits, and Nevada has its own privacy law.",
+          "The second group are real states with real exposure, but they are not the best-known high-risk group. The third group has only one real state (California), because Westland, Pacifica and New Dakota are made up. The fourth group is real states that see far fewer cases.",
+          "No state is a safe place to ignore the rules. Lawsuits and penalties are a matter of public record, and a site is judged by the laws of the states where it serves people."] },
+
+    { t: "Should doctors be concerned about not having a BAA?",
+      o: ["Yes", "No"], a: 0,
+      e: ["<b>Yes.</b> A BAA is a Business Associate Agreement. HIPAA requires one with any vendor that handles patient health information for your practice, such as the company behind your forms, chat widget, scheduling tool or tracking and analytics software.",
+          "Without a BAA, the Office for Civil Rights (OCR) can investigate the practice, require a corrective action plan, and impose civil monetary penalties. If patient information leaks through an unprotected tool, the practice may also have to notify patients and report it as a breach."] },
+
+    { t: "What does HIPAA stand for?",
+      o: ["Health Insurance Portability and Accountability Act",
+          "Health Information Privacy and Accessibility Act",
+          "Healthcare Insurance Protection and Access Act",
+          "Hospital Information and Patient Authorization Act"],
+      a: 0,
+      e: ["<b>Health Insurance Portability and Accountability Act.</b> It is the federal law that protects the privacy and security of patient health information, including what is collected through a practice website such as intake forms, appointment requests and tracking tools."] },
+
+    { t: "What does OCR stand for in healthcare privacy?",
+      o: ["Office for Civil Rights",
+          "Office of Compliance Review",
+          "Office for Clinical Records",
+          "Operations and Compliance Registry"],
+      a: 0,
+      e: ["<b>Office for Civil Rights.</b> OCR is the part of the U.S. Department of Health and Human Services that enforces HIPAA. It investigates complaints and breaches, and it can require fixes and fines."] },
+
+    { t: "Why do websites need to follow the rules of the state where they operate?",
+      o: ["Each state sets its own rules for accessibility, privacy and advertising, and a site is judged by the laws where it serves people",
+          "Only federal law counts, so state rules do not apply to websites",
+          "Only websites that sell products online have to follow state rules",
+          "Small practices are exempt from state website rules"],
+      a: 0,
+      e: ["<b>Each state sets its own rules.</b> States have their own accessibility laws, privacy and cookie rules, and advertising rules for professionals such as doctors and attorneys. Those apply on top of federal law, and they can be stricter.",
+          "Size does not exempt a practice, and you do not have to sell online. If the site reaches patients or clients in a state, that state's rules are in play."] },
+
+    { t: "What does ADA stand for?",
+      o: ["Americans with Disabilities Act",
+          "American Digital Access Act",
+          "Accessibility and Digital Awareness Act",
+          "Association for Disability Assistance"],
+      a: 0,
+      e: ["<b>Americans with Disabilities Act.</b> Think of the ramp at the front of a building. A ramp lets a person in a wheelchair get through the door that everyone else walks through. A website needs its own ramp: it has to work with a screen reader, a keyboard, captions and readable contrast, so people with disabilities can use it without anyone's help.",
+          "When a site blocks them, the practice can face demand letters, lawsuits, settlements and the cost of fixing the site under pressure. Courts and the U.S. Department of Justice have treated the websites of businesses open to the public as covered."] },
+
+    { t: "What is a “cookie” on a website?",
+      o: ["A small file a website saves on your device to remember or track you",
+          "A sweet treat the website sends to its visitors",
+          "A virus that copies a website",
+          "The backup copy of the website"],
+      a: 0,
+      e: ["<b>A small file that a website saves on your device</b> to remember you, such as your settings, or to track what you do. It is not the kind we eat, even though the name is fun.",
+          "That is why laws require a cookie notice. Visitors must be told what is collected and be given a real choice, and tracking tools should not fire before they choose. For a medical practice, trackers can capture what pages a patient looked at, which is why this matters for HIPAA and state privacy rules too."] },
+
+    { t: "Would you walk around with your Social Security number on the back of your T-shirt and say, “here is my Social Security number”?",
+      o: ["No, never", "Yes, why not"], a: -1,
+      e: ["Nobody would, and a website visitor would not either. But when a site runs tracking tools with no real control over them, it can quietly hand private details to outside companies, such as the pages a patient viewed or an appointment they asked about. The patient never agreed to wear that shirt.",
+          "Protecting that information is the reason for cookie banners that really work, for BAAs, and for a privacy policy that tells the truth."] },
+
+    { t: "What does WCAG stand for?",
+      o: ["Web Content Accessibility Guidelines",
+          "Website Compliance and Audit Group",
+          "World Computer Access Guide",
+          "Web Cookie and Advertising Guidelines"],
+      a: 0,
+      e: ["<b>Web Content Accessibility Guidelines.</b> WCAG is the widely used technical standard for making websites usable by people with disabilities. Courts, settlements and many state rules point to it, so it is the yardstick a real accessibility review measures against."] },
+
+    { t: "Why is it important to work with an expert in website compliance?",
+      o: ["Rules change often, and an expert tests the code, scripts and trackers, not just how the page looks",
+          "A free plugin handles everything, so no expert is needed",
+          "You only need one after you have been sued",
+          "A good-looking banner is enough for any inspector"],
+      a: 0,
+      e: ["<b>Because compliance is in the details.</b> The rules change, they differ by state, and the problems are hidden in the code: a tracker firing before consent, a button that a screen reader cannot use, a form vendor with no BAA.",
+          "A plugin or a pretty banner can look finished and still fail a real test. An expert checks how the site behaves, and fixes it before someone else finds the problem."] },
+
+    { t: "A website already has an ADA button and a cookie banner. Why can it still face penalties and lawsuits?",
+      o: ["Because inspectors check whether they really work under the hood, not whether they are on the page",
+          "It cannot. Having a button and a banner makes a site immune",
+          "Only sites with no banner at all can be penalized",
+          "Only brand-new websites are ever inspected"],
+      a: 0,
+      e: ["<b>Having the button is not the same as being compliant.</b> Whoever inspects a site, whether a regulator or an attorney, is not looking for a cute banner. They look under the hood at what actually works.",
+          "For accessibility: does the button really give disabled visitors everything they need? Was it tested with a screen reader and a keyboard, and does it meet WCAG? For cookies: does the banner really block the trackers and pixels until the visitor chooses? Does it give a clear option to accept or opt out, as visible as the other choice?",
+          "If the answer is no, the site can still be penalized or sued. That is why a real review tests functionality."] }
+  ];
+
+  var el = function (id) { return document.getElementById(id); };
+  var order = [], pos = 0, right = 0, scored = 0, locked = false;
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function start() {
+    right = 0; pos = 0; scored = 0;
+    el("start").hidden = true; el("end").hidden = true; el("quiz").hidden = false;
+    show();
+    window.scrollTo(0, 0);
+  }
+
+  function show() {
+    var q = QS[pos];
+    locked = false;
+    el("pn").textContent = (pos + 1) + " / " + QS.length;
+    el("pb").style.width = (pos / QS.length * 100) + "%";
+    el("ps").textContent = right + " right";
+    el("tag").hidden = q.a !== -1;
+    el("q").textContent = q.t;
+    el("why").hidden = true;
+    el("next").hidden = true;
+    var yn = q.o.length === 2;
+    var idx = q.o.map(function (_, i) { return i; });
+    if (!yn) shuffle(idx);
+    var box = el("opts");
+    box.innerHTML = "";
+    idx.forEach(function (orig, n) {
+      var li = document.createElement("li");
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "opt"; b.setAttribute("data-i", orig);
+      var k = document.createElement("span"); k.className = "k"; k.textContent = String.fromCharCode(65 + n);
+      var s = document.createElement("span"); s.textContent = q.o[orig];
+      b.appendChild(k); b.appendChild(s);
+      b.addEventListener("click", function () { pick(orig); });
+      li.appendChild(b); box.appendChild(li);
+    });
+  }
+
+  function pick(i) {
+    if (locked) return;
+    locked = true;
+    var q = QS[pos];
+    var btns = el("opts").querySelectorAll(".opt");
+    var ok = (q.a === i);
+    if (q.a !== -1) { scored++; if (ok) right++; }
+    Array.prototype.forEach.call(btns, function (b) {
+      var bi = +b.getAttribute("data-i");
+      b.disabled = true;
+      if (q.a !== -1 && bi === q.a) b.classList.add("right");
+      else if (bi === i && q.a !== -1) b.classList.add("wrong");
+      else b.classList.add("dim");
+    });
+    var v = el("verdict");
+    if (q.a === -1) { v.textContent = "Good question to sit with."; v.className = "verdict note"; }
+    else if (ok) { v.textContent = "Good, that's right."; v.className = "verdict good"; }
+    else { v.textContent = "Not quite. Here is why."; v.className = "verdict bad"; }
+    el("whyText").innerHTML = q.e.map(function (p) { return "<p>" + p + "</p>"; }).join("");
+    el("why").hidden = false;
+    el("ps").textContent = right + " right";
+    var nx = el("next");
+    nx.textContent = pos === QS.length - 1 ? "See my score" : "Next question";
+    nx.hidden = false;
+    nx.focus({ preventScroll: true });
+    el("why").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+
+  function finish() {
+    el("quiz").hidden = true; el("end").hidden = false;
+    el("pb").style.width = "100%";
+    el("rs").textContent = right + " / " + scored;
+    var pct = right / scored, h, p;
+    if (pct >= 0.9) { h = "Compliance pro"; p = "You know your way around the rules. A real review of your own site is the next step, because knowing the rules and passing the test are different things."; }
+    else if (pct >= 0.6) { h = "You know the basics"; p = "A solid start. The details are where practices get caught, and they are usually in the code, not on the page."; }
+    else { h = "Good thing you checked"; p = "Most people are surprised by how much sits under the hood. Reading the explanations above is a great first step, and a website review would show where your site stands."; }
+    el("rh").textContent = h; el("rp").textContent = p;
+    window.scrollTo(0, 0);
+  }
+
+  el("go").addEventListener("click", start);
+  el("again").addEventListener("click", start);
+  el("next").addEventListener("click", function () {
+    if (pos === QS.length - 1) finish(); else { pos++; show(); window.scrollTo(0, 0); }
+  });
+})();
+</script>
+</body>
+</html>
