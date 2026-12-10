@@ -414,7 +414,18 @@ button { font: inherit; cursor: pointer; }
     // Tania, Dec 10 2026: spell WebSwan -> thewebswan.com, spell SwanDeskAI -> the SwanDesk AI page on WebSwan Media Network.
     var go = VISIT[game.id], v = document.getElementById("visit");
     if (go) { v.href = go.url; v.textContent = go.label; v.hidden = false; } else { v.hidden = true; v.removeAttribute("href"); }
+    clearTimeout(visitTimer);
+    // Tania, Dec 10 2026: the word puzzle has no prize, so winning WebSwan or SwanDeskAI takes them to the site after a short beat
+    // (long enough to see the swan). If the page sits inside another site, try the whole window; the button above is the fallback.
+    if (go && live()) {
+      document.getElementById("winMsg").textContent += " Taking you to the site in a moment...";
+      visitTimer = setTimeout(function () {
+        try { window.top.location.href = go.url; } catch (e) { try { window.location.href = go.url; } catch (e2) {} }
+      }, 3500);
+    }
   }
+  var visitTimer = 0;
+  function live() { try { return location.hostname === "taniad2169.github.io"; } catch (e) { return false; } }
   var VISIT = {
     webswan: { url: "https://www.thewebswan.com", label: "\ud83e\udda2 Visit thewebswan.com" },
     swandesk: { url: "https://webswanmedianetwork.com/swandesk-ai", label: "\ud83e\udda2 See SwanDesk AI" }
@@ -431,9 +442,9 @@ button { font: inherit; cursor: pointer; }
     fillWin();
     setTimeout(function () { winEl.hidden = false; winEl.scrollTop = 0; }, 350);
   }
-  document.getElementById("again").addEventListener("click", function () { load(level < game.puzzles.length - 1 ? level + 1 : 0); });
-  document.getElementById("retry").addEventListener("click", reset);
-  document.getElementById("close").addEventListener("click", function () { winEl.hidden = true; });
+  document.getElementById("again").addEventListener("click", function () { clearTimeout(visitTimer); load(level < game.puzzles.length - 1 ? level + 1 : 0); });
+  document.getElementById("retry").addEventListener("click", function () { clearTimeout(visitTimer); reset(); });
+  document.getElementById("close").addEventListener("click", function () { clearTimeout(visitTimer); winEl.hidden = true; });
   document.getElementById("undo").addEventListener("click", undo);
   document.getElementById("reset").addEventListener("click", reset);
   document.getElementById("hint").addEventListener("click", hint);
