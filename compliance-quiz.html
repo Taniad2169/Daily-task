@@ -55,6 +55,18 @@ h1 span{color:var(--teal-soft)}
 .foot{margin:0;text-align:center;font-size:12.5px;color:var(--mist);opacity:.85;text-wrap:balance}
 .sig{text-align:center;color:var(--teal-soft);font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:12px}
 .start-list{margin:0;padding-left:18px;color:var(--mist);display:grid;gap:4px;font-size:15px}
+.prize{width:100%;text-align:left;background:linear-gradient(180deg,rgba(240,185,74,.16),rgba(240,185,74,.06));border:2px solid var(--gold);border-radius:14px;padding:12px 14px;display:grid;gap:8px}
+.prize h3{margin:0;font-family:var(--font-display);font-size:19px;color:var(--gold)}
+.prize p{margin:0;color:var(--mist);font-size:14.5px}
+.prize label{display:grid;gap:3px;font-size:13px;font-weight:700;color:var(--mist)}
+.prize input[type=text],.prize input[type=email],.prize input[type=tel]{font:inherit;color:var(--white);background:var(--navy-900);border:2px solid var(--navy-700);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+.prize input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.prize .chk{display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:13px}
+.prize .chk input{margin-top:3px;flex:0 0 auto;width:18px;height:18px}
+.prize .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.prize .msg{margin:0;font-weight:700}.prize .msg.err{color:var(--bad)}.prize .msg.ok{color:var(--good)}
+.prize .fine{font-size:12px;opacity:.85}
+.teaser{margin:0;text-align:center;font-weight:700;color:var(--gold);text-wrap:balance}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.prog .bar i{transition:none}}
 </style>
@@ -71,6 +83,7 @@ h1 span{color:var(--teal-soft)}
       <li>What an inspector really looks at</li>
       <li>About 3 minutes, no sign-up</li>
     </ul>
+    <p class="teaser" id="teaser" hidden>Get 5 or more right and you may claim a $1,798 website redesign for $899, with compliance, SEO and content. <span id="teaserSpots"></span></p>
     <div class="row"><button class="big" id="go" type="button">Start the quiz</button></div>
   </section>
 
@@ -92,6 +105,21 @@ h1 span{color:var(--teal-soft)}
       <div class="score" id="rs"></div>
       <h2 id="rh"></h2>
       <p id="rp"></p>
+      <div class="prize" id="prize" hidden>
+        <h3>&#127942; You won a spot!</h3>
+        <p id="prizeIntro">You got 5 or more right. Claim the WebSwan redesign deal: a <b>$1,798 website for $899</b>, with compliance, SEO and content. Only 5 winners each month.</p>
+        <form id="claimForm" novalidate>
+          <label>Your name<input type="text" id="cName" autocomplete="name" maxlength="80" required></label>
+          <label>Email<input type="email" id="cEmail" autocomplete="email" maxlength="120" required></label>
+          <label>Phone<input type="tel" id="cPhone" autocomplete="tel" maxlength="30" required></label>
+          <label>Practice or firm name (optional)<input type="text" id="cPractice" autocomplete="organization" maxlength="100"></label>
+          <label class="hp" aria-hidden="true">Website<input type="text" id="cWeb" tabindex="-1" autocomplete="off"></label>
+          <label class="chk"><input type="checkbox" id="cConsent"><span>I agree that The WebSwan may contact me by email and phone about this offer and a website compliance review. No spam, and I can say stop at any time.</span></label>
+          <button class="big" id="cSend" type="submit">Claim my spot</button>
+          <p class="msg" id="cMsg" role="status" aria-live="polite" hidden></p>
+          <p class="fine">Your spot is reserved once we confirm your score. Offer limited to 5 winners per calendar month, one per person. Redesign deal terms are confirmed by The WebSwan before you pay.</p>
+        </form>
+      </div>
       <div class="take">
         <h3>The big takeaway</h3>
         <ul>
@@ -124,7 +152,7 @@ h1 span{color:var(--teal-soft)}
     } catch (e) {}
   }
   "use strict";
-  // Each question: t = text, o = options, a = index of the right answer in o (-1 = reflection, not scored),
+  // Each question: t = text, o = options, a = index of the right answer in o (-1 = reflection, not scored; none left since Dec 10 2026),
   // e = explanation after ANY answer (array of paragraphs), g/b = short verdict lines.
   var QS = [
     { t: "Which group of states is best known for the heaviest website accessibility lawsuits and strictest privacy rules?",
@@ -186,7 +214,7 @@ h1 span{color:var(--teal-soft)}
           "That is why laws require a cookie notice. Visitors must be told what is collected and be given a real choice, and tracking tools should not fire before they choose. For a medical practice, trackers can capture what pages a patient looked at, which is why this matters for HIPAA and state privacy rules too."] },
 
     { t: "Would you walk around with your Social Security number on the back of your T-shirt and say, “here is my Social Security number”?",
-      o: ["No, never", "Yes, why not"], a: -1,
+      o: ["No, never", "Yes, why not"], a: 0,
       e: ["Nobody would, and a website visitor would not either. But when a site runs tracking tools with no real control over them, it can quietly hand private details to outside companies, such as the pages a patient viewed or an appointment they asked about. The patient never agreed to wear that shirt.",
           "Protecting that information is the reason for cookie banners that really work, for BAAs, and for a privacy policy that tells the truth."] },
 
@@ -219,7 +247,17 @@ h1 span{color:var(--teal-soft)}
   ];
 
   var el = function (id) { return document.getElementById(id); };
-  var order = [], pos = 0, right = 0, scored = 0, locked = false;
+  var order = [], pos = 0, right = 0, scored = 0, locked = false, t0 = 0;
+  var WIN_MIN = 5, APIBASE = "https://webswan-billing.netlify.app/.netlify/functions/game-ping";
+  function live() { try { return location.hostname === "taniad2169.github.io"; } catch (e) { return false; } }
+  // Ask the server how many winner spots are left this month (it answers with a number only). Anything fails: the page works without it.
+  function spots(cb) {
+    if (!live()) return cb(null);
+    try {
+      fetch(APIBASE, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "quiz_spots" }) })
+        .then(function (r) { return r.json(); }).then(function (d) { cb(d && typeof d.left === "number" ? d.left : null); }).catch(function () { cb(null); });
+    } catch (e) { cb(null); }
+  }
 
   function shuffle(a) {
     for (var i = a.length - 1; i > 0; i--) {
@@ -229,7 +267,7 @@ h1 span{color:var(--teal-soft)}
   }
 
   function start() {
-    right = 0; pos = 0; scored = 0;
+    right = 0; pos = 0; scored = 0; t0 = Date.now();
     ping({ event: "quiz_start" });
     el("start").hidden = true; el("end").hidden = true; el("quiz").hidden = false;
     show();
@@ -301,8 +339,48 @@ h1 span{color:var(--teal-soft)}
     else if (pct >= 0.6) { h = "You know the basics"; p = "A solid start. The details are where practices get caught, and they are usually in the code, not on the page."; }
     else { h = "Good thing you checked"; p = "Most people are surprised by how much sits under the hood. Reading the explanations above is a great first step, and a website review would show where your site stands."; }
     el("rh").textContent = h; el("rp").textContent = p;
+    el("prize").hidden = true;
+    if (right >= WIN_MIN) showPrize();
     window.scrollTo(0, 0);
   }
+
+  function showPrize() {
+    spots(function (left) {
+      if (left === null) return;            // preview, editor or offline: no prize box rather than a broken one
+      var box = el("prize"), form = el("claimForm");
+      box.hidden = false; form.hidden = false; el("cMsg").hidden = true;
+      if (left <= 0) {
+        el("prizeIntro").textContent = "You got " + right + " right, nice work. All 5 winner spots for this month are taken, and a new 5 open next month. Take the quiz again then, or ask The WebSwan for a website compliance review.";
+        form.hidden = true;
+      }
+    });
+  }
+
+  el("claimForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var msg = el("cMsg"), btn = el("cSend");
+    function say(t, cls) { msg.textContent = t; msg.className = "msg " + cls; msg.hidden = false; }
+    var body = { action: "quiz_claim", name: el("cName").value, email: el("cEmail").value, phone: el("cPhone").value, practice: el("cPractice").value,
+      website: el("cWeb").value, consent: el("cConsent").checked, score: right, total: scored, ms: Date.now() - t0 };
+    btn.disabled = true; say("Sending...", "ok");
+    fetch(APIBASE, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (d) { return { s: r.status, d: d }; }); })
+      .then(function (x) {
+        if (x.d && x.d.saved) { say("You're in! The WebSwan will contact you to confirm your score and your offer. Spots left this month: " + x.d.left + ".", "ok"); el("claimForm").querySelectorAll("input,button").forEach(function (n) { n.disabled = true; }); return; }
+        btn.disabled = false;
+        if (x.d && x.d.duplicate) say("We already have an entry for that email or phone number. One spot per person.", "err");
+        else if (x.d && x.d.full) { say("Sorry, all 5 winner spots for this month were just taken. A new 5 open next month.", "err"); }
+        else say((x.d && x.d.error) || "We could not send that. Please try again.", "err");
+      })
+      .catch(function () { btn.disabled = false; say("We could not send that. Please check your connection and try again.", "err"); });
+  });
+
+  // Start screen: show the prize teaser only when the server confirms spots are open this month.
+  spots(function (left) {
+    if (left === null) return;
+    el("teaser").hidden = false;
+    el("teaserSpots").textContent = left > 0 ? "Spots left this month: " + left + " of 5." : "All 5 spots are taken this month; a new 5 open next month.";
+  });
 
   el("go").addEventListener("click", start);
   el("again").addEventListener("click", start);
