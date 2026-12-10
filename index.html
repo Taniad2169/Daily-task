@@ -5226,9 +5226,10 @@
             async function rcToVoice(x) {
                 if (x.src === 'autofollow') { showToast("This one calls itself automatically once approved -- no need to send it manually.", 'success'); return; }
                 const v = rcView(x);
-                if (!v.approved) { showToast("Needs a ✅ first — ask Jonathan to review the script.", 'error'); return; }
                 if (!v.live) { showToast('That lead is no longer in its list.', 'error'); return; }
-                await doWorkpilotCall(Object.assign({}, v.live, { myNotes: v.my, callScript: v.script }), 'rachel', x.doc || null);
+                // Dec 9 2026: Rebecca's ON-DEMAND CAMPAIGN. This sends the lead + its own script to her follow-up list (Voice Studio, Alek's calendar).
+                // ✅ approved + a script => she dials it by herself (8 AM Pacific East Coast / 10 AM Pacific West Coast, Mon-Thu). Otherwise it waits for Call now.
+                await wpSendToRebeccaCampaign(Object.assign({}, v.live, { myNotes: v.my, callScript: v.script }), !!v.approved);
             }
             function renderRachelCalls() {
                 const all = rcLoad().filter(x => !x.removedAt);
@@ -5292,7 +5293,7 @@
                                 ${v.auto ? '' : `<button type="button" class="btn btn-outline rcAct" data-act="done" data-id="${fcEsc(x.id)}">${v.done ? '↩️ Not done' : '☐ Done'}</button>`}
                                 <label class="btn btn-outline" style="color:#a30d58;border-color:#a30d58;cursor:pointer;" title="Attach a PDF or text file: its text goes with this lead when it's sent to Rachel">📎 ${x.doc ? 'Replace document' : 'Attach document'}<input type="file" class="rcDoc" data-id="${fcEsc(x.id)}" accept=".pdf,application/pdf,.txt,.md,.csv,.html,text/*" style="display:none;"></label>
                                 ${x.doc ? `<span style="font-size:0.8rem;color:#a30d58;font-weight:700;" title="${fcEsc(String(x.doc.text || '').slice(0, 300))}">✓ ${fcEsc(x.doc.name)}</span> <button type="button" class="btn btn-outline rcAct" data-act="undoc" data-id="${fcEsc(x.id)}" style="font-size:0.75rem;padding:2px 8px;">✕</button>` : ''}
-                                ${v.auto ? '' : `<button type="button" class="btn btn-outline rcAct" data-act="voice" data-id="${fcEsc(x.id)}" style="color:#a30d58;border-color:#a30d58;" title="${v.approved ? 'Send to Rebecca now' : 'Needs approval first'}">📞 Send to Rebecca</button>`}
+                                ${v.auto ? '' : `<button type="button" class="btn btn-outline rcAct" data-act="voice" data-id="${fcEsc(x.id)}" style="color:#a30d58;border-color:#a30d58;" title="${v.approved ? 'Sends to Rebecca and she calls it automatically (8 AM Pacific East Coast, 10 AM Pacific West Coast, Mon to Thu)' : 'Sends to Rebecca but she will not auto-dial until you mark it approved'}">📞 Send to Rebecca</button>`}
                                 <button type="button" class="btn btn-outline rcAct" data-act="remove" data-id="${fcEsc(x.id)}" style="color:#b42318;border-color:#b42318;">${v.auto ? 'Hide from this list' : 'Remove from her calls'}</button>
                             </div>
                         </div>` : ''}
@@ -6462,6 +6463,34 @@
             // Dec 7 2026: in-flight guard. A double click (or a second click while the request is still running) used to POST the same push twice
             // and the agent called the same number twice. One push per lead + agent at a time; the next is allowed once the first has answered.
             const wpCallInFlight = new Set();
+            async function wpSendToRebeccaCampaign(lead, approved) {
+                const clean = (v) => { v = String(v == null ? '' : v).trim(); return /^no (name|phone|email|url|comment)$/i.test(v) ? '' : v; };
+                let state = wpGuessState(lead);
+                if (!WP_STATE_CODES.has(state)) {
+                    state = (prompt('Which state is ' + (lead.name || lead.companyName || 'this practice') + ' in? (2 letters, e.g. CA) so Rebecca calls in their business hours:') || '').trim().toUpperCase();
+                    if (!/^[A-Z]{2}$/.test(state)) { showToast('📞 Not sent: a 2-letter state is needed. Try again.', 'error'); return; }
+                }
+                const phone = wpGuessPhone(lead);
+                if (phone.length < 10) { showToast('📞 Not sent: this lead has no valid US phone number.', 'error'); return; }
+                const contact = clean(lead.contact || lead.decisionMakerName), business = clean(lead.companyName || lead.name);
+                if (!contact && !business) { showToast('📞 Not sent: this lead has no name or business on file.', 'error'); return; }
+                const script = String(lead.callScript || lead.rachelScript || '').trim(), notes = clean(lead.myNotes);
+                const kind = /advertis|swandesk|swan desk|sentinel|media network|\$\s?899|web design|website design/i.test(script + ' ' + notes) ? 'advertising' : 'compliance';
+                try {
+                    const tok = await window.wpGmail.idToken();
+                    if (!tok) throw new Error('Google sign-in missing — open the AI Office once to sign in, then try again.');
+                    const fu = { kind, name: contact || business, business, email: clean(lead.email), website: clean(lead.url || lead.website), phone, state, note: notes.slice(0, 600), script, approve: !!approved && script.length >= 20, source: 'on-demand', wpLeadId: String(lead.id || '') };
+                    const r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/voice-calls', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'followup_add', followup: fu }) });
+                    const d = await r.json().catch(() => ({}));
+                    if (!r.ok) throw new Error(d.error || ('Voice Studio error ' + r.status));
+                    const last10 = (x) => String(x || '').replace(/\D/g, '').slice(-10);
+                    const rec = (d.followups || []).find((c) => c.status === 'scheduled' && last10(c.phone) === phone);
+                    const when = rec && rec.callAt ? new Date(rec.callAt).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' Pacific' : '';
+                    if (fu.approve) showToast('✅ Sent to Rebecca. She calls automatically ' + (when || 'at the next 8/10 AM Pacific slot') + '.', 'success');
+                    else if (approved && script.length < 20) showToast('📞 Sent to Rebecca, but it has no script yet, so she will NOT auto-dial. Add the script, then send again.', 'error');
+                    else showToast('📞 Sent to Rebecca (not approved). She will not auto-dial; ✅ Mark approved with a script, then send again, or press Call now in Voice Studio.', 'success');
+                } catch (e) { console.error('rebecca campaign send failed', e); showToast('❌ Could not send to Rebecca: ' + (e && e.message || e), 'error'); }
+            }
             async function doWorkpilotCall(lead, agent, doc) {
                 const key = String((lead && lead.id) || (lead && lead.phone) || '') + '|' + agent;
                 if (wpCallInFlight.has(key)) { showToast('⏳ Already sending this lead to ' + agent[0].toUpperCase() + agent.slice(1) + ' — one moment.', 'error'); return; }
@@ -6470,6 +6499,7 @@
                 finally { wpCallInFlight.delete(key); }
             }
             async function doWorkpilotCallInner(lead, agent, doc) {
+                if (agent === 'rachel') return wpSendToRebeccaCampaign(lead, !!(lead.rachelApproved && (lead.callScript || lead.rachelScript)));
                 const nm = agent[0].toUpperCase() + agent.slice(1);
                 let state = wpGuessState(lead);
                 if (!WP_STATE_CODES.has(state)) {
