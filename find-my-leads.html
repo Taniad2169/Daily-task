@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Find my leads | WorkPilot</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#031a30;color:#f4faff;padding:16px;line-height:1.45}
+.w{max-width:720px;margin:0 auto;display:grid;gap:12px}
+h1{margin:0;font-size:24px}p{margin:0;color:#bfe0f7}
+.c{background:#062a4a;border:2px solid #0b4a7e;border-radius:14px;padding:12px 14px;display:grid;gap:6px}
+.c h2{margin:0;font-size:17px;color:#89c6f0}
+input{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:2px solid #0b4a7e;background:#031a30;color:#f4faff}
+button{font:inherit;font-weight:800;border:0;border-radius:999px;padding:11px 20px;background:linear-gradient(135deg,#89c6f0,#098de6);color:#031425;cursor:pointer}
+.r{border-top:1px solid #0b4a7e;padding:8px 0;font-size:14px}.r b{color:#fff}.m{color:#bfe0f7;font-size:13px}
+.z{color:#ff9a8a;font-weight:700}
+</style></head><body><div class="w">
+<h1>Find my leads</h1>
+<p>This page only reads what is saved in this browser for WorkPilot. It changes and sends nothing.</p>
+<div class="c"><h2>Search</h2><input id="q" type="search" placeholder="Name, business or phone number" autocomplete="off"></div>
+<div id="out" class="c"></div>
+<div class="c"><h2>Save a backup copy</h2><p>Downloads everything WorkPilot has saved in this browser as one file. Keep it safe.</p><div><button id="dl" type="button">Download backup file</button></div></div>
+</div>
+<script>
+(function(){
+  function get(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  var leads=get("webswan_leads")||[], comp=get("webswan_completed")||[], gone=get("webswan_deleted_leads")||[];
+  var tc=get("webswan_tania_calls"), fc=get("webswan_future_calls");
+  function list(a){return Array.isArray(a)?a:(a&&typeof a==="object"?Object.keys(a).map(function(k){return a[k]}):[])}
+  var rows=[];
+  leads.forEach(function(l){rows.push({src:"Lead form"+(l.completed?" (marked complete)":""),n:l.name,c:l.contact,p:l.phone||l.phoneNumber,t:JSON.stringify(l)})});
+  comp.filter(function(c){return c&&c.type==="lead"}).forEach(function(c){rows.push({src:"Completed list",n:c.name||c.title||c.text,c:c.contact,p:c.phone,t:JSON.stringify(c)})});
+  list(tc).forEach(function(c){if(c&&typeof c==="object")rows.push({src:"Tania's calls",n:c.name||c.business,c:c.contact,p:c.phone,t:JSON.stringify(c)})});
+  list(fc).forEach(function(c){if(c&&typeof c==="object")rows.push({src:"Future calls",n:c.name||c.business,c:c.contact,p:c.phone,t:JSON.stringify(c)})});
+  var out=document.getElementById("out");
+  function digits(s){return String(s||"").replace(/\D/g,"")}
+  function render(){
+    var q=document.getElementById("q").value.trim().toLowerCase(), qd=digits(q);
+    var hits=rows.filter(function(r){return !q||r.t.toLowerCase().indexOf(q)>-1||(qd.length>=4&&digits(r.t).indexOf(qd)>-1)});
+    var h='<h2>In this browser: '+leads.length+' lead-form leads</h2><p class="m">Also '+comp.length+' completed items, '+rows.length+' saved leads and calls in all, and '+gone.length+' leads marked deleted.</p>';
+    if(!rows.length)h+='<p class="z">Nothing is saved here. Open this page in the same Chrome where you typed your leads in, and make sure it is the same profile.</p>';
+    else if(!hits.length)h+='<p class="z">No match for that search.</p>';
+    hits.slice(0,60).forEach(function(r){h+='<div class="r"><b>'+esc(r.n||"(no name)")+'</b> &middot; '+esc(r.c||"")+' &middot; '+esc(r.p||"")+'<div class="m">'+esc(r.src)+'</div></div>'});
+    if(hits.length>60)h+='<p class="m">Showing 60 of '+hits.length+'. Type more to narrow it.</p>';
+    var g=gone.filter(function(d){return !q||JSON.stringify(d).toLowerCase().indexOf(q)>-1});
+    if(g.length&&q)h+='<p class="z">'+g.length+' deleted-lead record(s) match this search. Tell Claude.</p>';
+    out.innerHTML=h;
+  }
+  document.getElementById("q").addEventListener("input",render);render();
+  document.getElementById("dl").addEventListener("click",function(){
+    var o={savedAt:new Date().toISOString(),origin:location.origin,data:{}};
+    for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^webswan/i.test(k))o.data[k]=localStorage.getItem(k)}
+    var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:"application/json"}));a.download="WorkPilot backup "+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();
+  });
+})();
+</script></body></html>
