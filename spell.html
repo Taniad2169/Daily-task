@@ -190,6 +190,15 @@ button { font: inherit; cursor: pointer; }
 
 <script>
 (function () {
+  // Count-only tracker (no names, emails, cookies or IPs; only what happened). It only runs from the real site, never from
+  // a preview or the editor, and a failed ping never affects the page.
+  var PING_URL = "https://webswan-billing.netlify.app/.netlify/functions/game-ping";
+  function ping(o) {
+    try {
+      if (location.hostname !== "taniad2169.github.io") return;
+      fetch(PING_URL, { method: "POST", keepalive: true, headers: { "Content-Type": "text/plain" }, body: JSON.stringify(o) }).catch(function () {});
+    } catch (e) {}
+  }
   var GAMES = [
     { id: "webswan", name: "WebSwan", word: "WEBSWAN", levels: ["Easy", "Medium", "Hard"], puzzles: [{"n":5,"marks":[[0,0],[3,1],[1,4],[2,2],[2,4],[4,2],[3,3]],"solution":[[0,0],[1,0],[2,0],[3,0],[4,0],[4,1],[3,1],[2,1],[1,1],[0,1],[0,2],[0,3],[0,4],[1,4],[1,3],[1,2],[2,2],[2,3],[2,4],[3,4],[4,4],[4,3],[4,2],[3,2],[3,3]]},{"n":5,"marks":[[3,1],[3,2],[1,1],[0,2],[0,4],[4,4],[4,0]],"solution":[[3,1],[3,0],[2,0],[2,1],[2,2],[3,2],[3,3],[2,3],[1,3],[1,2],[1,1],[1,0],[0,0],[0,1],[0,2],[0,3],[0,4],[1,4],[2,4],[3,4],[4,4],[4,3],[4,2],[4,1],[4,0]]},{"n":6,"marks":[[3,2],[0,3],[4,4],[1,3],[3,3],[1,0],[4,2]],"solution":[[3,2],[2,2],[1,2],[0,2],[0,3],[0,4],[0,5],[1,5],[2,5],[3,5],[4,5],[5,5],[5,4],[4,4],[3,4],[2,4],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[5,2],[5,1],[5,0],[4,0],[3,0],[2,0],[1,0],[0,0],[0,1],[1,1],[2,1],[3,1],[4,1],[4,2]]}],
       win: { head: "What The WebSwan does", items: [
@@ -220,6 +229,7 @@ button { font: inherit; cursor: pointer; }
   var bestEl = document.getElementById("best");
   var winEl = document.getElementById("win");
   var gi = 0, game = GAMES[0], WORD = game.word, L = WORD.length;
+  ping({ event: "game_open", game: game.id });
   var level = 0, n = 5, marks = [], markAt = {}, path = [], dragging = false;
   var t0 = 0, timer = null, elapsed = 0, solved = false, busy = false;
   var NS = "http://www.w3.org/2000/svg";
@@ -404,6 +414,7 @@ button { font: inherit; cursor: pointer; }
   function win() {
     solved = true; stopTimer();
     var secs = Math.max(1, Math.round(elapsed));
+    if (elapsed > 0) ping({ event: "game_win", game: game.id, level: level + 1 });
     var msg = document.getElementById("winMsg");
     var prev = +store(bestKey());
     if (path.length && elapsed > 0 && (!prev || secs < prev)) { store(bestKey(), String(secs)); showBest(); }

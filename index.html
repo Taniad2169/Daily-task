@@ -2151,7 +2151,7 @@
                     <a class="btn btn-outline" href="https://webswan-billing.netlify.app/team/rachel-stats.html" target="_blank" rel="noopener noreferrer" style="border-color:#1563b8;color:#1563b8;" title="How many calls Rachel got and how many she actually talked to, this billing cycle"><i class="fas fa-phone-volume"></i> Rachel Calls</a>
                     <a class="btn btn-outline" href="https://webswan-billing.netlify.app/diy-starter/admin.html" target="_blank" rel="noopener noreferrer" style="border-color:#1fa8a3;color:#1fa8a3;" title="Sentinell DIY tool: visits, landing page, analysis and compliance-check attempts"><i class="fas fa-chart-pie"></i> Sentinel DIY</a>
                     <a class="btn btn-outline" href="https://taniad2169.github.io/webswan-dagigoia-task/team/#sentinel" target="_blank" rel="noopener noreferrer" style="border-color:#c0392b;color:#c0392b;" title="One-click chat with Sentinel: security across your laptop, browser, apps/SaaS/cloud, software supply chain and the AI Office's own agents"><i class="fas fa-shield-alt"></i> Talk to Sentinel (Security)</a>
-                    <button type="button" class="btn btn-outline" id="dispatchOpenBtn" onclick="openDispatchPanel()" style="border-color:#0f6fd1;color:#0f6fd1;" title="Dispatch, right here in WorkPilot: find a client/lead/note, send one to Sebastien for profiling, check a website or social link, a quick punchy script, or relay a question to Eva or anyone on the team"><i class="fas fa-satellite-dish"></i> Talk to Dispatch</button>
+                    <button type="button" class="btn btn-outline" id="dispatchOpenBtn" onclick="openDispatchPanel()" style="border-color:#0f6fd1;color:#0f6fd1;position:relative;overflow:visible;" title="Dispatch, right here in WorkPilot: find a client/lead/note, send one to Sebastien for profiling, check a website or social link, a quick punchy script, or relay a question to Eva or anyone on the team"><i class="fas fa-satellite-dish"></i> Talk to Dispatch<span id="dispatchDot" title="New game or quiz activity" style="display:none;position:absolute;top:-4px;right:-4px;width:13px;height:13px;border-radius:50%;background:#22c55e;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.08);"></span></button>
                     <!-- Tania, Nov 25: Mariska's own button, her picture in a circle so there's nothing to search for --
                          the green dot lights up when she has something new for Tania (a teammate's reply, a call
                          report, a roleplay/Brain Room readout) that hasn't been seen yet. -->
@@ -7809,6 +7809,7 @@
                 ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); dispatchSend(); } });
                 document.getElementById('dispatchSendBtn').onclick = dispatchSend;
                 dispatchLoadHistory();
+                dispatchMarkSeenOnOpen();
                 setTimeout(() => ta.focus(), 50);
             }
             // Claude, Nov 25 -- real bug found while building Mariska's panel, fixed in the same pass: this whole
@@ -8129,6 +8130,35 @@
             // WorkPilot sitting open and untouched this now makes ZERO calls to the team function, where
             // before it made one every 2 minutes forever.
             setTimeout(mariskaCheckNew, 5000);
+            // Dec 9 2026 (Tania: "a notification to Dispatch/Aleksander with a green dot on his button anytime someone takes any of
+            // the tests"): the game + quiz pages send a count-only ping; the game-ping function drops a short note into Dispatch's
+            // own chat (kind "game-tracker"). This lights his dot when such a note is newer than the last thing she saw, using the
+            // same shared server-side "seen" marker Mariska uses. Same cheap rules as hers: checked once when WorkPilot opens and
+            // again only when she comes back to the tab after being idle, never on a timer.
+            async function dispatchCheckNew() {
+                try {
+                    if (!window.wpActive()) return;
+                    if (document.getElementById('dispatchOverlay')) return; // his panel is open, she is reading him now
+                    const tok = window.wpGmail && await window.wpGmail.idToken(); if (!tok) return;
+                    const r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'history', agent: 'dispatch' }) });
+                    const d = await r.json().catch(() => ({}));
+                    if (!r.ok) return;
+                    const msgs = d.messages || [], seen = d.seenId || '';
+                    const si = seen ? msgs.findIndex((m) => m.id === seen) : -1;
+                    const unread = msgs.some((m, i) => m.kind === 'game-tracker' && i > si);
+                    const dot = document.getElementById('dispatchDot');
+                    if (dot) dot.style.display = unread ? 'block' : 'none';
+                } catch (e) { /* a failed check just leaves the dot as it was */ }
+            }
+            async function dispatchMarkSeenOnOpen() {
+                try {
+                    const dot = document.getElementById('dispatchDot'); if (dot) dot.style.display = 'none';
+                    const tok = window.wpGmail && await window.wpGmail.idToken(); if (!tok) return;
+                    fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'mark_seen', agent: 'dispatch' }) }).catch(() => {});
+                } catch (e) {}
+            }
+            window.dispatchCheckNew = dispatchCheckNew;
+            setTimeout(dispatchCheckNew, 6000);
             function openWpSpotter() {
                 const old = document.getElementById('wpsOverlay'); if (old) old.remove();
                 const pros = wpsAllLeads();
@@ -10859,6 +10889,7 @@
             window.wpPollCatchUp = function () {
                 pollSebastienQueueGated(); pollSentinelDiyQueueGated(); pollPackageLeadsQueueGated();
                 try { if (typeof mariskaCheckNew === 'function') mariskaCheckNew(); } catch (e) {}
+                try { if (typeof dispatchCheckNew === 'function') dispatchCheckNew(); } catch (e) {}
             };
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState === 'visible') { window.wpLastActivity = Date.now(); window.wpPollCatchUp(); }

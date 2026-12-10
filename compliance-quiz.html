@@ -114,6 +114,15 @@ h1 span{color:var(--teal-soft)}
 
 <script>
 (function () {
+  // Count-only tracker (no names, emails, cookies or IPs; only what happened). It only runs from the real site, never from
+  // a preview or the editor, and a failed ping never affects the page.
+  var PING_URL = "https://webswan-billing.netlify.app/.netlify/functions/game-ping";
+  function ping(o) {
+    try {
+      if (location.hostname !== "taniad2169.github.io") return;
+      fetch(PING_URL, { method: "POST", keepalive: true, headers: { "Content-Type": "text/plain" }, body: JSON.stringify(o) }).catch(function () {});
+    } catch (e) {}
+  }
   "use strict";
   // Each question: t = text, o = options, a = index of the right answer in o (-1 = reflection, not scored),
   // e = explanation after ANY answer (array of paragraphs), g/b = short verdict lines.
@@ -221,6 +230,7 @@ h1 span{color:var(--teal-soft)}
 
   function start() {
     right = 0; pos = 0; scored = 0;
+    ping({ event: "quiz_start" });
     el("start").hidden = true; el("end").hidden = true; el("quiz").hidden = false;
     show();
     window.scrollTo(0, 0);
@@ -286,6 +296,7 @@ h1 span{color:var(--teal-soft)}
     el("pb").style.width = "100%";
     el("rs").textContent = right + " / " + scored;
     var pct = right / scored, h, p;
+    ping({ event: "quiz_done", score: right, total: scored });
     if (pct >= 0.9) { h = "Compliance pro"; p = "You know your way around the rules. A real review of your own site is the next step, because knowing the rules and passing the test are different things."; }
     else if (pct >= 0.6) { h = "You know the basics"; p = "A solid start. The details are where practices get caught, and they are usually in the code, not on the page."; }
     else { h = "Good thing you checked"; p = "Most people are surprised by how much sits under the hood. Reading the explanations above is a great first step, and a website review would show where your site stands."; }
