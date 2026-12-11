@@ -9332,7 +9332,10 @@
                     // Dec 8 2026 (Tania: Done gave the checkmark but Rachel never got it, and the lead had gone back to lavender):
                     // this used to return in silence unless the lead was light grey at that exact moment. Lavender counts too now (the server
                     // still only schedules a lead whose script Sebastien really finished), and a refusal is now said out loud instead of hidden.
-                    const col = lead ? tmColorOf(lead) : '';
+                    // Dec 10 2026 ROOT CAUSE of "Done does nothing for Rebecca": tmColorOf is a const INSIDE renderTelemarketingLeads(), so calling it here threw
+                    // "tmColorOf is not defined" (a ReferenceError the old empty catch swallowed) on EVERY Done click since Dec 8. Light grey / lavender are always
+                    // Tania's own STORED colors (Eva's sync or her dot), so read the stored color directly; it needs nothing from the render function.
+                    const col = lead ? (loadTmColors()[String(lead.id)] || '') : '';
                     // Dec 10 2026 (Tania: Done on Jacob Bloom was "accepted" but the lead turned light blue and Rebecca never called): this used to return in
                     // total silence for any lead that was not light grey / lavender at that instant, so a Done click could do nothing and say nothing.
                     // It still does not schedule those leads (Rebecca only gets light-grey/lavender ones), but it now says why.
