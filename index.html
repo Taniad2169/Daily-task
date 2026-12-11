@@ -9333,7 +9333,11 @@
                     // this used to return in silence unless the lead was light grey at that exact moment. Lavender counts too now (the server
                     // still only schedules a lead whose script Sebastien really finished), and a refusal is now said out loud instead of hidden.
                     const col = lead ? tmColorOf(lead) : '';
-                    if (!lead || (col !== 'lightgrey' && col !== 'lavender')) return;
+                    // Dec 10 2026 (Tania: Done on Jacob Bloom was "accepted" but the lead turned light blue and Rebecca never called): this used to return in
+                    // total silence for any lead that was not light grey / lavender at that instant, so a Done click could do nothing and say nothing.
+                    // It still does not schedule those leads (Rebecca only gets light-grey/lavender ones), but it now says why.
+                    if (!lead) { showToast('Done saved, but Rebecca was NOT scheduled: this lead was not found in the telemarketing list on this screen.', 'error'); return; }
+                    if (col !== 'lightgrey' && col !== 'lavender') { showToast('Done saved, but Rebecca was NOT scheduled: this lead shows ' + (col || 'no color') + ', not light grey. Set it light grey first, then press Done again.', 'error'); return; }
                     const tok = await window.wpGmail.idToken();
                     if (!tok) { showToast('Rebecca was NOT scheduled: sign in to Sync first, then press Done again.', 'error'); return; }
                     const r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'lead_done_grey', id: String(id), lead: { practice: lead.companyName || lead.name || '', contact: lead.decisionMakerName || lead.contact || '', phone: lead.phone || '', email: lead.email || lead.contactEmail || '', state: lead.state || '', website: lead.website || (typeof tmFindSite === 'function' ? tmFindSite(lead) : '') || '', notes: String(lead.comment || lead.myNotes || '').slice(0, 900) } }) });
