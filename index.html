@@ -9344,7 +9344,7 @@
                     const d = await r.json().catch(() => ({}));
                     if (d && d.ok && d.rachel && d.rachel.ok) showToast('📞 Rebecca\'s call is scheduled for this lead.', 'success');
                     else showToast('Rebecca was NOT scheduled: ' + ((d && d.rachel && d.rachel.why) || (d && d.why) || (d && d.error) || 'no answer from the AI Office') + '.', 'error');
-                } catch (e) {}
+                } catch (e) { try { console.error('tmMaybeScheduleRachel failed:', e); showToast('Done saved, but Rebecca was NOT scheduled: ' + String((e && e.message) || e).slice(0, 140) + '. Press Done again, or tell Claude this message.', 'error'); } catch (e2) {} }
             }
             // Leads whose draft Eva saved in Gmail turn light green (checked when the lead list renders, at most every 90 seconds).
             let evaQSyncAt = 0;
