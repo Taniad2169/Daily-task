@@ -8149,7 +8149,18 @@
                     const r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'history', agent: 'mariska' }) });
                     const d = await r.json().catch(() => ({}));
                     if (!r.ok) return;
-                    const msgs = (d.messages || []).filter((m) => m.role !== 'user');
+                    // Dec 12 2026 (Tania: "mariska also if she receives anything from the team to notify me as
+                    // well boo"). This filtered out EVERY role:'user' message -- and almost everything the team sends
+                    // her is stored exactly that way, because it arrives as input INTO her chat: Rebecca and Jonathan
+                    // after a call, Rachel's follow-up round-up, Eva's drafts, Sebastien's profiles, Dispatch's task
+                    // reports, the timed notes, live booking alerts, and the voice-prompt sync warnings when Rachel's
+                    // or Jenna's Cartesia prompt is refused or drifts. All of it silent, for all of them.
+                    // Tania's OWN typed messages are the only role:'user' with no `from` (team.mjs addMessages stores
+                    // hers as { role:'user', text } and every teammate's as { role:'user', from:'<who>', ... }), so
+                    // `from` is what tells them apart -- not the role. Her own messages still never light her own dot.
+                    // `from` is sometimes a variable at the sending end (team-schedule.mjs sends `from: n.from`),
+                    // so it can arrive empty; every team note also carries a `kind` and none of Tania's own ever do.
+                    const msgs = (d.messages || []).filter((m) => m.role !== 'user' || m.from || m.kind);
                     const lastAgent = msgs.slice(-1)[0]; if (!lastAgent) return;
                     const seen = d.seenId || ''; // shared/server-side now, not per-browser -- see mariskaMarkSeen
                     const dot = document.getElementById('mariskaDot');
