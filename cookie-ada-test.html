@@ -1908,6 +1908,22 @@ applyLanguage();
       const st = $('jurisdiction') && $('jurisdiction').value; if (st && !$('wsxState').value) $('wsxState').value = st;
       $('wsxScanSummary').value = [m === 'ada' ? 'ADA only' : m === 'privacy' ? 'Privacy only' : 'Both', window.lastAudit && m !== 'ada' ? 'Compliance score ' + window.lastAudit.score + '/100' : '', lastAda && !lastAda.failed ? 'ADA automated score ' + lastAda.score + '/100 (' + CATS.filter(c => lastAda.agg[c[0]].score != null && lastAda.agg[c[0]].score < 90).map(c => c[3].en[0]).join(', ') + ')' : ''].filter(Boolean).join(' · ');
       showCta();
+      // Dec 12 2026 (Tania: "i need a notification from dispatch when someone test their compliance on cookie/ ADA
+      // test boo"). This whole tool runs in the visitor's browser -- it pulls the target page through CORS proxies
+      // and scores it here -- so it never called WebSwan at all and she never heard about anyone who used it. This
+      // is its one call home: the address they asked us to test, which of the three buttons they pressed, and the
+      // two scores. No name, no email, no cookie. Fire-and-forget: it is never awaited, a failure is silent, and
+      // their test works exactly the same whether or not this reaches us.
+      try {
+        fetch('https://webswan-billing.netlify.app/.netlify/functions/compliance-selftest-ping', {
+          method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify({
+            url: lastUrl, mode: m,
+            privacyScore: (m !== 'ada' && window.lastAudit) ? window.lastAudit.score : undefined,
+            adaScore: (lastAda && !lastAda.failed) ? lastAda.score : undefined
+          })
+        }).catch(function () {});
+      } catch (e) {}
     } finally { setBusy(false); }
   }
   $('wsxPrivacy').addEventListener('click', () => run('privacy'));
