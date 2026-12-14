@@ -7871,7 +7871,7 @@
             // ads, not finding WorkPilot buttons, so she has no button-finder or lead-row search of her own -- she
             // works from the live lead brief the backend hands her (same mechanism as Eva/Dispatch) when Tania
             // names a lead or asks about ads.
-            let mitsoukoBusy = false, mitsoukoMsgTexts = [], mitsoukoRecog = null, mitsoukoListening = false;
+            let mitsoukoBusy = false, mitsoukoPendingFile = null, mitsoukoMsgTexts = [], mitsoukoRecog = null, mitsoukoListening = false;
             function mitsoukoEsc(s) { const d = document.createElement('div'); d.textContent = String(s == null ? '' : s); return d.innerHTML; }
             function mitsoukoSpeakFree(text) {
                 try {
@@ -7900,21 +7900,40 @@
                     if (r.ok) mitsoukoRenderMsgs(d.messages || []);
                 } catch (e) { /* history is a nice-to-have on open; a failed load just starts blank */ }
             }
+            // Tania, Dec 13 2026 ("i don't see a button to upload documents to her"): same file-attach pattern
+            // as Mariska's -- an image is sent as-is, anything else is read as text (capped) -- so she can hand
+            // Mitsouko a logo, a screenshot of a site, or notes about the business straight from her computer.
+            function mitsoukoPickFile() { const inp = document.getElementById('mitsoukoFileInput'); if (inp) inp.click(); }
+            function mitsoukoOnFile(e) {
+                const f = e.target.files && e.target.files[0]; if (!f) return;
+                const chip = document.getElementById('mitsoukoFileChip');
+                const isImg = /^image\//.test(f.type);
+                const rd = new FileReader();
+                rd.onload = () => {
+                    mitsoukoPendingFile = isImg ? { name: f.name, image: rd.result } : { name: f.name, text: String(rd.result).slice(0, 60000) };
+                    if (chip) { chip.style.display = 'flex'; chip.querySelector('span').textContent = '📎 ' + f.name; }
+                };
+                rd.onerror = () => showToast('Could not read that file.', 'error');
+                if (isImg) rd.readAsDataURL(f); else rd.readAsText(f);
+                e.target.value = '';
+            }
+            function mitsoukoClearFile() { mitsoukoPendingFile = null; const chip = document.getElementById('mitsoukoFileChip'); if (chip) chip.style.display = 'none'; }
             async function mitsoukoSend() {
                 if (mitsoukoBusy) return;
                 const ta = document.getElementById('mitsoukoInput'); const text = (ta.value || '').trim();
-                if (!text) return;
+                if (!text && !mitsoukoPendingFile) return;
+                const att = mitsoukoPendingFile;
                 const box = document.getElementById('mitsoukoMsgs');
-                box.insertAdjacentHTML('beforeend', mitsoukoBubble(text, true));
+                box.insertAdjacentHTML('beforeend', mitsoukoBubble((text || '(see attached)') + (att ? '\n📎 ' + att.name : ''), true));
                 box.scrollTop = box.scrollHeight + 9999;
-                ta.value = ''; ta.disabled = true; mitsoukoBusy = true;
+                ta.value = ''; ta.disabled = true; mitsoukoBusy = true; mitsoukoClearFile();
                 const btn = document.getElementById('mitsoukoSendBtn'); if (btn) btn.disabled = true;
                 box.insertAdjacentHTML('beforeend', '<div id="mitsoukoThinking" style="margin:8px 0;color:#64748b;font-size:.82rem;">🎯 Mitsouko is thinking…</div>');
                 box.scrollTop = box.scrollHeight + 9999;
                 try {
                     const tok = await window.wpGmail.idToken();
                     if (!tok) { showToast('Sign in with Google first (top of WorkPilot) to talk to Mitsouko.', 'error'); return; }
-                    const r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'chat', agent: 'mitsouko', text }) });
+                    const r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'chat', agent: 'mitsouko', text: text || 'Here is a file for this ad.', file: att || undefined }) });
                     const d = await r.json().catch(() => ({}));
                     const think = document.getElementById('mitsoukoThinking'); if (think) think.remove();
                     if (!r.ok) { showToast(d.error || 'Mitsouko could not answer just now.', 'error'); return; }
@@ -7948,19 +7967,26 @@
                     + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #f3d7ec;">'
                     + '<div><h3 style="margin:0;color:#b5179e;font-size:1.05rem;"><i class="fas fa-bullseye"></i> Mitsouko</h3><p style="margin:2px 0 0;font-size:.75rem;color:#64748b;">SwanDesk Mitsouko · ad angle, CTA &amp; content brief</p></div>'
                     + '<button type="button" id="mitsoukoClose" style="border:none;background:none;font-size:1.4rem;cursor:pointer;color:#64748b;" aria-label="Close">×</button></div>'
+                    + '<a href="https://swandesk-mitsouko.onrender.com" target="_blank" rel="noopener" style="display:block;margin:0 16px 10px;font-size:.78rem;color:#b5179e;font-weight:700;text-decoration:none;">Rather not chat? Open the real add-brand form</a>'
                     + '<div id="mitsoukoMsgs" style="flex:1;overflow:auto;padding:14px 16px;"><p style="color:#94a3b8;font-size:.85rem;">Ask her to pull a lead and draft an ad for them, or paste a business\'s site and ask for the angle. She hands you a brief -- open the real SwanDesk Mitsouko app (🎯 Mitsouko button) to actually create the ad.</p></div>'
                     + '<div id="mitsoukoChips" style="display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 0;border-top:1px solid #f3d7ec;">'
                     + [['🎯 Pull a lead','Pull this lead and draft me an ad: '],['📣 Ad angle','What\'s the ad angle for: '],['✍️ Content brief','Write me a content brief for: ']].map(function (c) { return '<button type="button" class="mitsoukoChip" data-t="' + c[1].replace(/"/g, '&quot;') + '" style="border:1px solid #f0c4e4;background:#fdf1f9;color:#b5179e;border-radius:14px;padding:4px 10px;font-size:.78rem;font-weight:600;cursor:pointer;">' + c[0] + '</button>'; }).join('')
                     + '</div>'
-                    + '<div style="display:flex;gap:8px;padding:12px 14px;border-top:1px solid #f3d7ec;">'
+                    + '<div id="mitsoukoFileChip" style="display:none;align-items:center;gap:8px;margin:8px 14px 0;padding:4px 10px;background:#fbeef8;border-radius:8px;font-size:.78rem;color:#7a1763;"><span></span><button type="button" id="mitsoukoFileClearBtn" style="border:none;background:none;color:#7a1763;cursor:pointer;">✕</button></div>'
+                    + '<div style="display:flex;gap:8px;padding:12px 14px;border-top:1px solid #f3d7ec;align-items:flex-end;">'
+                    + '<input type="file" id="mitsoukoFileInput" style="display:none;">'
+                    + '<button type="button" id="mitsoukoFileBtn" title="Attach a file (logo, screenshot, notes)" style="border:1px solid #f0c4e4;background:#fff;color:#b5179e;border-radius:10px;width:40px;height:40px;cursor:pointer;">📎</button>'
                     + '<button type="button" id="mitsoukoMicBtn" title="Talk to her" style="border:1px solid #f0c4e4;background:#fff;color:#b5179e;border-radius:10px;width:40px;height:40px;cursor:pointer;">🎤</button>'
                     + '<textarea id="mitsoukoInput" placeholder="Ask Mitsouko…" style="flex:1;resize:none;min-height:40px;max-height:120px;border:1px solid #f0c4e4;border-radius:10px;padding:9px 11px;font:inherit;font-size:.88rem;"></textarea>'
-                    + '<button type="button" id="mitsoukoSendBtn" style="border:none;background:#b5179e;color:#fff;border-radius:10px;padding:0 16px;font-weight:700;cursor:pointer;">Send</button></div></div>';
+                    + '<button type="button" id="mitsoukoSendBtn" style="border:none;background:#b5179e;color:#fff;border-radius:10px;padding:0 16px;height:40px;font-weight:700;cursor:pointer;">Send</button></div></div>';
                 document.body.appendChild(ov);
                 ov.querySelectorAll('.mitsoukoChip').forEach(function (b) { b.onclick = function () { var ta = document.getElementById('mitsoukoInput'); if (ta) { ta.value = b.getAttribute('data-t'); ta.focus(); } }; });
                 ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
                 document.getElementById('mitsoukoClose').onclick = () => ov.remove();
                 document.getElementById('mitsoukoMsgs').addEventListener('click', (e) => { const b = e.target.closest('.mitsoukoPlay'); if (b) mitsoukoSpeakFree(mitsoukoMsgTexts[+b.dataset.idx]); });
+                document.getElementById('mitsoukoFileClearBtn').onclick = mitsoukoClearFile;
+                document.getElementById('mitsoukoFileBtn').onclick = mitsoukoPickFile;
+                document.getElementById('mitsoukoFileInput').onchange = mitsoukoOnFile;
                 document.getElementById('mitsoukoMicBtn').onclick = mitsoukoToggleMic;
                 const ta = document.getElementById('mitsoukoInput');
                 ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); mitsoukoSend(); } });
