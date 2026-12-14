@@ -2152,6 +2152,10 @@
                     <a class="btn btn-outline" href="https://webswan-billing.netlify.app/diy-starter/admin.html" target="_blank" rel="noopener noreferrer" style="border-color:#1fa8a3;color:#1fa8a3;" title="Sentinel DIY tool: visits, landing page, analysis and compliance-check attempts"><i class="fas fa-chart-pie"></i> Sentinel DIY</a>
                     <a class="btn btn-outline" href="https://taniad2169.github.io/webswan-dagigoia-task/team/#sentinel" target="_blank" rel="noopener noreferrer" style="border-color:#c0392b;color:#c0392b;" title="One-click chat with Sentinel: security across your laptop, browser, apps/SaaS/cloud, software supply chain and the AI Office's own agents"><i class="fas fa-shield-alt"></i> Talk to Sentinel (Security)</a>
                     <button type="button" class="btn btn-outline" id="dispatchOpenBtn" onclick="openDispatchPanel()" style="border-color:#0f6fd1;color:#0f6fd1;position:relative;overflow:visible;" title="Dispatch, right here in WorkPilot: find a client/lead/note, send one to Sebastien for profiling, check a website or social link, a quick punchy script, or relay a question to Eva or anyone on the team"><i class="fas fa-satellite-dish"></i> Talk to Dispatch<span id="dispatchDot" title="New game or quiz activity" style="display:none;position:absolute;top:-4px;right:-4px;width:13px;height:13px;border-radius:50%;background:#22c55e;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.08);"></span></button>
+                    <!-- Tania, Dec 13 2026: Mitsouko's own button, right here in WorkPilot, same as Dispatch's -- she
+                         reads a lead's real info and drafts the ad angle/brief, but can't save the actual ad in the
+                         separate SwanDesk Mitsouko app from here, so she says so and points to the real app. -->
+                    <button type="button" class="btn btn-outline" id="mitsoukoOpenBtn" onclick="openMitsoukoPanel()" style="border-color:#b5179e;color:#b5179e;" title="Mitsouko, right here in WorkPilot: pull a lead and work out the ad angle, a call-to-action and a content brief"><i class="fas fa-bullseye"></i> Talk to Mitsouko</button>
                     <!-- Tania, Nov 25: Mariska's own button, her picture in a circle so there's nothing to search for --
                          the green dot lights up when she has something new for Tania (a teammate's reply, a call
                          report, a roleplay/Brain Room readout) that hasn't been seen yet. -->
@@ -2211,6 +2215,7 @@
                     <a class="btn btn-outline" href="swanpad.html" target="_blank" rel="noopener noreferrer" style="border-color:#339cde;color:#1f6fa3;" title="SwanPad: your private notepad with the grocery shopping list and calculator (log in with your email + 7 taps)"><i class="fas fa-sticky-note"></i> SwanPad</a>
                     <a class="btn btn-outline" href="free-audit/" target="_blank" rel="noopener" style="border-color:#ff7a00;color:#b34700;" title="Free website audit page (and $799 thorough audit): the link you send to prospects"><i class="fas fa-clipboard-check"></i> Free Audit Page</a>
                     <a class="btn btn-outline" href="https://taniad2169.github.io/webswan-dagigoia-task/budget/" target="_blank" rel="noopener noreferrer" style="border-color:#11875d;color:#0b6b49;"><i class="fas fa-wallet"></i> Swan Budget</a>
+                    <a class="btn btn-outline" href="https://swandesk-mitsouko.onrender.com" target="_blank" rel="noopener noreferrer" style="border-color:#b5179e;color:#b5179e;" title="SwanDesk Mitsouko: the real ad-generator app -- scans a business's site and builds paid ads"><i class="fas fa-bullseye"></i> Open SwanDesk Mitsouko</a>
                     <a class="btn btn-outline" href="https://taniad2169.github.io/webswan-dagigoia-task/budget-classic/" target="_blank" rel="noopener noreferrer" style="border-color:#11875d;color:#0b6b49;" title="The original WebSwan Budget page (income from Residual)"><i class="fas fa-wallet"></i> Budget Classic</a>
                     <a class="btn btn-outline" href="https://taniad2169.github.io/WebSwan-Sales-Analytics/" target="_blank" rel="noopener noreferrer" style="border-color:#2baec2;color:#1b7f90;" title="Sales analytics: which services, divisions, industries, states and lead sources sell the most"><i class="fas fa-chart-pie"></i> Sales Analytics</a>
                     <a class="btn btn-outline" href="https://taniad2169.github.io/webswan-dagigoia-task/business-service/admin.html" target="_blank" rel="noopener noreferrer" style="border-color:#339cde;color:#1f6fa3;"><i class="fas fa-briefcase"></i> Business Service</a>
@@ -7859,6 +7864,111 @@
             // a real headless-browser click: it threw "openDispatchPanel is not defined" and did nothing -- so
             // this button has not worked since it was added. One line fixes it for good.
             window.openDispatchPanel = openDispatchPanel;
+            // Mitsouko (Tania, Dec 13 2026: "i want mitsouko to live on workpilot as a full agent like mariska and
+            // dispatch... she needs to have full access to work boo sometimes i might ask her to pull a lead from
+            // the bunch to create an ad"): her own panel, same shape as Dispatch's above (free browser voice only,
+            // no Cartesia cost), same team.mjs chat agent (agent: 'mitsouko') and sign-in token. Her real job is
+            // ads, not finding WorkPilot buttons, so she has no button-finder or lead-row search of her own -- she
+            // works from the live lead brief the backend hands her (same mechanism as Eva/Dispatch) when Tania
+            // names a lead or asks about ads.
+            let mitsoukoBusy = false, mitsoukoMsgTexts = [], mitsoukoRecog = null, mitsoukoListening = false;
+            function mitsoukoEsc(s) { const d = document.createElement('div'); d.textContent = String(s == null ? '' : s); return d.innerHTML; }
+            function mitsoukoSpeakFree(text) {
+                try {
+                    if (!('speechSynthesis' in window)) { showToast('This browser can\'t read text aloud.', 'error'); return; }
+                    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) { window.speechSynthesis.cancel(); return; }
+                    window.speechSynthesis.cancel();
+                    window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+                } catch (e) { showToast('Could not read that aloud: ' + e.message, 'error'); }
+            }
+            function mitsoukoBubble(text, mine) {
+                return '<div style="margin:8px 0;display:flex;' + (mine ? 'justify-content:flex-end;' : 'justify-content:flex-start;') + '">'
+                    + '<div style="max-width:82%;padding:8px 12px;border-radius:12px;font-size:.88rem;line-height:1.4;white-space:pre-wrap;' + (mine ? 'background:#b5179e;color:#fff;border-bottom-right-radius:3px;' : 'background:#fbeef8;color:#1b0e18;border-bottom-left-radius:3px;') + '">' + mitsoukoEsc(text)
+                    + (mine ? '' : ' <button type="button" class="mitsoukoPlay" data-idx="' + (mitsoukoMsgTexts.push(text) - 1) + '" title="Hear this out loud (free, using this browser\'s own voice)" style="border:none;background:none;cursor:pointer;color:#b5179e;vertical-align:-2px;">🔊</button>') + '</div></div>';
+            }
+            function mitsoukoRenderMsgs(list) {
+                const box = document.getElementById('mitsoukoMsgs'); if (!box) return;
+                mitsoukoMsgTexts = [];
+                box.innerHTML = (list || []).filter(m => m.text).map(m => mitsoukoBubble(m.text, m.role === 'user')).join('');
+                box.scrollTop = box.scrollHeight + 9999;
+            }
+            async function mitsoukoLoadHistory() {
+                try {
+                    const tok = await window.wpGmail.idToken(); if (!tok) return;
+                    const r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'history', agent: 'mitsouko' }) });
+                    const d = await r.json().catch(() => ({}));
+                    if (r.ok) mitsoukoRenderMsgs(d.messages || []);
+                } catch (e) { /* history is a nice-to-have on open; a failed load just starts blank */ }
+            }
+            async function mitsoukoSend() {
+                if (mitsoukoBusy) return;
+                const ta = document.getElementById('mitsoukoInput'); const text = (ta.value || '').trim();
+                if (!text) return;
+                const box = document.getElementById('mitsoukoMsgs');
+                box.insertAdjacentHTML('beforeend', mitsoukoBubble(text, true));
+                box.scrollTop = box.scrollHeight + 9999;
+                ta.value = ''; ta.disabled = true; mitsoukoBusy = true;
+                const btn = document.getElementById('mitsoukoSendBtn'); if (btn) btn.disabled = true;
+                box.insertAdjacentHTML('beforeend', '<div id="mitsoukoThinking" style="margin:8px 0;color:#64748b;font-size:.82rem;">🎯 Mitsouko is thinking…</div>');
+                box.scrollTop = box.scrollHeight + 9999;
+                try {
+                    const tok = await window.wpGmail.idToken();
+                    if (!tok) { showToast('Sign in with Google first (top of WorkPilot) to talk to Mitsouko.', 'error'); return; }
+                    const r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'chat', agent: 'mitsouko', text }) });
+                    const d = await r.json().catch(() => ({}));
+                    const think = document.getElementById('mitsoukoThinking'); if (think) think.remove();
+                    if (!r.ok) { showToast(d.error || 'Mitsouko could not answer just now.', 'error'); return; }
+                    const reply = (d.messages || []).slice(-1)[0];
+                    if (reply && reply.text) box.insertAdjacentHTML('beforeend', mitsoukoBubble(reply.text, false));
+                    box.scrollTop = box.scrollHeight + 9999;
+                } catch (e) { const think = document.getElementById('mitsoukoThinking'); if (think) think.remove(); showToast('Mitsouko: ' + e.message, 'error'); }
+                finally { ta.disabled = false; mitsoukoBusy = false; if (btn) btn.disabled = false; ta.focus(); }
+            }
+            function mitsoukoToggleMic() {
+                const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SR) { showToast('Voice input isn\'t supported in this browser.', 'error'); return; }
+                if (mitsoukoListening) { try { mitsoukoRecog && mitsoukoRecog.abort(); } catch (e) {} return; }
+                mitsoukoRecog = new SR();
+                mitsoukoRecog.lang = 'en-US'; mitsoukoRecog.interimResults = false; mitsoukoRecog.maxAlternatives = 1;
+                const micBtn = document.getElementById('mitsoukoMicBtn');
+                mitsoukoListening = true; if (micBtn) { micBtn.style.color = '#ef4444'; micBtn.title = 'Listening… click to stop'; }
+                mitsoukoRecog.onresult = (e) => {
+                    const t = (e.results[0] && e.results[0][0] && e.results[0][0].transcript) || '';
+                    const ta = document.getElementById('mitsoukoInput'); if (ta && t) { ta.value = (ta.value ? ta.value + ' ' : '') + t; ta.focus(); }
+                };
+                mitsoukoRecog.onerror = (e) => { mitsoukoListening = false; if (micBtn) { micBtn.style.color = '#b5179e'; micBtn.title = 'Talk to her'; } if (e.error === 'not-allowed') showToast('Allow the microphone for this page, then press her mic again.', 'error'); };
+                mitsoukoRecog.onend = () => { mitsoukoListening = false; if (micBtn) { micBtn.style.color = '#b5179e'; micBtn.title = 'Talk to her'; } };
+                mitsoukoRecog.start();
+            }
+            function openMitsoukoPanel() {
+                const old = document.getElementById('mitsoukoOverlay'); if (old) { old.remove(); return; }
+                const ov = document.createElement('div'); ov.id = 'mitsoukoOverlay';
+                ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:10062;display:flex;align-items:flex-end;justify-content:flex-end;padding:0;';
+                ov.innerHTML = '<div style="background:#fff;border-radius:16px 0 0 0;width:min(420px,100vw);height:min(640px,92vh);display:flex;flex-direction:column;box-shadow:0 -10px 40px rgba(0,0,0,.3);">'
+                    + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #f3d7ec;">'
+                    + '<div><h3 style="margin:0;color:#b5179e;font-size:1.05rem;"><i class="fas fa-bullseye"></i> Mitsouko</h3><p style="margin:2px 0 0;font-size:.75rem;color:#64748b;">SwanDesk Mitsouko · ad angle, CTA &amp; content brief</p></div>'
+                    + '<button type="button" id="mitsoukoClose" style="border:none;background:none;font-size:1.4rem;cursor:pointer;color:#64748b;" aria-label="Close">×</button></div>'
+                    + '<div id="mitsoukoMsgs" style="flex:1;overflow:auto;padding:14px 16px;"><p style="color:#94a3b8;font-size:.85rem;">Ask her to pull a lead and draft an ad for them, or paste a business\'s site and ask for the angle. She hands you a brief -- open the real SwanDesk Mitsouko app (🎯 Mitsouko button) to actually create the ad.</p></div>'
+                    + '<div id="mitsoukoChips" style="display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 0;border-top:1px solid #f3d7ec;">'
+                    + [['🎯 Pull a lead','Pull this lead and draft me an ad: '],['📣 Ad angle','What\'s the ad angle for: '],['✍️ Content brief','Write me a content brief for: ']].map(function (c) { return '<button type="button" class="mitsoukoChip" data-t="' + c[1].replace(/"/g, '&quot;') + '" style="border:1px solid #f0c4e4;background:#fdf1f9;color:#b5179e;border-radius:14px;padding:4px 10px;font-size:.78rem;font-weight:600;cursor:pointer;">' + c[0] + '</button>'; }).join('')
+                    + '</div>'
+                    + '<div style="display:flex;gap:8px;padding:12px 14px;border-top:1px solid #f3d7ec;">'
+                    + '<button type="button" id="mitsoukoMicBtn" title="Talk to her" style="border:1px solid #f0c4e4;background:#fff;color:#b5179e;border-radius:10px;width:40px;height:40px;cursor:pointer;">🎤</button>'
+                    + '<textarea id="mitsoukoInput" placeholder="Ask Mitsouko…" style="flex:1;resize:none;min-height:40px;max-height:120px;border:1px solid #f0c4e4;border-radius:10px;padding:9px 11px;font:inherit;font-size:.88rem;"></textarea>'
+                    + '<button type="button" id="mitsoukoSendBtn" style="border:none;background:#b5179e;color:#fff;border-radius:10px;padding:0 16px;font-weight:700;cursor:pointer;">Send</button></div></div>';
+                document.body.appendChild(ov);
+                ov.querySelectorAll('.mitsoukoChip').forEach(function (b) { b.onclick = function () { var ta = document.getElementById('mitsoukoInput'); if (ta) { ta.value = b.getAttribute('data-t'); ta.focus(); } }; });
+                ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
+                document.getElementById('mitsoukoClose').onclick = () => ov.remove();
+                document.getElementById('mitsoukoMsgs').addEventListener('click', (e) => { const b = e.target.closest('.mitsoukoPlay'); if (b) mitsoukoSpeakFree(mitsoukoMsgTexts[+b.dataset.idx]); });
+                document.getElementById('mitsoukoMicBtn').onclick = mitsoukoToggleMic;
+                const ta = document.getElementById('mitsoukoInput');
+                ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); mitsoukoSend(); } });
+                document.getElementById('mitsoukoSendBtn').onclick = mitsoukoSend;
+                mitsoukoLoadHistory();
+                setTimeout(() => ta.focus(), 50);
+            }
+            window.openMitsoukoPanel = openMitsoukoPanel;
             // Mariska (Tania, Nov 25): her own panel, right here in WorkPilot -- conversation, deep research, legal
             // check, Claygent/Apollo lead research, and the team notification desk, all in one place. Same
             // team.mjs chat agent (agent: 'mariska') and sign-in token as Dispatch above; this just adds voice
