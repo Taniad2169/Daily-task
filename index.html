@@ -7906,6 +7906,11 @@
             function mitsoukoPickFile() { const inp = document.getElementById('mitsoukoFileInput'); if (inp) inp.click(); }
             function mitsoukoOnFile(e) {
                 const f = e.target.files && e.target.files[0]; if (!f) return;
+                // Tania, Dec 13 2026 ("i can drop videos too boo?"): honest no for now -- she only has a text
+                // brain and a picture-reading eye (like every other agent here), nothing that watches a video.
+                // Reading a video file as text would just dump garbage into her context, so refuse it plainly
+                // instead of silently attaching junk; a still frame/screenshot works fine as a picture.
+                if (/^video\//.test(f.type)) { showToast('She can\'t watch a video yet -- drop a screenshot/still frame instead, or just describe what\'s in it.', 'error'); e.target.value = ''; return; }
                 const chip = document.getElementById('mitsoukoFileChip');
                 const isImg = /^image\//.test(f.type);
                 const rd = new FileReader();
