@@ -1,0 +1,45 @@
+{
+ "v": 1,
+ "title": "Template: bilingual welcome for Haitian-owned businesses (Kreyòl + English - check wording before use)",
+ "brand": "ws",
+ "format": "9:16",
+ "template": true,
+ "transDef": "fade",
+ "captions": true,
+ "karaoke": true,
+ "endCard": true,
+ "cta": "Ann pale. Let's talk about your business.",
+ "contact": "thewebswan.com · (510) 535-4763",
+ "scenes": [
+  {
+   "text": "Bonjou! Mwen se Tania. / Hello! I'm Tania.",
+   "action": "Warm wave, direct to camera",
+   "trans": "",
+   "avatar": "selected"
+  },
+  {
+   "text": "Mwen fèt nan fanmi ayisyen. / I was born to Haitian parents, and raised in Haiti.",
+   "action": "Hand over heart, sincere",
+   "trans": "slide",
+   "avatar": "selected"
+  },
+  {
+   "text": "Nou la pou ede biznis ayisyen yo grandi sou entènèt. / We're here to help Haitian-owned businesses grow online.",
+   "action": "Open hand gesture, inviting",
+   "trans": "circle",
+   "avatar": "selected"
+  },
+  {
+   "text": "Yon sitwèb, piblisite, ak tout sa ou bezwen. / A website, advertising, and everything you need, in one place.",
+   "action": "Counting on fingers, nodding",
+   "trans": "wipe",
+   "avatar": "selected"
+  },
+  {
+   "text": "Ann pale. Let's talk about your business.",
+   "action": "Confident smile, nodding toward camera",
+   "trans": "stars",
+   "avatar": "selected"
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "v": 1,
+ "title": "Template: quick proof-points reel (fast slideshow style)",
+ "brand": "ws",
+ "format": "9:16",
+ "template": true,
+ "transDef": "zoom",
+ "captions": true,
+ "karaoke": true,
+ "endCard": true,
+ "cta": "See what The WebSwan can build for you",
+ "contact": "thewebswan.com · (510) 535-4763",
+ "scenes": [
+  {
+   "text": "Your website should work as hard as you do.",
+   "action": "Direct to camera, confident, arms open",
+   "trans": "",
+   "avatar": "selected"
+  },
+  {
+   "text": "One team. Design, compliance, and marketing, all under one roof.",
+   "action": "Counting one on her fingers, nodding",
+   "trans": "wipe",
+   "avatar": "selected"
+  },
+  {
+   "text": "No agencies to juggle. No guesswork.",
+   "action": "Shaking her head slightly, small smile",
+   "trans": "flash",
+   "avatar": "selected"
+  },
+  {
+   "text": "Just a site, and a plan, built around your business.",
+   "action": "Open hand gesture, warm and direct",
+   "trans": "stars",
+   "avatar": "selected"
+  },
+  {
+   "text": "I'm Tania. Let's see what we can build for you.",
+   "action": "Confident smile, nodding toward camera",
+   "trans": "zoom",
+   "avatar": "selected"
+  }
+ ]
+}

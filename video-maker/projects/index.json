@@ -58,5 +58,17 @@
   "title": "Template: fast-cut teaser trailer",
   "template": true,
   "desc": "Template, ready to reuse. 5 scenes · 9:16 · avatar: your selected photo"
+ },
+ {
+  "file": "tpl-quick-proof-points.json",
+  "title": "Template: quick proof-points reel (fast slideshow style)",
+  "template": true,
+  "desc": "Template, ready to reuse. 5 scenes, snappy quick-cut pacing · 9:16 · avatar: your selected photo"
+ },
+ {
+  "file": "tpl-haitian-community-welcome.json",
+  "title": "Template: bilingual welcome for Haitian-owned businesses (Kreyòl + English)",
+  "template": true,
+  "desc": "Template, ready to reuse — review the Kreyòl wording yourself before sending. 5 scenes · 9:16 · avatar: your selected photo"
  }
 ]
