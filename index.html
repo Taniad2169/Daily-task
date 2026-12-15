@@ -2478,6 +2478,7 @@
                         <button class="btn btn-google-sheet" id="googleSheetBtn"><i class="fas fa-table"></i> Google Sheet</button>
                         <button class="btn" id="crmBtn" style="background:#e91e63;color:white;border-color:#e91e63;"><i class="fas fa-database"></i> CRM</button>
                         <button class="btn btn-outline" id="clearFormBtn"><i class="fas fa-undo"></i> Clear Form</button>
+                        <button class="btn btn-outline" id="importHaitianLeadsBtn" style="border-color:#146634;color:#146634;" title="One-time bulk import: Haitian-identified doctors found for Florida, New York and Georgia"><i class="fas fa-flag" style="color:#146634;"></i> Import Haitian Leads (FL/NY/GA)</button>
                     </div>
                     <div id="leadStats" style="margin-top:10px;font-size:13px;"></div>
                     <!-- ===== TWO-WAY GOOGLE SHEET SYNC ===== -->
@@ -6694,6 +6695,107 @@
                 showToast('🧹 Form cleared!', 'success');
             }
 
+            // Tania, Dec 14 2026: one-time bulk import of the Haitian-identified doctors gathered for Florida, New
+            // York and Georgia -- her exact words: "add them directly in workpilot under haitien leads category
+            // using the lead form, categorize them with bold big font florida new york georgia etc and subtitle
+            // lawyers doctors restaurants mca." Mirrors submitLeadForm()'s exact lead object shape (so these
+            // behave like any hand-typed lead -- color tags, notes, Rachel/Jonathan workflows all just work), tags
+            // each with leadGroup/leadState/leadType for the renderLeads() section headers above, and is dedupe'd
+            // against whatever's already in `leads` by name+phone so clicking it twice never doubles anyone up.
+            // All entries are Doctors this round -- no Lawyers/Restaurants/MCA leads were gathered yet, so only
+            // the Doctors subtitle appears; add more batches the same way later (new leadType values just work).
+            const HAITIAN_LEADS_IMPORT = [
+                // ---- FLORIDA ----
+                { name: 'Silver Star Dental Center', contact: 'Dr. Nicouly P. Jean-Philippe', state: 'Florida', phone: '407-295-0444', email: '', url: '', comment: 'Dentist — Orlando, FL. Haitian-American dentist.' },
+                { name: 'Smile Rite', contact: 'Dr. Jimmy Orphée', state: 'Florida', phone: '407-291-1056', email: '', url: '', comment: 'Dentist — Ocoee, FL. Haitian-American dentist.' },
+                { name: 'Millennium Eye Center', contact: 'Dr. Marie Lauretta Seide-Justin', state: 'Florida', phone: '407-292-9812', email: '', url: '', comment: 'Optometrist — Orlando, FL. Haitian-American optometrist.' },
+                { name: 'Clermont Eye Institute', contact: 'Dr. Joah Aliancy', state: 'Florida', phone: '352-717-4080', email: '', url: '', comment: 'Ophthalmologist — Clermont, FL.' },
+                { name: 'Cadet Solutions', contact: 'Dr. Francoeur Cadet', state: 'Florida', phone: '407-917-0853', email: '', url: '', comment: 'Primary care — Orlando, FL.' },
+                { name: 'Dr. Junias Desamour', contact: 'Dr. Junias Desamour', state: 'Florida', phone: '407-705-3636', email: '', url: '', comment: 'Primary care — Apopka, FL.' },
+                { name: 'ClerJo Primary Care & Spa', contact: 'Maria Clerville / Anne Joseph', state: 'Florida', phone: '407-270-7338', email: 'info@clerjohealth.com', url: '', comment: 'Primary care — Orlando, FL.' },
+                { name: 'RW Family Practice', contact: 'Wilnard Dastine', state: 'Florida', phone: '407-420-7374', email: '', url: '', comment: 'Primary care — Orlando, FL.' },
+                { name: 'JC Medical Centers', contact: 'Dr. Gutteridge Jean-Charles', state: 'Florida', phone: '407-914-2325', email: '', url: '', comment: 'Internal medicine — Orlando, FL.' },
+                { name: 'Center for Multicultural Wellness', contact: 'Dr. Marie-Jose Francois', state: 'Florida', phone: '407-648-9440 ext.16', email: 'mjfrancois@cmwp.org', url: '', comment: 'Primary care — Winter Park, FL.' },
+                { name: 'First Orlando Counseling', contact: 'Desta Cil', state: 'Florida', phone: '407-514-4470', email: '', url: '', comment: 'Mental health counseling — Orlando, FL.' },
+                { name: 'FYZICAL Metro West', contact: 'Dr. Idler Bonhomme', state: 'Florida', phone: '407-401-9906', email: 'MetroWest@fyzical.com', url: '', comment: 'Physical therapy — Orlando, FL.' },
+                { name: 'Orlando Health', contact: 'Dr. Gerome Alex Cleeford Beliard', state: 'Florida', phone: '407-846-4882', email: '', url: '', comment: 'OB-GYN — Orlando, FL.' },
+                { name: 'Dr. Thomas Toussaint', contact: 'Dr. Thomas Toussaint', state: 'Florida', phone: '407-216-2121', email: '', url: '', comment: 'OB-GYN / pelvic health — Ocoee, FL.' },
+                { name: 'Growing Together Pediatrics', contact: 'Dr. Kattya Antenor', state: 'Florida', phone: '', email: '', url: '', comment: 'Pediatrician — Winter Park, FL. Phone not published, verify before calling.' },
+                { name: 'Optimal Health Chiropractic', contact: 'Dr. Alexandra Isidor Joseph', state: 'Florida', phone: '813-269-0020', email: 'info@optimalhealthchirofl.com', url: '', comment: 'Chiropractor — Lutz, FL.' },
+                { name: 'Desired DentalMed Services', contact: 'Dr. Stéphanie Thomas', state: 'Florida', phone: '954-986-0999', email: 'info@desireddentalmedservices.com', url: '', comment: 'Dentist — Hollywood, FL.' },
+                { name: 'Gedeon Medical Center', contact: 'Dr. Leon Gedeon', state: 'Florida', phone: '954-842-4285', email: '', url: '', comment: 'Family medicine — Pembroke Pines, FL.' },
+                { name: 'Dr. Jean-Rony Jean-Mary', contact: 'Dr. Jean-Rony Jean-Mary', state: 'Florida', phone: '', email: '', url: '', comment: 'Family medicine / psychiatry — Fort Lauderdale, FL. Phone not verified.' },
+                { name: 'Atisso Medical Center', contact: 'Dr. Sainvil', state: 'Florida', phone: '754-444-2107', email: '', url: '', comment: 'Family medicine — Lauderhill, FL.' },
+                { name: 'Baptist Health Primary Care', contact: 'Dr. Wendy Bocaille', state: 'Florida', phone: '786-467-5700', email: '', url: '', comment: 'Family medicine — Pinecrest, FL.' },
+                { name: 'Dr. Rodlin Jerome', contact: 'Dr. Rodlin Jerome', state: 'Florida', phone: '786-520-4667', email: '', url: '', comment: 'Dentist — Miami, FL.' },
+                { name: 'Sanitas Medical Center', contact: 'Dr. Lucksley Jean', state: 'Florida', phone: '904-674-2699', email: '', url: '', comment: 'Family medicine — Jacksonville, FL.' },
+                { name: 'Millennium Physician Group', contact: 'Dr. Ernst Michel', state: 'Florida', phone: '904-674-2699', email: '', url: '', comment: 'Internal medicine — Jacksonville, FL.' },
+                { name: 'Talkiatry', contact: 'Dr. Jonathan Myrtil', state: 'Florida', phone: '904-368-6017', email: '', url: '', comment: 'Psychiatry — Jacksonville, FL.' },
+                // ---- NEW YORK ----
+                { name: 'LaSante Health Center', contact: 'Dr. Anise Joseph', state: 'New York', phone: '718-246-5700', email: '', url: 'lasantehealth.org', comment: 'Pediatrics — Brooklyn, NY.' },
+                { name: 'Maimonides', contact: 'Dr. Naomie Delone', state: 'New York', phone: '718-283-6980', email: '', url: '', comment: 'Pediatrics / internal medicine — Brooklyn, NY.' },
+                { name: 'Family Medical Office', contact: 'Dr. Fils Theogene', state: 'New York', phone: '718-493-6968', email: '', url: '', comment: 'Family medicine — Brooklyn, NY.' },
+                { name: 'Doral Medical and Multispecialty Facility', contact: 'Dr. Thibaud Jean-Etienne', state: 'New York', phone: '718-826-5900', email: '', url: '', comment: 'Family medicine — Brooklyn, NY (also listed in Queens — verify current location before calling).' },
+                { name: 'Dr. Shaun G. Massiah', contact: 'Dr. Shaun G. Massiah', state: 'New York', phone: '', email: '', url: '', comment: 'Dentist — Manhattan, NY (15 W 96th St). Phone not verified.' },
+                { name: 'NYC Health + Hospitals / Woodhull', contact: 'Dr. Stephanie Desgrottes', state: 'New York', phone: '212-202-7988', email: '', url: '', comment: 'Pediatrics — Manhattan, NY.' },
+                { name: 'NYU Langone', contact: 'Dr. Joanne M. Agnant', state: 'New York', phone: '212-263-5550', email: '', url: '', comment: 'Pediatric emergency medicine — Manhattan, NY.' },
+                { name: 'Dr. Dimitri Alvarez', contact: 'Dr. Dimitri Alvarez', state: 'New York', phone: '212-423-4500', email: '', url: '', comment: 'Family medicine — Manhattan, NY.' },
+                { name: 'SLB Medical Associates / Queens Village Medical', contact: 'Dr. Mario Saint-Laurent', state: 'New York', phone: '718-465-7200', email: '', url: '', comment: 'Pediatrics — Queens, NY.' },
+                { name: 'Dr. Christine Auguste', contact: 'Dr. Christine Auguste', state: 'New York', phone: '718-292-2002', email: '', url: '', comment: 'Optometry — Bronx, NY (455 E 149th St).' },
+                // ---- GEORGIA ----
+                { name: 'AMA Dental Care', contact: 'Dr. Anna Duval, DDS', state: 'Georgia', phone: '770-696-2878', email: '', url: 'amadentalcare.com', comment: 'Dentist — Lawrenceville, GA.' },
+                { name: 'AMA Dental Care', contact: 'Dr. Manise Labady-Davis, DDS', state: 'Georgia', phone: '770-696-2878', email: '', url: '', comment: 'Dentist — Lawrenceville, GA (same office as Dr. Duval).' },
+                { name: 'Aspen Dental', contact: 'Dr. Godlive Athis, DMD', state: 'Georgia', phone: '478-732-8994', email: '', url: '', comment: 'Dentist — Perry, GA.' },
+                { name: 'Dr. Clarel Jean-Louis', contact: 'Dr. Clarel Jean-Louis', state: 'Georgia', phone: '', email: '', url: '', comment: 'Chiropractor — Conyers, GA. Found via LinkedIn, no phone listed yet.' },
+                { name: 'The Joint Buckhead', contact: 'Dr. Debbie Estimé', state: 'Georgia', phone: '', email: '', url: '', comment: 'Chiropractor — Atlanta, GA. Found via LinkedIn, no phone listed yet.' },
+                { name: 'Dr. Clifford Civil', contact: 'Dr. Clifford Civil', state: 'Georgia', phone: '', email: '', url: '', comment: 'Physical therapist — Atlanta, GA. Found via LinkedIn, no phone listed yet.' },
+                { name: 'MOZAÏK', contact: 'Dr. Lindsey Beauboeuf, DO', state: 'Georgia', phone: '', email: 'contact@yourmozaik.care', url: '', comment: 'Family medicine — Smyrna, GA.' },
+                { name: 'Family Practice Center', contact: 'Dr. Rochenarda Joseph, DO', state: 'Georgia', phone: '470-291-0567', email: '', url: '', comment: 'Family medicine — Smyrna, GA.' },
+                { name: 'Dr. Vera Lafosse, DO', contact: 'Dr. Vera Lafosse, DO', state: 'Georgia', phone: '', email: '', url: '', comment: 'Family medicine — Stockbridge, GA. Found via Zocdoc, no phone listed yet.' },
+                { name: 'Dr. Gabrielle Williams, MD', contact: 'Dr. Gabrielle Williams, MD', state: 'Georgia', phone: '', email: '', url: '', comment: 'Family medicine — Stockbridge, GA. Found via Find a Black Doctor, no phone listed yet.' },
+                { name: 'SGMC Health', contact: 'Dr. Patrick Joseph, MD', state: 'Georgia', phone: '229-433-5260', email: '', url: '', comment: 'Internal medicine — Valdosta, GA.' },
+                { name: "Children's Heart Specialists", contact: 'Dr. Serge Geffrard', state: 'Georgia', phone: '', email: '', url: '', comment: 'Pediatric cardiology — Georgia (city not specified), no phone listed yet.' },
+            ];
+
+            function importHaitianLeads() {
+                const digits = v => String(v || '').replace(/\D/g, '');
+                let added = 0, skipped = 0;
+                HAITIAN_LEADS_IMPORT.forEach(src => {
+                    const dup = leads.find(l => (src.phone && digits(l.phone) && digits(l.phone) === digits(src.phone) && digits(src.phone).length >= 7) ||
+                        (l.name && src.name && l.name.trim().toLowerCase() === src.name.trim().toLowerCase() && (l.contact || '').trim().toLowerCase() === (src.contact || '').trim().toLowerCase()));
+                    if (dup) { skipped++; return; }
+                    const newLead = {
+                        id: newLeadId(),
+                        name: src.name || src.contact || 'No name',
+                        contact: src.contact || '',
+                        phone: src.phone || 'No phone',
+                        email: src.email || 'No email',
+                        url: src.url || 'No URL',
+                        social: '',
+                        comment: src.comment || '',
+                        origin: '',
+                        agent: '',
+                        refName: '',
+                        refPhone: '',
+                        dropdown: 'call back',
+                        customDropdown: '',
+                        completed: true,
+                        leadGroup: '🇭🇹 HAITIAN LEADS',
+                        leadState: src.state,
+                        leadType: 'Doctors'
+                    };
+                    leads.push(newLead);
+                    const displayText = `${newLead.name}${newLead.contact ? ' (' + newLead.contact + ')' : ''} - ${newLead.phone} (${newLead.email}) · Haitian Leads / ${src.state} / Doctors`;
+                    completedItems.push({ id: Date.now() + added, type: 'lead', text: displayText, leadId: newLead.id, timestamp: new Date().toLocaleString() });
+                    added++;
+                });
+                saveToStorage();
+                renderLeads();
+                renderCompleted();
+                renderTodos();
+                showToast(`🇭🇹 Imported ${added} Haitian lead${added === 1 ? '' : 's'}${skipped ? ' (' + skipped + ' already in your list, skipped)' : ''}!`, 'success');
+            }
+
             // ----- RENDER LEADS -----
             function renderLeads() {
                 try { renderLeadStats(); } catch (e) {}
@@ -6703,7 +6805,31 @@
                     container.innerHTML = '<div style="color:#a0aec0;font-style:italic;padding:1rem;text-align:center;">No leads yet. Submit a lead using the form above! 📋</div>';
                     return;
                 }
-                leads.forEach((lead) => {
+                leads.forEach((lead, leadIdx) => {
+                    // Tania, Dec 14: optional leadGroup/leadState/leadType fields (backward-compatible -- a lead
+                    // without them renders exactly as before) draw big bold section headers ahead of a run of
+                    // leads that share them, e.g. the bulk-imported Haitian Leads batch below.
+                    if (lead.leadGroup) {
+                        const prev = leads[leadIdx - 1] || {};
+                        if (prev.leadGroup !== lead.leadGroup) {
+                            const gh = document.createElement('div');
+                            gh.style.cssText = 'margin:22px 0 10px;padding:10px 16px;border-radius:10px;background:#146634;color:#fff;font-weight:800;font-size:1.25rem;letter-spacing:.3px;';
+                            gh.textContent = lead.leadGroup;
+                            container.appendChild(gh);
+                        }
+                        if (prev.leadGroup !== lead.leadGroup || prev.leadState !== lead.leadState) {
+                            const sh = document.createElement('div');
+                            sh.style.cssText = 'margin:14px 0 6px;padding:4px 0;font-weight:800;font-size:1.05rem;color:#146634;border-bottom:2px solid #146634;';
+                            sh.textContent = lead.leadState || '';
+                            container.appendChild(sh);
+                        }
+                        if (prev.leadGroup !== lead.leadGroup || prev.leadState !== lead.leadState || prev.leadType !== lead.leadType) {
+                            const th = document.createElement('div');
+                            th.style.cssText = 'margin:4px 0 8px;font-weight:700;font-size:0.85rem;color:#555;text-transform:uppercase;letter-spacing:.5px;';
+                            th.textContent = lead.leadType || '';
+                            container.appendChild(th);
+                        }
+                    }
                     const card = document.createElement('div');
                     card.className = 'lead-card';
                     if (lead.completed) card.classList.add('completed');
@@ -11202,6 +11328,7 @@
                 document.getElementById('googleSheetBtn').addEventListener('click', sendLeadToGoogleSheet);
                 document.getElementById('crmBtn').addEventListener('click', openCRM);
                 document.getElementById('clearFormBtn').addEventListener('click', clearLeadForm);
+                document.getElementById('importHaitianLeadsBtn').addEventListener('click', importHaitianLeads);
 
                 copyLinkBtn.addEventListener('click', copyLink);
                 shareLinkBtn.addEventListener('click', shareLink);
