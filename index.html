@@ -2493,7 +2493,7 @@
                         <button class="btn btn-google-sheet" id="googleSheetBtn"><i class="fas fa-table"></i> Google Sheet</button>
                         <button class="btn" id="crmBtn" style="background:#e91e63;color:white;border-color:#e91e63;"><i class="fas fa-database"></i> CRM</button>
                         <button class="btn btn-outline" id="clearFormBtn"><i class="fas fa-undo"></i> Clear Form</button>
-                        <button class="btn btn-outline" id="importHaitianLeadsBtn" style="border-color:#146634;color:#146634;" title="One-time bulk import: Haitian-identified doctors found for Florida, New York and Georgia"><i class="fas fa-flag" style="color:#146634;"></i> Import Haitian Leads (FL/NY/GA)</button>
+                        <button class="btn btn-outline" id="importHaitianLeadsBtn" style="border-color:#146634;color:#146634;" title="One-time bulk import: Haitian-identified doctors + MCA/funding prospects across FL, NY, GA, NJ, PA and CT. Safe to click again later — already-imported ones are skipped."><i class="fas fa-flag" style="color:#146634;"></i> Import Haitian Leads</button>
                     </div>
                     <div id="leadStats" style="margin-top:10px;font-size:13px;"></div>
                     <!-- ===== TWO-WAY GOOGLE SHEET SYNC ===== -->
@@ -6772,57 +6772,81 @@
                 { name: "Children's Heart Specialists", contact: 'Dr. Serge Geffrard', state: 'Georgia', phone: '', email: '', url: '', comment: 'Pediatric cardiology — Georgia (city not specified), no phone listed yet.' },
             ];
 
+            // Tania, Dec 14 2026: MCA / funding-side leads from gips. Her own doc is careful to separate the two
+            // that have a PUBLICLY CONFIRMED Haitian founder/CEO (group: Haitian Leads, so they show in that board)
+            // from the ones whose ownership is NOT verified Haitian -- those get their own section instead of being
+            // mislabeled. Her exact words: "I don't want to label somebody Haitian based on their name or appearance."
+            const MCA_LEADS_IMPORT = [
+                { name: 'Takeoff Financial', contact: 'Marvin Francois (Co-Founder & CMO)', state: 'New Jersey', phone: '833-473-4353', email: 'contact@takeofffinancial.com', url: 'takeofffinancial.com', comment: 'Business funding / alternative financing / funding consulting. Confirmed Haitian connection: born to Haitian parents in Brooklyn. Not confirmed as a dedicated MCA funder.', group: '🇭🇹 HAITIAN LEADS' },
+                { name: 'Bella Sloan Enterprises', contact: 'Herman Dolce Jr. (Founder & CEO)', state: 'Pennsylvania', phone: '609-832-3552', email: 'info@bellasloanenterprises.com', url: 'bellasloanllc.com', comment: 'Business credit, financial education, funding consulting, capital access. Publicly identified as the Haitian CEO. MCA lending itself not verified.', group: '🇭🇹 HAITIAN LEADS' },
+                { name: 'Uplyft Capital', contact: '', state: 'Florida', phone: '800-515-7531', email: '', url: '', comment: 'MCA — Dania Beach, FL. Ownership not verified Haitian; worth investigating, not confirmed.', group: '💰 MCA PROSPECTS (ownership unverified)' },
+                { name: 'Capybara Capital', contact: '', state: 'Florida', phone: '561-404-1674', email: 'isorelations@capybarausa.com', url: '', comment: 'MCA — Boca Raton, FL. Ownership not verified Haitian.', group: '💰 MCA PROSPECTS (ownership unverified)' },
+                { name: 'Diesel Funding', contact: '', state: 'Florida', phone: '786-496-9501', email: 'info@dieselfunding.com', url: '', comment: 'MCA — North Miami Beach, FL. Ownership not verified Haitian.', group: '💰 MCA PROSPECTS (ownership unverified)' },
+                { name: 'Express Capital Associates (Miami)', contact: 'Franz', state: 'Florida', phone: '646-698-8600', email: 'franz@expresscapitalassociate.com', url: '', comment: '⚠️ MCA — Miami, FL. Ownership not verified Haitian. SAME NAME as your brother\'s Express Capital Associates — double-check this isn\'t a mixup/duplicate before outreach; different phone and a singular-domain email so it reads as a separate company, but worth confirming.', group: '💰 MCA PROSPECTS (ownership unverified)' },
+                { name: 'Morgan Cash', contact: '', state: 'New York', phone: '212-547-5091', email: '', url: '', comment: 'MCA — Brooklyn, NY. Ownership not verified Haitian. No public email found, verify with company.', group: '💰 MCA PROSPECTS (ownership unverified)' },
+                { name: 'Merchant Source Inc', contact: '', state: 'New York', phone: '877-343-3008', email: '', url: '', comment: 'MCA — Garden City, NY. Ownership not verified Haitian. No public email found, verify with company.', group: '💰 MCA PROSPECTS (ownership unverified)' },
+                { name: 'MCashAdvance', contact: '', state: 'New York', phone: '855-433-8641', email: 'team@mcashadvance.com', url: '', comment: 'MCA — Brooklyn, NY. Ownership not verified Haitian.', group: '💰 MCA PROSPECTS (ownership unverified)' },
+                { name: 'General Merchant Funding', contact: '', state: 'Connecticut', phone: '877-893-2274', email: 'info@gmfunding.biz', url: '', comment: 'MCA — Hartford, CT. Ownership not verified Haitian.', group: '💰 MCA PROSPECTS (ownership unverified)' },
+                { name: 'The Merchant Marketplace Corp', contact: '', state: 'Connecticut', phone: '888-271-1420', email: '', url: '', comment: 'MCA — Stamford, CT. Ownership not verified Haitian. No public email found, verify with company.', group: '💰 MCA PROSPECTS (ownership unverified)' },
+                { name: 'All In One Funding LLC', contact: '', state: 'New Jersey', phone: '848-233-9489', email: '', url: '', comment: 'MCA — Manalapan, NJ. Ownership not verified Haitian. No public email found, verify with company.', group: '💰 MCA PROSPECTS (ownership unverified)' },
+            ];
+
             function importHaitianLeads() {
                 const digits = v => String(v || '').replace(/\D/g, '');
                 let added = 0, skipped = 0;
-                HAITIAN_LEADS_IMPORT.forEach(src => {
-                    const dup = leads.find(l => (src.phone && digits(l.phone) && digits(l.phone) === digits(src.phone) && digits(src.phone).length >= 7) ||
-                        (l.name && src.name && l.name.trim().toLowerCase() === src.name.trim().toLowerCase() && (l.contact || '').trim().toLowerCase() === (src.contact || '').trim().toLowerCase()));
-                    if (dup) { skipped++; return; }
-                    const newLead = {
-                        id: newLeadId(),
-                        name: src.name || src.contact || 'No name',
-                        contact: src.contact || '',
-                        phone: src.phone || 'No phone',
-                        email: src.email || 'No email',
-                        url: src.url || 'No URL',
-                        social: '',
-                        comment: src.comment || '',
-                        origin: '',
-                        agent: '',
-                        refName: '',
-                        refPhone: '',
-                        dropdown: 'call back',
-                        customDropdown: '',
-                        completed: true,
-                        leadGroup: '🇭🇹 HAITIAN LEADS',
-                        leadState: src.state,
-                        leadType: 'Doctors'
-                    };
-                    leads.push(newLead);
-                    const displayText = `${newLead.name}${newLead.contact ? ' (' + newLead.contact + ')' : ''} - ${newLead.phone} (${newLead.email}) · Haitian Leads / ${src.state} / Doctors`;
-                    completedItems.push({ id: Date.now() + added, type: 'lead', text: displayText, leadId: newLead.id, timestamp: new Date().toLocaleString() });
-                    added++;
-                });
+                const addBatch = (list, defaultGroup, defaultType) => {
+                    list.forEach(src => {
+                        const dup = leads.find(l => (src.phone && digits(l.phone) && digits(l.phone) === digits(src.phone) && digits(src.phone).length >= 7) ||
+                            (l.name && src.name && l.name.trim().toLowerCase() === src.name.trim().toLowerCase() && (l.contact || '').trim().toLowerCase() === (src.contact || '').trim().toLowerCase()));
+                        if (dup) { skipped++; return; }
+                        const group = src.group || defaultGroup, type = src.type || defaultType;
+                        const newLead = {
+                            id: newLeadId(),
+                            name: src.name || src.contact || 'No name',
+                            contact: src.contact || '',
+                            phone: src.phone || 'No phone',
+                            email: src.email || 'No email',
+                            url: src.url || 'No URL',
+                            social: '',
+                            comment: src.comment || '',
+                            origin: '',
+                            agent: '',
+                            refName: '',
+                            refPhone: '',
+                            dropdown: 'call back',
+                            customDropdown: '',
+                            completed: true,
+                            leadGroup: group,
+                            leadState: src.state,
+                            leadType: type
+                        };
+                        leads.push(newLead);
+                        const displayText = `${newLead.name}${newLead.contact ? ' (' + newLead.contact + ')' : ''} - ${newLead.phone} (${newLead.email}) · ${group} / ${src.state} / ${type}`;
+                        completedItems.push({ id: Date.now() + added, type: 'lead', text: displayText, leadId: newLead.id, timestamp: new Date().toLocaleString() });
+                        added++;
+                    });
+                };
+                addBatch(HAITIAN_LEADS_IMPORT, '🇭🇹 HAITIAN LEADS', 'Doctors');
+                addBatch(MCA_LEADS_IMPORT, '🇭🇹 HAITIAN LEADS', 'MCA');
                 saveToStorage();
                 renderLeads();
                 renderCompleted();
                 renderTodos();
-                showToast(`🇭🇹 Imported ${added} Haitian lead${added === 1 ? '' : 's'}${skipped ? ' (' + skipped + ' already in your list, skipped)' : ''}!`, 'success');
+                showToast(`🇭🇹 Imported ${added} lead${added === 1 ? '' : 's'}${skipped ? ' (' + skipped + ' already in your list, skipped)' : ''}!`, 'success');
                 renderHaitianLeadsBadge();
             }
 
             function renderHaitianLeadsBadge() {
                 const badge = document.getElementById('hlBadge');
                 if (!badge) return;
-                const n = (leads || []).filter(l => l.leadGroup).length;
+                const n = (leads || []).filter(l => l.leadGroup === '🇭🇹 HAITIAN LEADS').length;
                 badge.textContent = n || '';
                 badge.style.display = n ? '' : 'none';
             }
 
             function renderHaitianLeadsBoard() {
                 const box = document.getElementById('hlList'); if (!box) return;
-                const rows = (leads || []).filter(l => l.leadGroup);
+                const rows = (leads || []).filter(l => l.leadGroup === '🇭🇹 HAITIAN LEADS');
                 if (!rows.length) { box.innerHTML = '<p style="color:#777;">No Haitian leads imported yet. Click “Import Haitian Leads” on the Lead Form, then open this board.</p>'; return; }
                 const esc = s => String(s == null ? '' : s).replace(/</g, '&lt;');
                 let html = '', prev = {};
