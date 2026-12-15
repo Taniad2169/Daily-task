@@ -8703,7 +8703,9 @@
             }
             function leadColorOf(l) { const c = loadTmColors(); return c[String(l.id)] || (l.flagged ? 'orange' : ''); }
             // Tania, Nov 28, her exact words: "any body that was called by jenna needs to go to mariska to call
-            // and anyone that was called by monica need to go to jenna"; reconfirmed same day: only the ones that
+            // and anyone that was called by monica need to go to jenna"; Dec 15 2026: Mariska no longer takes
+            // calls (her board was removed, everything folds into Rebecca's Calls now), so Jenna's no-answer
+            // handoff was repointed straight to Rebecca instead of the now-invisible Mariska storage. Only the ones that
             // got no answer/voicemail/automated system (Voice Studio's blue), and it should fire on its own the
             // moment that call lands -- not wait on her to click "Move to X's Calls" by hand. One-time per lead
             // (webswan_tm_handoff remembers it) so it doesn't re-add the same lead to the next queue every render.
@@ -8716,7 +8718,7 @@
                     const key = String(l.id);
                     if (done[key]) return;
                     const who = String(l.telemarketerId || '');
-                    if (/\bjenna\b/i.test(who)) { acAdd('tm', l); markTmHandoff(key, 'mariska'); }
+                    if (/\bjenna\b/i.test(who)) { rcAdd('tm', l); markTmHandoff(key, 'rebecca'); }
                     else if (/\bmonica\b/i.test(who)) { jcAdd('tm', l); markTmHandoff(key, 'jenna'); }
                 });
             }
