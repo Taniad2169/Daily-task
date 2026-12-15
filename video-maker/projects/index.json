@@ -34,5 +34,29 @@
   "title": "Template: your own phone app (SBPA)",
   "template": true,
   "desc": "Template, ready to reuse. 4 scenes · 9:16 · avatar: your selected photo"
+ },
+ {
+  "file": "tpl-video-greeting-new-client.json",
+  "title": "Template: welcome video for a new client",
+  "template": true,
+  "desc": "Template, ready to reuse. 4 scenes · 9:16 · avatar: your selected photo"
+ },
+ {
+  "file": "tpl-swandesk-explainer.json",
+  "title": "Template: how SwanDesk AI works (explainer)",
+  "template": true,
+  "desc": "Template, ready to reuse. 5 scenes · 9:16 · avatar: your selected photo"
+ },
+ {
+  "file": "tpl-transformation-story.json",
+  "title": "Template: before/after transformation story",
+  "template": true,
+  "desc": "Template, ready to reuse. 4 scenes · 9:16 · avatar: your selected photo"
+ },
+ {
+  "file": "tpl-media-network-trailer.json",
+  "title": "Template: fast-cut teaser trailer",
+  "template": true,
+  "desc": "Template, ready to reuse. 5 scenes · 9:16 · avatar: your selected photo"
  }
 ]

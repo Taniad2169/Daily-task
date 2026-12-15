@@ -1,0 +1,39 @@
+{
+ "v": 1,
+ "title": "Template: welcome video for a new client",
+ "brand": "ws",
+ "format": "9:16",
+ "template": true,
+ "transDef": "fade",
+ "captions": true,
+ "karaoke": true,
+ "endCard": true,
+ "cta": "Welcome to The WebSwan family",
+ "contact": "thewebswan.com · (510) 535-4763",
+ "scenes": [
+  {
+   "text": "Hi, it's Tania! I'm so glad you're here.",
+   "action": "Waving at the camera, big warm smile",
+   "trans": "",
+   "avatar": "selected"
+  },
+  {
+   "text": "Welcome to The WebSwan family. We're building something great together.",
+   "action": "Hand over heart, nodding warmly",
+   "trans": "slide",
+   "avatar": "selected"
+  },
+  {
+   "text": "Here's what happens next: I'll walk you through every step, and you'll always know where things stand.",
+   "action": "Counting on fingers, friendly and clear",
+   "trans": "circle",
+   "avatar": "selected"
+  },
+  {
+   "text": "Any questions along the way, I'm one message away. Welcome aboard!",
+   "action": "Confident smile, open arms",
+   "trans": "stars",
+   "avatar": "selected"
+  }
+ ]
+}

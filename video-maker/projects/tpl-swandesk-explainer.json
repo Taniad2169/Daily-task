@@ -1,0 +1,45 @@
+{
+ "v": 1,
+ "title": "Template: how SwanDesk AI works (explainer)",
+ "brand": "ws",
+ "format": "9:16",
+ "template": true,
+ "transDef": "fade",
+ "captions": true,
+ "karaoke": true,
+ "endCard": true,
+ "cta": "Ask us about SwanDesk AI",
+ "contact": "thewebswan.com · (510) 535-4763",
+ "scenes": [
+  {
+   "text": "Ever miss a call while you're with a client, and lose that lead for good?",
+   "action": "Looking at phone, slightly frustrated",
+   "trans": "",
+   "avatar": "selected"
+  },
+  {
+   "text": "SwanDesk AI answers for you, every time, in your own business's voice.",
+   "action": "Holding up phone, reassuring smile",
+   "trans": "slide",
+   "avatar": "selected"
+  },
+  {
+   "text": "She answers questions, books the appointment, and texts you a summary.",
+   "action": "Counting on fingers, explaining clearly",
+   "trans": "circle",
+   "avatar": "selected"
+  },
+  {
+   "text": "You just show up to a full calendar.",
+   "action": "Checking a calendar, satisfied nod",
+   "trans": "wipe",
+   "avatar": "selected"
+  },
+  {
+   "text": "Curious how it sounds for your business? Ask us about SwanDesk AI.",
+   "action": "Confident smile, inviting gesture",
+   "trans": "stars",
+   "avatar": "selected"
+  }
+ ]
+}

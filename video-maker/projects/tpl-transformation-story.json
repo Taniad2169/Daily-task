@@ -1,0 +1,39 @@
+{
+ "v": 1,
+ "title": "Template: before/after transformation story",
+ "brand": "ds",
+ "format": "9:16",
+ "template": true,
+ "transDef": "fade",
+ "captions": true,
+ "karaoke": true,
+ "endCard": true,
+ "cta": "See what Digital Solutions can build for you",
+ "contact": "thewebswan.com · (510) 535-4763",
+ "scenes": [
+  {
+   "text": "Picture a small practice with an outdated site, no one finding them online.",
+   "action": "Thoughtful expression, slight head tilt",
+   "trans": "",
+   "avatar": "selected"
+  },
+  {
+   "text": "Now picture a fast, modern site that actually brings new clients in.",
+   "action": "Eyes lighting up, pleasantly surprised",
+   "trans": "slide",
+   "avatar": "selected"
+  },
+  {
+   "text": "That's the difference a real custom build makes, not a template everyone else is using.",
+   "action": "Hands open, explaining with confidence",
+   "trans": "circle",
+   "avatar": "selected"
+  },
+  {
+   "text": "Ready for your own transformation? Let's talk about what Digital Solutions can build for you.",
+   "action": "Warm, confident smile",
+   "trans": "stars",
+   "avatar": "selected"
+  }
+ ]
+}

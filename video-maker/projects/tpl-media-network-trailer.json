@@ -1,0 +1,45 @@
+{
+ "v": 1,
+ "title": "Template: fast-cut teaser trailer",
+ "brand": "mn",
+ "format": "9:16",
+ "template": true,
+ "transDef": "flash",
+ "captions": true,
+ "karaoke": true,
+ "endCard": true,
+ "cta": "WebSwan Media Network — get seen",
+ "contact": "thewebswan.com · (510) 535-4763",
+ "scenes": [
+  {
+   "text": "Your next client is scrolling right now.",
+   "action": "Quick turn to camera, intense energy",
+   "trans": "",
+   "avatar": "selected"
+  },
+  {
+   "text": "Are you the one they see?",
+   "action": "Leaning in, raised eyebrow",
+   "trans": "flash",
+   "avatar": "selected"
+  },
+  {
+   "text": "WebSwan Media Network puts your practice in front of the right people, every day.",
+   "action": "Confident point at camera",
+   "trans": "zoom",
+   "avatar": "selected"
+  },
+  {
+   "text": "Get seen. Get called. Get booked.",
+   "action": "Fast nods, high energy",
+   "trans": "flash",
+   "avatar": "selected"
+  },
+  {
+   "text": "WebSwan Media Network.",
+   "action": "Big confident smile, hands on hips",
+   "trans": "stars",
+   "avatar": "selected"
+  }
+ ]
+}
