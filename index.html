@@ -2262,6 +2262,7 @@
                 <button class="btn btn-outline" id="fcOpenBtn" type="button" style="border-color:#c2185b;color:#c2185b;font-weight:700;"><i class="fas fa-calendar-alt"></i> Future Calls <span id="fcBadge" style="background:#c2185b;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;"></span></button>
                 <button class="btn btn-outline" id="tcOpenBtn" type="button" style="border-color:#b45309;color:#b45309;font-weight:700;">📒 Tania's Calls <span id="tcBadge" style="background:#b45309;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
                 <button class="btn btn-outline" id="jcOpenBtn" type="button" style="border-color:#3a9e05;color:#3a9e05;font-weight:700;">🕵️‍♀️ Jenna's Calls <span id="jcBadge" style="background:#3a9e05;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
+                <button class="btn btn-outline" id="hlOpenBtn" type="button" style="border-color:#146634;color:#146634;font-weight:700;">🇭🇹 Haitien Leads <span id="hlBadge" style="background:#146634;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
                 <button class="btn btn-outline" id="acOpenBtn" type="button" style="border-color:#7c3aed;color:#7c3aed;font-weight:700;">🗣️ Mariska's Calls <span id="acBadge" style="background:#7c3aed;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
                 <button class="btn btn-outline" id="rcOpenBtn" type="button" style="border-color:#e0117a;color:#e0117a;font-weight:700;">📞 Rebecca's Calls <span id="rcBadge" style="background:#e0117a;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
                 <button class="btn btn-outline" id="wtOpenBtn" type="button" style="border-color:#0f766e;color:#0f766e;font-weight:700;">📋 Work Tracker <span id="wtBadge" style="background:#0f766e;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
@@ -2411,6 +2412,20 @@
                 </div>
             </div>
 
+            <!-- ===== HAITIAN LEADS BOARD (Tania, Dec 14 2026) -- a filtered read-only view onto the regular `leads`
+                 array (not a separate stored list like Mariska's/Rebecca's boards): any lead tagged leadGroup by
+                 importHaitianLeads() shows up here grouped by state/type, with a jump-to-card link. Editing,
+                 coloring and calling notes all happen on the lead's own card in the main Leads list, same as always. -->
+            <div id="hlModal" hidden style="position:fixed;inset:0;background:rgba(10,25,45,.55);z-index:9999;overflow:auto;padding:24px 12px;">
+                <div style="max-width:860px;margin:0 auto;background:#fff;border-radius:16px;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.3);">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                        <h3 style="margin:0;color:#146634;">🇭🇹 Haitien Leads</h3>
+                        <button class="btn btn-outline" id="hlCloseBtn" type="button"><i class="fas fa-times"></i> Close</button>
+                    </div>
+                    <p style="margin:6px 0 12px;color:#555;font-size:14px;">Everyone brought in by Import Haitian Leads, grouped by state and type. Tap a card to jump to it in your main Leads list — that's where you color it, add notes, or call.</p>
+                    <div id="hlList"></div>
+                </div>
+            </div>
 
             <!-- ===== PAGE 1: TASKS ===== -->
             <div id="page-tasks" class="page active">
@@ -6794,7 +6809,53 @@
                 renderCompleted();
                 renderTodos();
                 showToast(`🇭🇹 Imported ${added} Haitian lead${added === 1 ? '' : 's'}${skipped ? ' (' + skipped + ' already in your list, skipped)' : ''}!`, 'success');
+                renderHaitianLeadsBadge();
             }
+
+            function renderHaitianLeadsBadge() {
+                const badge = document.getElementById('hlBadge');
+                if (!badge) return;
+                const n = (leads || []).filter(l => l.leadGroup).length;
+                badge.textContent = n || '';
+                badge.style.display = n ? '' : 'none';
+            }
+
+            function renderHaitianLeadsBoard() {
+                const box = document.getElementById('hlList'); if (!box) return;
+                const rows = (leads || []).filter(l => l.leadGroup);
+                if (!rows.length) { box.innerHTML = '<p style="color:#777;">No Haitian leads imported yet. Click “Import Haitian Leads” on the Lead Form, then open this board.</p>'; return; }
+                const esc = s => String(s == null ? '' : s).replace(/</g, '&lt;');
+                let html = '', prev = {};
+                rows.forEach(lead => {
+                    if (prev.leadState !== lead.leadState) html += `<div style="margin:18px 0 6px;padding:4px 0;font-weight:800;font-size:1.1rem;color:#146634;border-bottom:2px solid #146634;">${esc(lead.leadState)}</div>`;
+                    if (prev.leadState !== lead.leadState || prev.leadType !== lead.leadType) html += `<div style="margin:2px 0 8px;font-weight:700;font-size:0.8rem;color:#555;text-transform:uppercase;letter-spacing:.5px;">${esc(lead.leadType)}</div>`;
+                    prev = lead;
+                    html += `<div class="hlRow" data-lead-id="${esc(lead.id)}" style="border:1px solid #eee;border-left:6px solid #146634;border-radius:10px;padding:8px 12px;margin:6px 0;cursor:pointer;">
+                        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><b style="font-size:15px;">${esc(lead.name)}</b>${lead.contact ? `<span style="color:#146634;">${esc(lead.contact)}</span>` : ''}</div>
+                        <div style="font-size:13px;margin:3px 0;color:#444;">${lead.phone && !/^No /.test(lead.phone) ? `📞 ${esc(lead.phone)}` : ''}${lead.email && !/^No /.test(lead.email) ? ` · ✉️ ${esc(lead.email)}` : ''}</div>
+                        ${lead.comment ? `<div style="font-size:12.5px;color:#666;">${esc(lead.comment)}</div>` : ''}
+                    </div>`;
+                });
+                box.innerHTML = html;
+            }
+
+            function setupHaitianLeadsBoard() {
+                const modal = document.getElementById('hlModal'); if (!modal) return;
+                document.body.appendChild(modal);
+                document.getElementById('hlOpenBtn').addEventListener('click', () => { modal.hidden = false; renderHaitianLeadsBoard(); });
+                document.getElementById('hlCloseBtn').addEventListener('click', () => { modal.hidden = true; });
+                modal.addEventListener('click', e => { if (e.target === modal) modal.hidden = true; });
+                document.getElementById('hlList').addEventListener('click', e => {
+                    const row = e.target.closest('.hlRow'); if (!row) return;
+                    modal.hidden = true;
+                    setTimeout(() => {
+                        const card = document.querySelector(`.lead-card[data-lead-id="${row.dataset.leadId}"]`);
+                        if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); card.classList.add('lead-card-flash'); setTimeout(() => card.classList.remove('lead-card-flash'), 1600); }
+                    }, 80);
+                });
+                renderHaitianLeadsBadge();
+            }
+            setupHaitianLeadsBoard();
 
             // ----- RENDER LEADS -----
             function renderLeads() {
@@ -7191,6 +7252,7 @@
                 });
                 applyAllHighlights();
                 renderAllTextHighlights();
+                try { renderHaitianLeadsBadge(); } catch (e) {}
             }
 
             function rememberDeletedLead(leadId) {
