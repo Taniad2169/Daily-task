@@ -6626,6 +6626,7 @@
                     <button class="send-option" data-action="george" ${extraAttr} style="color:#0f766e;font-weight:700;"><i class="fas fa-gavel"></i> George</button>
                     <button class="send-option" data-action="sebastien" ${extraAttr} style="color:#6d28d9;font-weight:700;"><i class="fas fa-user-tie"></i> Sebastien</button>
                     <button class="send-option" data-action="mariska" ${extraAttr} style="color:#b5179e;font-weight:700;"><i class="fas fa-comment-dots"></i> Mariska</button>
+                    <button class="send-option" data-action="futurecall" ${extraAttr} style="color:#b45309;font-weight:700;"><i class="fas fa-calendar-check"></i> Future Call</button>
                     <button class="send-option" data-action="eva" ${extraAttr}><i class="fas fa-paper-plane"></i> Eva</button>`;
             }
 
@@ -7212,6 +7213,8 @@
                                 openVoiceAgentPicker(lead);
                             } else if (action === 'george') {
                                 doWorkpilotCall(lead, 'george', null);
+                            } else if (action === 'futurecall') {
+                                sendLeadToFutureCalls(lead);
                             }
                         });
                     });
@@ -7638,6 +7641,8 @@
                             openVoiceAgentPicker(lead);
                         } else if (action === 'george') {
                             doWorkpilotCall(lead, 'george', null);
+                        } else if (action === 'futurecall') {
+                            sendLeadToFutureCalls(lead);
                         }
                     });
                 });
@@ -9941,6 +9946,13 @@
                 var text = 'New lead routed to you from WorkPilot -- ' + name + (lead.url ? ' (' + lead.url + ')' : '') + '.\n\n' + leadServiceContext(lead);
                 openMariskaPanelIfClosed();
                 setTimeout(function(){ mariskaSendText(text); }, 350);
+            }
+            function sendLeadToFutureCalls(lead) {
+                const list = fcLoad();
+                const name = lead.companyName || lead.name || 'Lead';
+                list.push({ id: 'fc' + Date.now(), name: name, phone: lead.phone || '', email: lead.email || '', date: fcPlusMonths(1), note: leadServiceContext(lead), addedAt: new Date().toISOString() });
+                fcSave(list);
+                showToast('📅 ' + name + ' moved to Future Calls.', 'success');
             }
 function openEvaDraft(lead) {
                 if (!lead) return;
