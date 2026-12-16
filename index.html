@@ -3366,6 +3366,7 @@
             const LEAD_ORIGINS = ['', 'AI agent (Voice Studio)', 'Telemarketing call', 'Lead Prospector', 'My own call (Tania)', 'Social media', 'Referral', 'Website / inbound', 'Email', 'Other'];
             const VOICE_AGENTS = ['', 'Rebecca', 'Monica', 'George', 'Jenna', 'Jennifer', 'Alek'];
             const VS_ORIGIN = 'AI agent (Voice Studio)';
+            const SERVICE_LINES = ['', 'Compliance', 'SwanDesk AI', 'SwanDesk DIY', 'Rosie Ad with WSMN', 'Web Design', 'Sentinel DIY', 'Mache Ayisien Global'];
             const fillSelect = (sel, list, val, blank) => { sel.innerHTML = list.map(o => `<option value="${o}">${o || blank}</option>`).join(''); sel.value = val || ''; };
             fillSelect(leadFormOrigin, LEAD_ORIGINS, '', '— choose —');
             fillSelect(leadFormAgent, VOICE_AGENTS, '', '— choose agent —');
@@ -6623,6 +6624,8 @@
                     <button class="send-option" data-action="calendar" ${extraAttr}><i class="fas fa-calendar-plus"></i> Google Calendar</button>
                     ${sheets}
                     <button class="send-option" data-action="eva" ${extraAttr}><i class="fas fa-paper-plane"></i> Send to Eva</button>
+                    <button class="send-option" data-action="sebastien" ${extraAttr} style="color:#6d28d9;font-weight:700;"><i class="fas fa-user-tie"></i> Send to Sebastien</button>
+                    <button class="send-option" data-action="mariska" ${extraAttr} style="color:#b5179e;font-weight:700;"><i class="fas fa-comment-dots"></i> Send to Mariska</button>
                     <button class="send-option" data-action="voice" ${extraAttr} style="color:#1d4ed8;font-weight:700;"><i class="fas fa-phone-volume"></i> 📞 Send to Voice Studio</button>
                     <button class="send-option" data-action="tania" ${extraAttr} style="color:#b45309;font-weight:700;">📒 Move to Tania's Calls</button>
                     <button class="send-option" data-action="jenna" ${extraAttr} style="color:#2d7a03;font-weight:700;">🕵️‍♀️ Move to Jenna's Calls</button>
@@ -7011,6 +7014,18 @@
                     comboWrapper.appendChild(combo);
                     grid.appendChild(comboWrapper);
 
+                    const serviceGroup = document.createElement('div');
+                    serviceGroup.className = 'field-group';
+                    serviceGroup.dataset.hlkey = `lead-${lead.id}-serviceLine`;
+                    const serviceLabel = document.createElement('label');
+                    serviceLabel.innerHTML = '<i class="fas fa-tag"></i> What is this for?';
+                    const serviceSelect = document.createElement('select');
+                    fillSelect(serviceSelect, SERVICE_LINES, lead.serviceLine || '', '— choose —');
+                    serviceSelect.addEventListener('change', () => { lead.serviceLine = serviceSelect.value; saveToStorage(); });
+                    serviceGroup.appendChild(serviceLabel);
+                    serviceGroup.appendChild(serviceSelect);
+                    grid.appendChild(serviceGroup);
+
                     const commentGroup = document.createElement('div');
                     commentGroup.className = 'field-group comment-box';
                     commentGroup.dataset.hlkey = `lead-${lead.id}-comment`;
@@ -7188,6 +7203,10 @@
                                 lead.website = lead.website || lead.url || '';
                                 lead.myNotes = lead.myNotes || lead.comment || '';
                                 openEvaDraft(lead);
+                            } else if (action === 'sebastien') {
+                                sendLeadToSebastien(lead);
+                            } else if (action === 'mariska') {
+                                sendLeadToMariska(lead);
                             } else if (action === 'tania') {
                                 tcAdd('lead', lead);
                             } else if (action === 'jenna') {
@@ -7608,6 +7627,10 @@
                             lead.website = lead.website || lead.url || '';
                             lead.myNotes = lead.myNotes || lead.comment || '';
                             openEvaDraft(lead);
+                        } else if (action === 'sebastien') {
+                            sendLeadToSebastien(lead);
+                        } else if (action === 'mariska') {
+                            sendLeadToMariska(lead);
                         } else if (action === 'tania') {
                             tcAdd('lead', lead);
                         } else if (action === 'jenna') {
@@ -9892,7 +9915,35 @@
                     resultEl.innerHTML = reply && reply.text ? '🧑‍💼 <b>Sebastien:</b><br>' + tmEsc(reply.text).replace(/\n/g, '<br>') : '⚠️ No reply came back -- check his chat in the AI Office directly.';
                 } catch (e) { resultEl.innerHTML = '⚠️ ' + tmEsc(e.message || 'Could not reach Sebastien.'); }
             }
-            function openEvaDraft(lead) {
+                        function leadServiceContext(lead) {
+                var parts = [];
+                if (lead.serviceLine) parts.push('Type: ' + lead.serviceLine);
+                parts.push(commentWithExtras(lead));
+                return parts.filter(Boolean).join('\n');
+            }
+            async function sendLeadToSebastien(lead) {
+                var name = lead.companyName || lead.name || 'this lead';
+                var text = 'New lead routed to you from WorkPilot -- ' + name + (lead.url ? ' (' + lead.url + ')' : '') + '. Please profile this lead thoroughly -- inspect their website and social media -- then prepare the draft email, and push it to Eva to add to my Gmail (thewebswann) draft.\n\n' + leadServiceContext(lead);
+                showToast('Sending to Sebastien...', 'success');
+                try {
+                    var tok = await window.wpGmail.idToken();
+                    if (!tok) { showToast('Sign in with Google first (top of WorkPilot) to reach Sebastien.', 'error'); return; }
+                    var r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'chat', agent: 'sebastien', text: text }) });
+                    var d = await r.json().catch(function(){ return {}; });
+                    if (!r.ok) { showToast(d.error || "Sebastien couldn't be reached.", 'error'); return; }
+                    showToast('Sent to Sebastien.', 'success');
+                } catch (e) { showToast('Sebastien: ' + e.message, 'error'); }
+            }
+            function openMariskaPanelIfClosed() {
+                if (!document.getElementById('mariskaOverlay')) openMariskaPanel();
+            }
+            function sendLeadToMariska(lead) {
+                var name = lead.companyName || lead.name || 'this lead';
+                var text = 'New lead routed to you from WorkPilot -- ' + name + (lead.url ? ' (' + lead.url + ')' : '') + '.\n\n' + leadServiceContext(lead);
+                openMariskaPanelIfClosed();
+                setTimeout(function(){ mariskaSendText(text); }, 350);
+            }
+function openEvaDraft(lead) {
                 if (!lead) return;
                 // take any edits typed in the lead pop-up first
                 document.querySelectorAll('#tmLeadModalBody [data-tm-edit]').forEach(el => { lead[el.dataset.tmEdit] = el.value.trim(); });
