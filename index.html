@@ -2263,6 +2263,7 @@
                 <button class="btn btn-outline" id="fcOpenBtn" type="button" style="border-color:#c2185b;color:#c2185b;font-weight:700;"><i class="fas fa-calendar-alt"></i> Future Calls <span id="fcBadge" style="background:#c2185b;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;"></span></button>
                 <button class="btn btn-outline" id="tcOpenBtn" type="button" style="border-color:#b45309;color:#b45309;font-weight:700;">📒 Tania's Calls <span id="tcBadge" style="background:#b45309;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
                 <button class="btn btn-outline" id="jcOpenBtn" type="button" style="border-color:#3a9e05;color:#3a9e05;font-weight:700;">🕵️‍♀️ Jenna's Calls <span id="jcBadge" style="background:#3a9e05;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
+                <button class="btn btn-outline" id="ftOpenBtn" type="button" style="border-color:#7c3aed;color:#7c3aed;font-weight:700;">🎁 Free Trials <span id="ftBadge" style="background:#7c3aed;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
                 <button class="btn btn-outline" id="hlOpenBtn" type="button" style="border-color:#146634;color:#146634;font-weight:700;">🇭🇹 Haitien Leads <span id="hlBadge" style="background:#146634;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
                 <button class="btn btn-outline" id="rcOpenBtn" type="button" style="border-color:#e0117a;color:#e0117a;font-weight:700;">📞 Rebecca's Calls <span id="rcBadge" style="background:#e0117a;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
                 <button class="btn btn-outline" id="wtOpenBtn" type="button" style="border-color:#0f766e;color:#0f766e;font-weight:700;">📋 Work Tracker <span id="wtBadge" style="background:#0f766e;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
@@ -2306,6 +2307,32 @@
                         <label style="font-size:13px;color:#555;"><input type="checkbox" id="tcCsvAlso"> also put them in Tania's Calls</label>
                     </div>
                     <div id="tcList"></div>
+                </div>
+            </div>
+
+            <!-- ===== FREE TRIALS (clients trying WebSwan AI agents free for a week -- kept apart from paid leads) ===== -->
+            <div id="ftModal" hidden style="position:fixed;inset:0;background:rgba(10,25,45,.55);z-index:9999;overflow:auto;padding:16px;">
+                <div style="background:#fff;max-width:980px;margin:24px auto;border-radius:16px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.3);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <h3 style="margin:0;color:#7c3aed;">🎁 Free Trials</h3>
+                        <button class="btn btn-outline" id="ftCloseBtn" type="button"><i class="fas fa-times"></i> Close</button>
+                    </div>
+                    <p style="margin:6px 0 12px;color:#555;font-size:14px;">Clients trying WebSwan AI agents free for a week, kept apart from paid leads. Add one below, check off which agents they're trying, and mark it converted once they sign on as a paying client.</p>
+                    <div style="background:#f8f5ff;border:1px solid #ddd6fe;border-radius:12px;padding:12px;margin-bottom:14px;display:grid;gap:8px;grid-template-columns:1fr 1fr;">
+                        <input id="ftName" placeholder="Business / client name" style="padding:9px;border:1px solid #ccd;border-radius:8px;grid-column:1/-1;">
+                        <input id="ftPhone" placeholder="Phone" style="padding:9px;border:1px solid #ccd;border-radius:8px;">
+                        <input id="ftEmail" placeholder="Email" style="padding:9px;border:1px solid #ccd;border-radius:8px;">
+                        <input id="ftWebsite" placeholder="Website" style="padding:9px;border:1px solid #ccd;border-radius:8px;grid-column:1/-1;">
+                        <div style="grid-column:1/-1;display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:#444;">
+                            <label><input type="checkbox" id="ftAgentJennifer"> Jennifer</label>
+                            <label><input type="checkbox" id="ftAgentEva"> Eva</label>
+                            <label><input type="checkbox" id="ftAgentRosie"> Rosie</label>
+                            <label><input type="checkbox" id="ftAgentJonathan"> Jonathan</label>
+                        </div>
+                        <textarea id="ftNote" placeholder="Notes" style="padding:9px;border:1px solid #ccd;border-radius:8px;grid-column:1/-1;min-height:50px;"></textarea>
+                        <button class="btn btn-primary" id="ftAddBtn" type="button" style="grid-column:1/-1;"><i class="fas fa-plus"></i> Add free trial</button>
+                    </div>
+                    <div id="ftList"></div>
                 </div>
             </div>
 
@@ -4515,6 +4542,39 @@
             // Saved in 'webswan_future_calls' (synced with Firebase like the leads). "Called" keeps the record with doneAt, so it syncs.
             function fcLoad() { try { const a = JSON.parse(localStorage.getItem('webswan_future_calls') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
             function fcSave(list) { localStorage.setItem('webswan_future_calls', JSON.stringify(list)); scheduleFirebaseAutoSave(); renderFutureCalls(); }
+            function ftLoad() { try { const a = JSON.parse(localStorage.getItem('webswan_free_trials') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+            function ftSave(list) { localStorage.setItem('webswan_free_trials', JSON.stringify(list)); scheduleFirebaseAutoSave(); renderFreeTrials(); }
+            function renderFreeTrials() {
+                const list = ftLoad();
+                const open = list.filter(x => !x.convertedAt && !x.removedAt);
+                const badge = document.getElementById('ftBadge');
+                if (badge) { badge.textContent = open.length || ''; badge.style.display = open.length ? '' : 'none'; }
+                const box = document.getElementById('ftList'); if (!box) return;
+                const rows = list.filter(x => !x.removedAt).sort((a, b) => String(b.addedAt).localeCompare(String(a.addedAt)));
+                if (!rows.length) { box.innerHTML = '<p style="color:#777;">No free trials yet. Add one above.</p>'; return; }
+                box.innerHTML = rows.map(x => {
+                    const started = x.startedAt ? new Date(x.startedAt + 'T12:00:00') : null;
+                    const daysLeft = started ? Math.max(0, 7 - Math.floor((Date.now() - started.getTime()) / 86400000)) : '';
+                    const agentsTxt = (x.agents || []).join(', ') || 'None selected';
+                    const status = x.convertedAt
+                        ? '<span style="font-size:12px;font-weight:700;color:#1b8f3a;">✅ Converted to paid</span>'
+                        : '<span style="font-size:12px;font-weight:700;color:#7c3aed;">' + daysLeft + ' day' + (daysLeft === 1 ? '' : 's') + ' left</span>';
+                    return '<div style="border:1px solid #e2e5ea;border-radius:12px;padding:12px;margin-bottom:10px;">'
+                        + '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">'
+                        + '<b>' + fcEsc(x.name) + '</b>' + status
+                        + '</div>'
+                        + '<div style="font-size:13px;color:#555;margin:4px 0;">Trying: ' + fcEsc(agentsTxt) + '</div>'
+                        + (x.phone ? '<div style="font-size:13px;color:#555;">📞 ' + fcEsc(x.phone) + '</div>' : '')
+                        + (x.email ? '<div style="font-size:13px;color:#555;">✉️ ' + fcEsc(x.email) + '</div>' : '')
+                        + (x.website ? '<div style="font-size:13px;color:#555;">🌐 ' + fcEsc(x.website) + '</div>' : '')
+                        + (x.note ? '<div style="font-size:13px;color:#555;margin-top:4px;white-space:pre-wrap;">' + fcEsc(x.note) + '</div>' : '')
+                        + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">'
+                        + (!x.convertedAt ? '<button type="button" class="ftAct" data-act="convert" data-id="' + fcEsc(x.id) + '" style="font-size:12px;font-weight:700;background:#e8f7ea;color:#1b8f3a;border:1px solid #a9d9ad;border-radius:8px;padding:4px 10px;cursor:pointer;">✅ Mark converted</button>' : '')
+                        + '<button type="button" class="ftAct" data-act="remove" data-id="' + fcEsc(x.id) + '" style="font-size:12px;font-weight:700;background:#fdecec;color:#b91c1c;border:1px solid #f3b4b4;border-radius:8px;padding:4px 10px;cursor:pointer;">🗑 Remove</button>'
+                        + '</div>'
+                        + '</div>';
+                }).join('');
+            }
             function fcToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
             function fcPlusMonths(m) { const d = new Date(); d.setMonth(d.getMonth() + m); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
             function fcEsc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -4881,6 +4941,37 @@
                 renderTaniaCalls();
             }
             setupTaniaCalls();
+            function setupFreeTrials() {
+                const modal = document.getElementById('ftModal'); if (!modal) return;
+                document.body.appendChild(modal);
+                const $g = id => document.getElementById(id);
+                $g('ftOpenBtn').addEventListener('click', () => { modal.hidden = false; renderFreeTrials(); });
+                $g('ftCloseBtn').addEventListener('click', () => { modal.hidden = true; });
+                modal.addEventListener('click', e => { if (e.target === modal) modal.hidden = true; });
+                $g('ftAddBtn').addEventListener('click', () => {
+                    const name = $g('ftName').value.trim(); if (!name) { showToast('Add the business/client name first', 'error'); return; }
+                    const agents = [];
+                    if ($g('ftAgentJennifer').checked) agents.push('Jennifer');
+                    if ($g('ftAgentEva').checked) agents.push('Eva');
+                    if ($g('ftAgentRosie').checked) agents.push('Rosie');
+                    if ($g('ftAgentJonathan').checked) agents.push('Jonathan');
+                    const list = ftLoad();
+                    list.push({ id: 'ft' + Date.now(), name, phone: $g('ftPhone').value.trim(), email: $g('ftEmail').value.trim(), website: $g('ftWebsite').value.trim(), agents, note: $g('ftNote').value.trim(), startedAt: fcToday(), addedAt: new Date().toISOString() });
+                    ftSave(list);
+                    ['ftName', 'ftPhone', 'ftEmail', 'ftWebsite', 'ftNote'].forEach(id => { $g(id).value = ''; });
+                    ['ftAgentJennifer', 'ftAgentEva', 'ftAgentRosie', 'ftAgentJonathan'].forEach(id => { $g(id).checked = false; });
+                    showToast('🎁 Free trial added', 'success');
+                });
+                $g('ftList').addEventListener('click', e => {
+                    const b = e.target.closest('.ftAct'); if (!b) return;
+                    const list = ftLoad(), x = list.find(k => k.id === b.dataset.id); if (!x) return;
+                    const act = b.dataset.act;
+                    if (act === 'convert') { x.convertedAt = new Date().toISOString(); ftSave(list); showToast('✅ Marked converted to paid.', 'success'); }
+                    else if (act === 'remove') { x.removedAt = new Date().toISOString(); ftSave(list); showToast('Removed from Free Trials.', 'success'); }
+                });
+                renderFreeTrials();
+            }
+            setupFreeTrials();
             // Tania, Dec 2 2026: Workflow Color Codes cheatsheet -- every dot color in one place, read straight
             // from the same AI_COLOR_LEGEND / TC_COLORS arrays the real dots use, plus the static Highlight Key.
             (function setupColorCodesCheatsheet() {
