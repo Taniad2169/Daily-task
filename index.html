@@ -6620,19 +6620,13 @@
 
             // Menu entries shared by the lead card "Send" menu and the Completed list menu.
             function pushMenuItemsHtml(extraAttr) {
-                const sheets = SHEET_TARGETS.map(t => `<button class="send-option" data-action="sheet:${t.key}" ${extraAttr}><i class="fas fa-table"></i> Sheet: ${t.label}</button>`).join('');
-                return `<button class="send-option" data-action="task" ${extraAttr}><i class="fas fa-list-check"></i> Google Task</button>
-                    <button class="send-option" data-action="calendar" ${extraAttr}><i class="fas fa-calendar-plus"></i> Google Calendar</button>
-                    ${sheets}
-                    <button class="send-option" data-action="eva" ${extraAttr}><i class="fas fa-paper-plane"></i> Send to Eva</button>
-                    <button class="send-option" data-action="sebastien" ${extraAttr} style="color:#6d28d9;font-weight:700;"><i class="fas fa-user-tie"></i> Send to Sebastien</button>
-                    <button class="send-option" data-action="mariska" ${extraAttr} style="color:#b5179e;font-weight:700;"><i class="fas fa-comment-dots"></i> Send to Mariska</button>
-                    <button class="send-option" data-action="voice" ${extraAttr} style="color:#1d4ed8;font-weight:700;"><i class="fas fa-phone-volume"></i> 📞 Send to Voice Studio</button>
-                    <button class="send-option" data-action="tania" ${extraAttr} style="color:#b45309;font-weight:700;">📒 Move to Tania's Calls</button>
-                    <button class="send-option" data-action="jenna" ${extraAttr} style="color:#2d7a03;font-weight:700;">🕵️‍♀️ Move to Jenna's Calls</button>
-                    <button class="send-option" data-action="rachel" ${extraAttr} style="color:#a30d58;font-weight:700;">📞 Move to Rebecca's Calls</button>
-                    <button class="send-option" data-action="crm" ${extraAttr}><i class="fas fa-database"></i> Open in CRM</button>
-                    <button class="send-option" data-action="studio" ${extraAttr}><i class="fas fa-swatchbook"></i> WebSwan Studio (hot lead)</button>`;
+                return `<button class="send-option" data-action="voice" ${extraAttr} style="color:#1d4ed8;font-weight:700;"><i class="fas fa-phone-volume"></i> Dialer</button>
+                    <button class="send-option" data-action="jenna" ${extraAttr} style="color:#2d7a03;font-weight:700;">🕵️‍♀️ Jenna</button>
+                    <button class="send-option" data-action="rachel" ${extraAttr} style="color:#a30d58;font-weight:700;">📞 Rebecca</button>
+                    <button class="send-option" data-action="george" ${extraAttr} style="color:#0f766e;font-weight:700;"><i class="fas fa-gavel"></i> George</button>
+                    <button class="send-option" data-action="sebastien" ${extraAttr} style="color:#6d28d9;font-weight:700;"><i class="fas fa-user-tie"></i> Sebastien</button>
+                    <button class="send-option" data-action="mariska" ${extraAttr} style="color:#b5179e;font-weight:700;"><i class="fas fa-comment-dots"></i> Mariska</button>
+                    <button class="send-option" data-action="eva" ${extraAttr}><i class="fas fa-paper-plane"></i> Eva</button>`;
             }
 
             function openLeadInCRM(lead) {
@@ -7216,6 +7210,8 @@
                                 rcAdd('lead', lead);
                             } else if (action === 'voice') {
                                 openVoiceAgentPicker(lead);
+                            } else if (action === 'george') {
+                                doWorkpilotCall(lead, 'george', null);
                             }
                         });
                     });
@@ -7640,6 +7636,8 @@
                             rcAdd('lead', lead);
                         } else if (action === 'voice') {
                             openVoiceAgentPicker(lead);
+                        } else if (action === 'george') {
+                            doWorkpilotCall(lead, 'george', null);
                         }
                     });
                 });
