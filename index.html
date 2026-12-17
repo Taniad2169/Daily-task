@@ -8996,7 +8996,7 @@
                 if (window.WP_ROLE === 'jenna') groups.splice(0, groups.length, { list: visibleAll.filter(l => tmColorOf(l) === 'jennagreen').sort(byRank), title: '🕵️‍♀️ Your leads: open one to read the brief, add your notes, listen to your call, or check it off', color: '#2d7a03', border: '#3a9e05', hl: 'jennagreen', refresh: true });
                 // Tania, Nov 14: jump box -- type a keyword, smooth-scroll to the start of that group of leads below.
                 let html = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">'
-                    + '<input type="search" id="tmJumpInput" placeholder="Jump to: refresh, telemarketer, studio yellow/green/blue/hot, haitian leads, lavender…" style="flex:1;min-width:220px;padding:7px 10px;border:1.5px solid #ec407a;border-radius:9px;font-size:0.82rem;">'
+                    + '<input type="search" id="tmJumpInput" placeholder="Jump to: refresh, telemarketer, studio yellow/green/blue/hot, haitian leads, lavender, green/blue manual lead…" style="flex:1;min-width:220px;padding:7px 10px;border:1.5px solid #ec407a;border-radius:9px;font-size:0.82rem;">'
                     + '<button type="button" id="tmJumpBtn" class="btn btn-outline" style="border-color:#ec407a;color:#ad1457;padding:0.35rem 0.8rem;font-size:0.78rem;"><i class="fas fa-arrow-down"></i> Jump</button>'
                     + '</div>';
                 groups.forEach((g, gi) => {
@@ -9222,8 +9222,38 @@
                     return null;
                 }
                 const hlOf = (row) => { const t = row.querySelector('.item-text'); return t ? t.dataset.highlight : ''; };
+                // Tania, Dec 17 2026 ("manual leads / blue manual lead / green manual lead"): her own
+                // hand-typed Lead Form leads live in #completedContainer, color-coded with the Color Code
+                // swatches (green/blue/yellow/red/orange/teal/indigo/charcoal/crimson/lightgrey) -- a
+                // completely separate list from the telemarketing/Voice Studio rows above, so the jump
+                // box never found them before. This searches that list too, without touching anything
+                // the jump box already did for telemarketing/Voice Studio rows.
+                const manualRows = Array.from(document.querySelectorAll('#completedContainer .completed-item'));
+                function findManualRow(predicate) {
+                    for (const row of manualRows) {
+                        const textEl = row.querySelector('.item-text[data-lead-id]');
+                        if (!textEl) continue; // skip To-Do rows -- no lead behind them
+                        const lead = (typeof leads !== 'undefined' ? leads : []).find(l => String(l.id) === String(textEl.dataset.leadId));
+                        if (lead && predicate(lead, row)) return row;
+                    }
+                    return null;
+                }
+                function manualColorInQuery() {
+                    if (/light\s*gr[ae]y/.test(q)) return 'lightgrey';
+                    const words = ['green', 'blue', 'yellow', 'red', 'orange', 'teal', 'indigo', 'charcoal', 'crimson'];
+                    for (const w of words) { if (new RegExp('\\b' + w + '\\b').test(q)) return w; }
+                    return '';
+                }
                 let target = null, label = 'matching';
-                if (/haitian/.test(q)) { target = findRow(l => isHaitianLead(l)); label = 'Haitian'; }
+                if (/manual/.test(q)) {
+                    const color = manualColorInQuery();
+                    const wantHaitian = /haitian/.test(q);
+                    target = findManualRow((l, row) => (!color || hlOf(row) === color) && (!wantHaitian || isHaitianLead(l)));
+                    label = (wantHaitian ? 'Haitian ' : '') + (color ? color + ' ' : '') + 'manual';
+                }
+                // Tania, Dec 17 2026: if a Haitian lead isn't in the telemarketing/Voice Studio rows, check
+                // her manual leads too before giving up -- it may well be a hand-typed one instead.
+                else if (/haitian/.test(q)) { target = findRow(l => isHaitianLead(l)) || findManualRow(l => isHaitianLead(l)); label = 'Haitian'; }
                 // Tania, Dec 2 2026 ("i pushed to lavender and can't locate them"): lavender leads carry the
                 // 'lavender' or isAI's own renamed-but-equivalent highlight key, same regardless of whether the
                 // lead is a telemarketing or an AI-call row -- reading the row's own rendered highlight (same
