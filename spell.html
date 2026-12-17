@@ -236,7 +236,7 @@ button { font: inherit; cursor: pointer; }
   var gi = 0, game = GAMES[0], WORD = game.word, L = WORD.length;
   ping({ event: "game_open", game: game.id });
   var level = 0, n = 5, marks = [], markAt = {}, path = [], dragging = false;
-  var t0 = 0, timer = null, elapsed = 0, solved = false, busy = false;
+  var t0 = 0, timer = null, elapsed = 0, solved = false, busy = false, watching = false;
   var NS = "http://www.w3.org/2000/svg";
 
   function key(r, c) { return r + "," + c; }
@@ -402,9 +402,9 @@ button { font: inherit; cursor: pointer; }
   }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   async function show() {
-    if (busy) return; reset(); busy = true; var sol = game.puzzles[level].solution;
+    if (busy) return; reset(); busy = true; watching = true; var sol = game.puzzles[level].solution;
     for (var i = 0; i < sol.length; i++) { path = sol.slice(0, i + 1); render(); await sleep(i === 0 ? 500 : 230); }
-    busy = false;
+    watching = false; busy = false;
   }
 
   function fillWin() {
@@ -444,10 +444,10 @@ button { font: inherit; cursor: pointer; }
   function win() {
     solved = true; stopTimer();
     var secs = Math.max(1, Math.round(elapsed));
-    if (elapsed > 0) ping({ event: "game_win", game: game.id, level: level + 1 });
+    if (elapsed > 0 && !watching) ping({ event: "game_win", game: game.id, level: level + 1 }); // Dec 17 2026: "Watch it solved" sets watching=true so demo playback never counts as a real win
     var msg = document.getElementById("winMsg");
     var prev = +store(bestKey());
-    if (path.length && elapsed > 0 && (!prev || secs < prev)) { store(bestKey(), String(secs)); showBest(); }
+    if (path.length && elapsed > 0 && !watching && (!prev || secs < prev)) { store(bestKey(), String(secs)); showBest(); }
     msg.textContent = elapsed > 0 ? ("Solved in " + fmt(secs) + ". Every square filled, every letter in order.") : "Every square filled, every letter in order.";
     document.getElementById("again").textContent = level < game.puzzles.length - 1 ? "Next puzzle" : "Play again";
     fillWin();
