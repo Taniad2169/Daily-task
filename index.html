@@ -9245,7 +9245,7 @@
                     return '';
                 }
                 let target = null, label = 'matching';
-                if (/manual/.test(q)) {
+                if (/manual|manuel/.test(q)) {
                     const color = manualColorInQuery();
                     const wantHaitian = /haitian/.test(q);
                     target = findManualRow((l, row) => (!color || hlOf(row) === color) && (!wantHaitian || isHaitianLead(l)));
