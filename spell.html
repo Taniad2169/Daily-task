@@ -276,7 +276,7 @@ button { font: inherit; cursor: pointer; }
     gi = i; game = GAMES[i]; WORD = game.word; L = WORD.length;
     Array.prototype.forEach.call(gamesEl.children, function (b, k) { b.setAttribute("aria-pressed", k === i ? "true" : "false"); });
     document.getElementById("gameTitle").innerHTML = "Spell <span>" + esc(game.name) + "</span>";
-    document.getElementById("how").innerHTML = "Drag one line from the first <b>" + WORD[0] + "</b> to the last <b>" + WORD[L - 1] + "</b>. Touch the letters in order and fill every square.";
+    document.getElementById("how").innerHTML = "Tap the first letter <b>" + WORD[0] + "</b> to start, then draw one line to the next letters in order to spell <b>" + WORD + "</b> and win. Touch every letter in order and fill every square.";
     document.title = "Spell " + game.name;
     buildLetters(); level = lv || 0; buildLevels(); load(level);
   }
