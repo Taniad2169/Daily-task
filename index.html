@@ -2534,13 +2534,13 @@
                 <div id="wpLeadsEnd"></div>
 
                 <div class="todo-section">
-                    <h3><i class="fas fa-tasks" style="color:#0077b6;"></i> Personal To-Do <span style="font-weight:400;font-size:0.75rem;color:#2c7da0;">(250 words max)</span></h3>
+                    <h3><i class="fas fa-tasks" style="color:#0077b6;"></i> Personal To-Do <span style="font-weight:400;font-size:0.75rem;color:#2c7da0;">(500 characters max per task - click a task to add more)</span></h3>
                     <div id="todoContainer"></div>
                     <div class="todo-input-group">
-                        <input type="text" id="todoInput" placeholder="Add a personal task..." maxlength="250" />
+                        <input type="text" id="todoInput" placeholder="Add a personal task..." maxlength="500" />
                         <button class="btn btn-primary" id="addTodoBtn"><i class="fas fa-plus"></i> Add</button>
                     </div>
-                    <div class="word-counter" id="todoWordCount">0 / 250 words</div>
+                    <div class="word-counter" id="todoWordCount">0 / 500 characters</div>
                 </div>
 
                 <!-- ===== BRIEFING SECTION ===== -->
@@ -3466,9 +3466,9 @@
             }
 
             function updateTodoWordCounter() {
-                const words = countWords(todoInput.value);
-                todoWordCount.textContent = `${words} / 250 words`;
-                todoWordCount.style.color = words > 250 ? '#b22222' : '#2c7da0';
+                const chars = todoInput.value.length;
+                todoWordCount.textContent = `${chars} / 500 characters`;
+                todoWordCount.style.color = chars > 500 ? '#b22222' : '#2c7da0';
             }
 
             function updateLeadFormWordCounter() {
@@ -7498,6 +7498,45 @@
                 }
             }
 
+            // Tania, Dec 18 2026: click a task to add more to it (up to 500 characters). Enter saves, Shift+Enter is a new line,
+            // Esc cancels, and clicking away saves. A finished task stays read-only.
+            function startEditTodo(todo, span) {
+                if (!todo || todo.completed || span.dataset.editing) return;
+                span.dataset.editing = '1';
+                const wrap = document.createElement('div');
+                wrap.style.cssText = 'flex:1;min-width:0;';
+                const ta = document.createElement('textarea');
+                ta.value = todo.text;
+                ta.maxLength = 500;
+                ta.rows = Math.min(8, Math.max(3, Math.ceil(todo.text.length / 60) + 1));
+                ta.setAttribute('aria-label', 'Edit this task');
+                ta.style.cssText = 'width:100%;box-sizing:border-box;padding:8px 10px;border:1.5px solid #339cde;border-radius:10px;font:inherit;font-size:.95rem;color:#2d3748;resize:vertical;';
+                const cnt = document.createElement('div');
+                cnt.style.cssText = 'text-align:right;font-size:.75rem;color:#2c7da0;margin-top:2px;';
+                const upd = () => { cnt.textContent = ta.value.length + ' / 500 characters - Enter to save, Esc to cancel'; cnt.style.color = ta.value.length >= 500 ? '#b22222' : '#2c7da0'; };
+                upd();
+                ta.addEventListener('input', upd);
+                let done = false;
+                const finish = (save) => {
+                    if (done) return; done = true;
+                    if (save) {
+                        const t = ta.value.trim();
+                        if (!t) { showToast('A task cannot be empty. Use the ✕ to delete it.', 'error'); }
+                        else if (t !== todo.text) { todo.text = t.slice(0, 500); saveToStorage(); showToast('✏️ Task updated', 'success'); }
+                    }
+                    renderTodos();
+                };
+                ta.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); finish(true); }
+                    else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+                });
+                ta.addEventListener('blur', () => finish(true));
+                wrap.appendChild(ta); wrap.appendChild(cnt);
+                span.replaceWith(wrap);
+                ta.focus();
+                ta.setSelectionRange(ta.value.length, ta.value.length);
+            }
+
             function renderTodos() {
                 if (!todoContainer) return;
                 todoContainer.innerHTML = '';
@@ -7523,6 +7562,13 @@
                     textSpan.className = 'todo-text';
                     if (todo.completed) textSpan.classList.add('done');
                     textSpan.textContent = todo.text;
+                    textSpan.style.whiteSpace = 'pre-wrap';
+                    textSpan.style.wordBreak = 'break-word';
+                    if (!todo.completed) {
+                        textSpan.style.cursor = 'text';
+                        textSpan.title = 'Click to edit or add more (500 characters max)';
+                        textSpan.addEventListener('click', () => startEditTodo(todo, textSpan));
+                    }
 
                     const deleteBtn = document.createElement('button');
                     deleteBtn.className = 'todo-delete';
@@ -7602,8 +7648,8 @@
                     showToast('Please enter a task.', 'error');
                     return;
                 }
-                if (countWords(text) > 250) {
-                    showToast('Task exceeds 250 words limit!', 'error');
+                if (text.length > 500) {
+                    showToast('Task exceeds the 500 character limit!', 'error');
                     return;
                 }
 
