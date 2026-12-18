@@ -235,6 +235,7 @@ button { font: inherit; cursor: pointer; }
   var winEl = document.getElementById("win");
   var gi = 0, game = GAMES[0], WORD = game.word, L = WORD.length;
   ping({ event: "game_open", game: game.id });
+  var playPinged = {};
   var level = 0, n = 5, marks = [], markAt = {}, path = [], dragging = false;
   var t0 = 0, timer = null, elapsed = 0, solved = false, busy = false, watching = false;
   var NS = "http://www.w3.org/2000/svg";
@@ -365,6 +366,9 @@ button { font: inherit; cursor: pointer; }
   }
   board.addEventListener("pointerdown", function (e) {
     if (solved || busy) return; var cell = cellAt(e); if (!cell) return;
+    // Dec 18 2026 ("anyone that clicked on the letters of the puzzle even if they didn't get it right"): one ping the first time a
+    // visitor touches the board for each game, right or wrong, so the numbers count real players and not just page loads.
+    if (!playPinged[game.id]) { playPinged[game.id] = 1; ping({ event: "game_play", game: game.id }); }
     e.preventDefault(); try { board.setPointerCapture(e.pointerId); } catch (x) {}
     dragging = true;
     if (!path.length) { if (same(cell, marks[0])) { path = [cell]; startTimer(); } else flash(marks[0]); }
