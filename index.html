@@ -7458,6 +7458,46 @@
                 renderTodos();
             }
 
+            // Tania, Dec 18 2026: "Send to" on every Personal To-Do item -- pick a teammate, they get the task through the same
+            // team chat Dispatch uses, do it, and report to Mariska (her green dot) when it is finished. Jonathan's chat key is
+            // "linda" and Kobe's is "sdr" in the AI Office; Claudie Boo is "claude". Mariska is named in the message on purpose:
+            // the team function only lets an agent write to Mariska when Tania's own message names her.
+            const TODO_SEND_AGENTS = [
+                ['mariska', 'Mariska'], ['eva', 'Eva'], ['sebastien', 'Sebastien'], ['linda', 'Jonathan'],
+                ['sentinel', 'Sentinel'], ['clara', 'Clara'], ['claude', 'Claudie Boo'], ['gips', 'Gips'],
+                ['sdr', 'Kobe'], ['dispatch', 'Dispatch'], ['rachel', 'Rachel']
+            ];
+            const todoSending = {};
+            async function sendTodoToAgent(todoId, agentKey) {
+                const todo = todos.find(t => t.id === todoId);
+                const pick = TODO_SEND_AGENTS.find(a => a[0] === agentKey);
+                if (!todo || !pick || todoSending[todoId]) return;
+                const name = pick[1];
+                todoSending[todoId] = true;
+                renderTodos();
+                try {
+                    const tok = window.wpGmail && await window.wpGmail.idToken();
+                    if (!tok) { showToast('Sign in with Google first (top of WorkPilot) to send a task.', 'error'); return; }
+                    const text = agentKey === 'mariska'
+                        ? 'TASK FROM MY WORKPILOT PERSONAL TO-DO (from Tania): ' + todo.text + '\n\nPlease handle this now and tell me when it is done.'
+                        : 'TASK FROM MY WORKPILOT PERSONAL TO-DO (from Tania): ' + todo.text + '\n\nPlease do this now and tell me what you did. When it is finished, send a short status update to Mariska saying it is complete so she can notify me (end your reply with a line that starts "TO MARISKA:").';
+                    const r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'chat', agent: agentKey, text }) });
+                    const d = await r.json().catch(() => ({}));
+                    if (!r.ok) { showToast(d.error || (name + ' could not take this task just now.'), 'error'); return; }
+                    const reply = (d.messages || []).slice(-1)[0];
+                    todo.sentTo = name;
+                    todo.sentAt = new Date().toLocaleString();
+                    todo.sentReply = reply && reply.text ? String(reply.text).replace(/\s+/g, ' ').trim().slice(0, 240) : '';
+                    saveToStorage();
+                    showToast('📤 Sent to ' + name + (agentKey === 'mariska' ? '.' : ' -- they will report to Mariska when it is done.'), 'success');
+                } catch (e) {
+                    showToast('Send to ' + name + ': ' + (e && e.message ? e.message : 'something went wrong'), 'error');
+                } finally {
+                    delete todoSending[todoId];
+                    renderTodos();
+                }
+            }
+
             function renderTodos() {
                 if (!todoContainer) return;
                 todoContainer.innerHTML = '';
@@ -7493,6 +7533,26 @@
 
                     div.appendChild(checkbox);
                     div.appendChild(textSpan);
+                    if (todo.sentTo) {
+                        const badge = document.createElement('span');
+                        badge.className = 'todo-sent-badge';
+                        badge.textContent = '→ ' + todo.sentTo + ' ✓';
+                        badge.title = 'Sent to ' + todo.sentTo + (todo.sentAt ? ' on ' + todo.sentAt : '') + (todo.sentReply ? '\n\n' + todo.sentReply : '');
+                        badge.style.cssText = 'font-size:.72rem;font-weight:700;color:#0b6b3a;background:#e3f6ea;border:1px solid #a8dcb9;border-radius:999px;padding:2px 8px;margin-left:8px;white-space:nowrap;';
+                        div.appendChild(badge);
+                    }
+                    if (!todo.completed) {
+                        const sendSel = document.createElement('select');
+                        sendSel.className = 'todo-send-select';
+                        sendSel.setAttribute('aria-label', 'Send this task to a teammate');
+                        sendSel.title = 'Send this task to a teammate. They will do it and report to Mariska when it is finished.';
+                        sendSel.style.cssText = 'margin-left:8px;padding:4px 8px;border:1.5px solid #339cde;border-radius:999px;background:#fff;color:#1f6fa3;font-weight:700;font-size:.8rem;cursor:pointer;max-width:130px;';
+                        const sending = !!todoSending[todo.id];
+                        sendSel.disabled = sending;
+                        sendSel.innerHTML = '<option value="">' + (sending ? 'Sending…' : '📤 Send to') + '</option>' + TODO_SEND_AGENTS.map(a => '<option value="' + a[0] + '">' + a[1] + '</option>').join('');
+                        sendSel.addEventListener('change', () => { const v = sendSel.value; if (v) sendTodoToAgent(todo.id, v); });
+                        div.appendChild(sendSel);
+                    }
                     div.appendChild(deleteBtn);
                     todoContainer.appendChild(div);
                 });
