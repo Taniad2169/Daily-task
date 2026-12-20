@@ -8444,7 +8444,7 @@
                     + '<div><h3 style="margin:0;color:#b5179e;font-size:1.05rem;"><i class="fas fa-bullseye"></i> Mitsouko</h3><p style="margin:2px 0 0;font-size:.75rem;color:#64748b;">SwanDesk Mitsouko · ad angle, CTA &amp; content brief</p></div>'
                     + '<button type="button" id="mitsoukoClose" style="border:none;background:none;font-size:1.4rem;cursor:pointer;color:#64748b;" aria-label="Close">×</button></div>'
                     + '<a href="https://swandesk-mitsouko.onrender.com" target="_blank" rel="noopener" style="display:block;margin:0 16px 10px;font-size:.78rem;color:#b5179e;font-weight:700;text-decoration:none;">Rather not chat? Open the real add-brand form</a>'
-                    + '<div id="mitsoukoMsgs" style="flex:1;overflow:auto;padding:14px 16px;"><p style="color:#94a3b8;font-size:.85rem;">Ask her to pull a lead and draft an ad for them, or paste a business\'s site and ask for the angle. She hands you a brief -- open the real SwanDesk Mitsouko app (🎯 Mitsouko button) to actually create the ad.</p></div>'
+                    + '<div id="mitsoukoMsgs" role="log" aria-live="polite" aria-label="Conversation with Mitsouko" style="flex:1;overflow:auto;padding:14px 16px;"><p style="color:#94a3b8;font-size:.85rem;">Ask her to pull a lead and draft an ad for them, or paste a business\'s site and ask for the angle. She hands you a brief -- open the real SwanDesk Mitsouko app (🎯 Mitsouko button) to actually create the ad.</p></div>'
                     + '<div id="mitsoukoChips" style="display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 0;border-top:1px solid #f3d7ec;">'
                     + [['🎯 Pull a lead','Pull this lead and draft me an ad: '],['📣 Ad angle','What\'s the ad angle for: '],['✍️ Content brief','Write me a content brief for: ']].map(function (c) { return '<button type="button" class="mitsoukoChip" data-t="' + c[1].replace(/"/g, '&quot;') + '" style="border:1px solid #f0c4e4;background:#fdf1f9;color:#b5179e;border-radius:14px;padding:4px 10px;font-size:.78rem;font-weight:600;cursor:pointer;">' + c[0] + '</button>'; }).join('')
                     + '</div>'
@@ -8453,11 +8453,12 @@
                     + '<input type="file" id="mitsoukoFileInput" style="display:none;">'
                     + '<button type="button" id="mitsoukoFileBtn" title="Attach a file (logo, screenshot, notes)" style="border:1px solid #f0c4e4;background:#fff;color:#b5179e;border-radius:10px;width:40px;height:40px;cursor:pointer;">📎</button>'
                     + '<button type="button" id="mitsoukoMicBtn" title="Talk to her" style="border:1px solid #f0c4e4;background:#fff;color:#b5179e;border-radius:10px;width:40px;height:40px;cursor:pointer;">🎤</button>'
-                    + '<textarea id="mitsoukoInput" placeholder="Ask Mitsouko…" style="flex:1;resize:none;min-height:40px;max-height:120px;border:1px solid #f0c4e4;border-radius:10px;padding:9px 11px;font:inherit;font-size:.88rem;"></textarea>'
-                    + '<button type="button" id="mitsoukoSendBtn" style="border:none;background:#b5179e;color:#fff;border-radius:10px;padding:0 16px;height:40px;font-weight:700;cursor:pointer;">Send</button></div></div>';
+                    + '<textarea id="mitsoukoInput" aria-label="Message Mitsouko" placeholder="Ask Mitsouko…" style="flex:1;resize:none;min-height:40px;max-height:120px;border:1px solid #f0c4e4;border-radius:10px;padding:9px 11px;font:inherit;font-size:.88rem;"></textarea>'
+                    + '<button type="button" id="mitsoukoSendBtn" aria-label="Send message to Mitsouko" style="border:none;background:#b5179e;color:#fff;border-radius:10px;padding:0 16px;height:40px;font-weight:700;cursor:pointer;">Send</button></div></div>';
                 document.body.appendChild(ov);
                 ov.querySelectorAll('.mitsoukoChip').forEach(function (b) { b.onclick = function () { var ta = document.getElementById('mitsoukoInput'); if (ta) { ta.value = b.getAttribute('data-t'); ta.focus(); } }; });
                 ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
+                ov.addEventListener('keydown', (e) => { if (e.key === 'Escape') ov.remove(); });
                 document.getElementById('mitsoukoClose').onclick = () => ov.remove();
                 document.getElementById('mitsoukoMsgs').addEventListener('click', (e) => { const b = e.target.closest('.mitsoukoPlay'); if (b) mitsoukoSpeakFree(mitsoukoMsgTexts[+b.dataset.idx]); const v = e.target.closest('.mitsoukoToVM'); if (v) mitsoukoSendToVideoMaker(mitsoukoMsgTexts[+v.dataset.idx]); });
                 document.getElementById('mitsoukoFileClearBtn').onclick = mitsoukoClearFile;
