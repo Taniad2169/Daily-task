@@ -8327,7 +8327,35 @@
             function mitsoukoBubble(text, mine) {
                 return '<div style="margin:8px 0;display:flex;' + (mine ? 'justify-content:flex-end;' : 'justify-content:flex-start;') + '">'
                     + '<div style="max-width:82%;padding:8px 12px;border-radius:12px;font-size:.88rem;line-height:1.4;white-space:pre-wrap;' + (mine ? 'background:#b5179e;color:#fff;border-bottom-right-radius:3px;' : 'background:#fbeef8;color:#1b0e18;border-bottom-left-radius:3px;') + '">' + mitsoukoEsc(text)
-                    + (mine ? '' : ' <button type="button" class="mitsoukoPlay" data-idx="' + (mitsoukoMsgTexts.push(text) - 1) + '" title="Hear this out loud (free, using this browser\'s own voice)" style="border:none;background:none;cursor:pointer;color:#b5179e;vertical-align:-2px;">🔊</button>') + '</div></div>';
+                    + (mine ? '' : ' <button type="button" class="mitsoukoPlay" data-idx="' + (mitsoukoMsgTexts.push(text) - 1) + '" title="Hear this out loud (free, using this browser\'s own voice)" style="border:none;background:none;cursor:pointer;color:#b5179e;vertical-align:-2px;">🔊</button>'
+                        + (/SCENE\s*\d+/i.test(text) ? '<div style="margin-top:8px;"><button type="button" class="mitsoukoToVM" data-idx="' + (mitsoukoMsgTexts.length - 1) + '" title="Opens Video Maker with this script already cut into scenes" style="border:none;background:#b5179e;color:#fff;border-radius:8px;padding:6px 10px;font-weight:700;font-size:.8rem;cursor:pointer;">🎬 Send to Video Maker</button></div>' : '')) + '</div></div>';
+            }
+            // Tania, Dec 19 2026: "fix mitsouko" so her script becomes a real video. She cannot render video in chat, but Video Maker can,
+            // and it already turns a script into scenes. So: pull the spoken line (or on-screen line) of each SCENE out of her answer,
+            // leave it for Video Maker in localStorage (same site, so it can read it), and open Video Maker -- it fills the script box
+            // and presses "Make scenes" by itself. Nothing is sent anywhere and nothing is published.
+            function mitsoukoScriptFromText(text) {
+                const blocks = String(text || '').split(/\n(?=[#*\s-]*SCENE\s*\d+)/i).filter(b => /SCENE\s*\d+/i.test(b));
+                const clean = (x) => String(x || '').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
+                const lines = []; let cta = '';
+                blocks.forEach(function (b) {
+                    const voice = (b.match(/Voice[^\n:]*:([^\n]*)/i) || [])[1] || '';
+                    const screen = (b.match(/On-screen text[^\n:]*:([^\n]*)/i) || [])[1] || '';
+                    const quoted = voice.match(/["\u201c]([^"\u201d]+)["\u201d]/g);
+                    let line = quoted ? quoted[quoted.length - 1].replace(/["\u201c\u201d]/g, '') : voice;
+                    line = clean(line); if (!line || /^\(?optional/i.test(line)) line = clean(screen.replace(/["\u201c\u201d]/g, ''));
+                    if (line) lines.push(line);
+                    const tag = clean(b).match(/The WebSwan\s*[\u2014-]+\s*where your business takes flight/i);
+                    if (tag) cta = 'The WebSwan \u2014 where your business takes flight \u2708\uFE0F';
+                });
+                return { script: lines.join('\n\n'), cta: cta, count: lines.length };
+            }
+            function mitsoukoSendToVideoMaker(text) {
+                const r = mitsoukoScriptFromText(text);
+                if (!r.count) { alert('I could not find scenes in that answer. Ask Mitsouko for a scene-by-scene script first.'); return; }
+                try { localStorage.setItem('wsvm-handoff', JSON.stringify({ script: r.script, cta: r.cta, at: Date.now() })); }
+                catch (e) { alert('This browser would not let me pass the script across (storage is blocked). Copy it from the chat instead.'); return; }
+                window.open('video-maker/', '_blank');
             }
             function mitsoukoRenderMsgs(list) {
                 const box = document.getElementById('mitsoukoMsgs'); if (!box) return;
@@ -8431,7 +8459,7 @@
                 ov.querySelectorAll('.mitsoukoChip').forEach(function (b) { b.onclick = function () { var ta = document.getElementById('mitsoukoInput'); if (ta) { ta.value = b.getAttribute('data-t'); ta.focus(); } }; });
                 ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
                 document.getElementById('mitsoukoClose').onclick = () => ov.remove();
-                document.getElementById('mitsoukoMsgs').addEventListener('click', (e) => { const b = e.target.closest('.mitsoukoPlay'); if (b) mitsoukoSpeakFree(mitsoukoMsgTexts[+b.dataset.idx]); });
+                document.getElementById('mitsoukoMsgs').addEventListener('click', (e) => { const b = e.target.closest('.mitsoukoPlay'); if (b) mitsoukoSpeakFree(mitsoukoMsgTexts[+b.dataset.idx]); const v = e.target.closest('.mitsoukoToVM'); if (v) mitsoukoSendToVideoMaker(mitsoukoMsgTexts[+v.dataset.idx]); });
                 document.getElementById('mitsoukoFileClearBtn').onclick = mitsoukoClearFile;
                 document.getElementById('mitsoukoFileBtn').onclick = mitsoukoPickFile;
                 document.getElementById('mitsoukoFileInput').onchange = mitsoukoOnFile;

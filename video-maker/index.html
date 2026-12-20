@@ -1625,7 +1625,20 @@ if (saved) {
   scenes = (saved.scenes || []).map(s => ({ text: s.text, dur: s.dur, media: null, avatarId: s.avatarId || "", action: s.action || "", cap: s.cap || "", trans: s.trans || "" }));
 }
 setBrandDefaults(false); renderScenes();
-document.fonts.load("900 40px Montserrat").finally(() => { setSize(); });
+document.fonts.load("900 40px Montserrat").finally(() => {
+  setSize();
+  // Mitsouko (WorkPilot) hands a script over here (Tania, Dec 19 2026): fill the script box and cut it into scenes, once, if fresh.
+  try {
+    const ho = store.get("handoff");
+    if (ho && ho.script && Date.now() - (ho.at || 0) < 10 * 60 * 1000) {
+      localStorage.removeItem("wsvm-handoff");
+      $("script").value = ho.script;
+      if (ho.cta) $("cta").value = ho.cta;
+      makeScenes();
+      status("Mitsouko's script is in: " + scenes.length + " scenes ready. Add your photo and logo, then press Play.");
+    }
+  } catch (e) {}
+});
 logo.onload = () => drawAt(0);
 })();
 </script>
