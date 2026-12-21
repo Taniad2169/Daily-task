@@ -1576,6 +1576,7 @@
         [data-highlight="lightgrey"] { background: #d4d9e0 !important; box-shadow: inset 0 0 0 2px #9aa2ad; color: #374151 !important; }
         [data-highlight="lightgreen"] { background: #bfe3c4 !important; box-shadow: inset 0 0 0 2px #7cc08a; color: #15381d !important; }
         [data-highlight="jennagreen"] { background: #3a9e05 !important; box-shadow: inset 0 0 0 2px #2d7a03; color: #ffffff !important; }
+        [data-highlight="dpurple"] { background: #8e24aa !important; box-shadow: inset 0 0 0 2px #6a1b9a; color: #ffffff !important; } /* Tania, Dec 21 2026: purple = a lead that came from Dispatch / Tatiana cold email outreach */
         [data-highlight="rachelpink"] { background: #e0117a !important; box-shadow: inset 0 0 0 2px #a30d58; color: #ffffff !important; }
         [data-highlight="investor"] { background: #92400e !important; box-shadow: inset 0 0 0 2px #6b2f0a; color: #ffffff !important; } /* Tania, Nov 27: Tania's Investors field in Tania's Calls -- amber-brown, distinct from Mariska's purple */
         .tm-lead-done { border-left: 4px solid #1b8f3a; opacity: 0.78; }
@@ -1593,11 +1594,13 @@
         [data-highlight="green"] input, [data-highlight="green"] textarea, [data-highlight="green"] label,
         [data-highlight="blue"] input, [data-highlight="blue"] textarea, [data-highlight="blue"] label,
         [data-highlight="teal"] input, [data-highlight="teal"] textarea, [data-highlight="teal"] label,
-        [data-highlight="indigo"] input, [data-highlight="indigo"] textarea, [data-highlight="indigo"] label { color: #ffffff !important; background: rgba(255,255,255,0.15) !important; }
+        [data-highlight="indigo"] input, [data-highlight="indigo"] textarea, [data-highlight="indigo"] label,
+        [data-highlight="dpurple"] input, [data-highlight="dpurple"] textarea, [data-highlight="dpurple"] label { color: #ffffff !important; background: rgba(255,255,255,0.15) !important; }
         [data-highlight="green"] input, [data-highlight="green"] textarea,
         [data-highlight="blue"] input, [data-highlight="blue"] textarea,
         [data-highlight="teal"] input, [data-highlight="teal"] textarea,
-        [data-highlight="indigo"] input, [data-highlight="indigo"] textarea { color: #0a1e2f !important; background: rgba(255,255,255,0.92) !important; }
+        [data-highlight="indigo"] input, [data-highlight="indigo"] textarea,
+        [data-highlight="dpurple"] input, [data-highlight="dpurple"] textarea { color: #0a1e2f !important; background: rgba(255,255,255,0.92) !important; }
         .hl-selecting {
             outline: 2px dashed #0077b6 !important;
             outline-offset: 3px;
@@ -2210,6 +2213,7 @@
                     <button class="btn btn-outline" id="chatgptSendBtn" style="border-color:#10a37f;color:#087d61;"><i class="fas fa-comment-dots"></i> ChatGPT</button>
                     <button class="btn btn-gemini" id="geminiSendBtn"><i class="fas fa-robot"></i> Gemini</button>
                     <button class="btn btn-claude" id="claudeSendBtn"><i class="fas fa-brain"></i> Claude</button>
+                    <button class="btn btn-outline" id="coldCrmBtn" style="border-color:#8e24aa;color:#6a1b9a;" title="Every cold email Tatiana, Dispatch or Kobe had Eva draft: tick the ones to push into WorkPilot (purple), then assign them to a call"><i class="fas fa-envelope-open-text"></i> Cold email CRM</button>
                     <a class="btn btn-outline" href="https://www.perplexity.ai/" target="_blank" rel="noopener noreferrer" style="border-color:#20808d;color:#176670;" title="Open Perplexity AI in a new tab"><i class="fas fa-search"></i> Perplexity AI</a>
                     <a class="btn btn-outline" href="https://chat.deepseek.com/sign_in" target="_blank" rel="noopener noreferrer" style="border-color:#4d6bfe;color:#3552d6;" title="Open DeepSeek in a new tab"><i class="fas fa-water"></i> DeepSeek</a>
                     <a class="btn btn-outline" href="https://taniad2169.github.io/Mache-Aytien-Global-Application/" target="_blank" rel="noopener noreferrer" style="border-color:#074f94;color:#074f94;" title="Open The WebSwan / Mache Aytien Global application in a new tab"><i class="fas fa-file-signature"></i> Mache Aytien Application</a>
@@ -2805,6 +2809,7 @@
             <button class="hl-swatch" data-color="indigo" style="background:#5c69f2;" title="Prepare Audit"></button>
             <button class="hl-swatch" data-color="charcoal" style="background:#36454f;" title="Borderline grey area — decide if I'll call"></button>
             <button class="hl-swatch" data-color="crimson" style="background:#911e1a;" title="Deep Red (#911e1a)"></button>
+            <button class="hl-swatch" data-color="dpurple" style="background:#8e24aa;" title="Purple: Dispatch cold email lead"></button>
         </div>
         <button class="btn btn-outline" id="highlightModeBtn" style="border-color:#0077b6;" title="Switch between highlighting a whole field or just the text you select inside it"><i class="fas fa-toggle-off"></i> Whole Field</button>
         <button class="btn btn-primary" id="highlightMainBtn"><i class="fas fa-highlighter"></i> Highlight</button>
@@ -3392,7 +3397,7 @@
             const LEAD_WORDS = 3000, LEAD_CHARS = 22500; // Tania, Nov 14: 3000 words for Lead comment and My notes (Tania)
             const SCRIPT_CHARS = 1000; // Tania, Nov 19: call-script box under the comment box, every lead regardless of origin
             // Where a lead started, for statistics. "AI agent (Voice Studio)" also records which agent.
-            const LEAD_ORIGINS = ['', 'AI agent (Voice Studio)', 'Telemarketing call', 'Lead Prospector', 'My own call (Tania)', 'Social media', 'Referral', 'Website / inbound', 'Email', 'Other'];
+            const LEAD_ORIGINS = ['', 'AI agent (Voice Studio)', 'Telemarketing call', 'Lead Prospector', 'My own call (Tania)', 'Social media', 'Referral', 'Website / inbound', 'Email', 'Dispatch cold email', 'Other'];
             const VOICE_AGENTS = ['', 'Rebecca', 'Monica', 'George', 'Jenna', 'Jennifer', 'Alek'];
             const VS_ORIGIN = 'AI agent (Voice Studio)';
             const SERVICE_LINES = ['', 'Compliance', 'SwanDesk AI', 'SwanDesk DIY', 'Rosie Ad with WSMN', 'Web Design', 'Sentinel DIY', 'Mache Ayisien Global'];
@@ -3692,7 +3697,12 @@
                 crimson: 'crimson',
                 deepred: 'crimson',
                 darkred: 'crimson',
-                '911e1a': 'crimson'
+                '911e1a': 'crimson',
+                purple: 'dpurple',
+                dpurple: 'dpurple',
+                coldemail: 'dpurple',
+                dispatchemail: 'dpurple',
+                tatiana: 'dpurple'
             };
 
             function normalizeSearchTerm(str) {
@@ -11357,6 +11367,141 @@ function openEvaDraft(lead) {
             // Add a lead from a link like ?addlead=1&name=..&phone=..&email=..&url=..&comment=..&color=indigo
             // (used by Claude to drop a lead in). The color highlights the lead's name; indigo is "Prepare Audit".
             // New lead ids never reuse a deleted lead's id (the sync drops deleted ids, which made new leads vanish)
+            // ===== COLD EMAIL CRM (Tania, Dec 21 2026) =====
+            // Her words: "a little simple CRM on my side ... every email ... with a check box next to each to select and push to WorkPilot ...
+            // name, company name, phone number, email, comment box for 500 chars ... a purple color code would make me know they came from
+            // dispatch cold email outreach ... then I can assign them for either dialer call, Rebecca call or Jonathan call."
+            // The list lives in the AI Office (Eva logs each cold email she saves for Tatiana, Dispatch or Kobe). Pushing builds a normal
+            // WorkPilot lead in purple; assigning reuses the lead card's own Rebecca / Dialer buttons, so nothing is dialed by this screen.
+            const COLD_CRM_URL = 'https://webswan-billing.netlify.app/.netlify/functions/cold-crm';
+            let coldCrmRows = [];
+            async function coldCrmApi(body) {
+                const tok = await window.wpGmail.idToken();
+                if (!tok) throw new Error('sign in to Sync first, then open this again');
+                const r = await fetch(COLD_CRM_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify(body) });
+                const d = await r.json().catch(() => ({}));
+                if (!r.ok || d.error) throw new Error(d.error || ('AI Office error ' + r.status));
+                return d;
+            }
+            const ccFmt = (iso) => { try { return new Date(iso).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
+            const ccLead = (r) => (leads || []).find(l => l.coldCrmId === r.id) || null;
+            const ccBy = (b) => b === 'dispatch' ? 'Dispatch' : b === 'sdr' ? 'Kobe' : 'Tatiana';
+            function ccPill(r) {
+                const base = 'display:inline-block;font-size:0.7rem;font-weight:800;border-radius:9px;padding:2px 9px;';
+                if (ccLead(r)) return '<span style="' + base + 'background:#8e24aa;color:#fff;">In WorkPilot</span>';
+                if (r.pushedAt) return '<span style="' + base + 'background:#e9d5f2;color:#6a1b9a;" title="Pushed before, but the lead is not in WorkPilot now. You can push it again.">Pushed earlier</span>';
+                if (r.status === 'sent') return '<span style="' + base + 'background:#1b8f3a;color:#fff;" title="Found in your Gmail Sent folder">Sent</span>';
+                return '<span style="' + base + 'background:#e5e7eb;color:#4b5563;" title="Eva saved the draft; it is not in your Sent folder yet">Drafted</span>';
+            }
+            function ccRowHtml(r) {
+                const f = (k, ph, w) => '<input class="cc-f" data-f="' + k + '" value="' + fcEsc(r[k]) + '" placeholder="' + ph + '" maxlength="' + w + '" />';
+                const lead = ccLead(r);
+                return '<div class="cc-row" data-id="' + fcEsc(r.id) + '">'
+                    + '<label class="cc-pick"><input type="checkbox" class="cc-chk" ' + (lead ? 'disabled title="Already in WorkPilot"' : '') + ' /></label>'
+                    + '<div class="cc-main">'
+                    + '<div class="cc-top"><b>' + fcEsc(r.to) + '</b> ' + ccPill(r) + '<span class="cc-dim">' + fcEsc(ccFmt(r.at)) + ' PT · ' + ccBy(r.by) + '</span></div>'
+                    + '<div class="cc-subj">' + fcEsc(r.subject) + '</div>'
+                    + '<div class="cc-grid">' + f('company', 'Company name', 160) + f('name', 'Owner / doctor / attorney name', 120) + f('phone', 'Phone number', 40) + f('website', 'Website', 200) + '</div>'
+                    + '<textarea class="cc-f cc-comment" data-f="comment" maxlength="500" placeholder="Comment (up to 500 characters)">' + fcEsc(r.comment) + '</textarea>'
+                    + '<div class="cc-meta"><span class="cc-count">' + String(r.comment || '').length + ' / 500</span><span class="cc-saved"></span>'
+                    + '<select class="cc-assign" title="Uses the same Rebecca and Dialer buttons as the lead card"' + (lead ? '' : ' disabled') + '><option value="">' + (lead ? 'Assign to a call…' : 'Push it first to assign') + '</option><option value="rebecca">📞 Rebecca call</option><option value="dialer">📲 Dialer / Jonathan… (pick the agent)</option></select></div>'
+                    + '</div></div>';
+            }
+            function ccPush(ids) {
+                const made = [], skipped = [];
+                ids.forEach((id) => {
+                    const r = coldCrmRows.find(x => x.id === id); if (!r) return;
+                    if (ccLead(r)) { skipped.push(r); return; }
+                    const company = String(r.company || '').trim(), person = String(r.name || '').trim();
+                    const note = ['Cold email "' + (r.subject || '') + '" drafted ' + ccFmt(r.at) + ' PT (' + ccBy(r.by) + ')', String(r.comment || '').trim()].filter(Boolean).join('\n');
+                    const lead = { id: newLeadId(), name: company || person || r.to, contact: person, phone: String(r.phone || '').trim() || 'No phone', email: r.to, url: String(r.website || '').trim() || 'No URL', social: '', comment: note, origin: 'Dispatch cold email', agent: '', refName: '', refPhone: '', dropdown: 'call back', customDropdown: '', completed: true, coldCrmId: r.id };
+                    leads.push(lead);
+                    completedItems.push({ id: Date.now() + made.length, type: 'lead', text: lead.name + (person ? ' (' + person + ')' : '') + ' - ' + lead.phone + ' (' + lead.email + ') · ' + originText(lead), leadId: lead.id, timestamp: new Date().toLocaleString() });
+                    highlights['lead-' + lead.id + '-name'] = 'dpurple';
+                    made.push(r);
+                });
+                if (made.length) { try { saveHighlightsToStorage(); } catch (e) {} saveToStorage(); renderLeads(); renderCompleted(); renderTodos(); }
+                return { made, skipped };
+            }
+            function ccStyles() {
+                if (document.getElementById('ccStyles')) return;
+                const st = document.createElement('style'); st.id = 'ccStyles';
+                st.textContent = '#ccOverlay{position:fixed;inset:0;background:rgba(20,10,30,0.55);z-index:99990;display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto}'
+                    + '#ccBox{background:#fff;border-radius:16px;max-width:980px;width:100%;padding:16px 16px 20px;box-shadow:0 18px 50px rgba(0,0,0,.35);border-top:6px solid #8e24aa}'
+                    + '.cc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.cc-bar .btn{padding:7px 12px;font-size:.85rem}'
+                    + '.cc-row{display:flex;gap:10px;border:1.5px solid #e4d3ee;border-left:6px solid #8e24aa;border-radius:12px;padding:10px;margin:8px 0;background:#fcf8fe}'
+                    + '.cc-pick{display:flex;align-items:flex-start;padding-top:3px}.cc-pick input{width:20px;height:20px;accent-color:#8e24aa}'
+                    + '.cc-main{flex:1;min-width:0}.cc-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.9rem;word-break:break-all}.cc-dim{color:#6b7280;font-size:.75rem}'
+                    + '.cc-subj{font-size:.82rem;color:#4b5563;margin:2px 0 6px}.cc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}'
+                    + '.cc-f{width:100%;box-sizing:border-box;border:1px solid #cdb6dc;border-radius:8px;padding:6px 8px;font-size:.85rem;background:#fff;color:#111}'
+                    + '.cc-comment{margin-top:6px;min-height:54px;resize:vertical;font-family:inherit}.cc-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:4px;font-size:.75rem;color:#6b7280}'
+                    + '.cc-saved{color:#1b8f3a;font-weight:700}.cc-assign{margin-left:auto;max-width:100%;border:1px solid #cdb6dc;border-radius:8px;padding:5px 6px;font-size:.8rem}'
+                    + '@media(max-width:600px){.cc-grid{grid-template-columns:1fr}.cc-assign{margin-left:0;width:100%}}';
+                document.head.appendChild(st);
+            }
+            async function openColdCrm() {
+                ccStyles();
+                const old = document.getElementById('ccOverlay'); if (old) old.remove();
+                const ov = document.createElement('div'); ov.id = 'ccOverlay';
+                ov.innerHTML = '<div id="ccBox"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;"><div><div style="font-weight:800;font-size:1.15rem;color:#6a1b9a;">📧 Cold email CRM</div>'
+                    + '<div style="font-size:.82rem;color:#51607a;margin-top:2px;">Every cold email Eva drafted for Tatiana, Dispatch or Kobe. Tick the ones you want and push them into WorkPilot: they arrive in <b style="color:#8e24aa;">purple</b>. Then assign each to a call.</div></div>'
+                    + '<button class="btn btn-outline" id="ccClose" style="padding:6px 12px;">✕ Close</button></div>'
+                    + '<div class="cc-bar"><button class="btn btn-primary" id="ccPushBtn" style="background:#8e24aa;border-color:#8e24aa;">⬆️ Push selected to WorkPilot (0)</button><button class="btn btn-outline" id="ccAllBtn">Select all not yet pushed</button><button class="btn btn-outline" id="ccNoneBtn">Clear</button><button class="btn btn-outline" id="ccHideBtn" title="Takes them off this list only. The emails stay in Gmail.">Remove selected from list</button><button class="btn btn-outline" id="ccRefreshBtn">↻ Refresh</button></div>'
+                    + '<div id="ccNote" style="font-size:.78rem;color:#92400e;"></div><div id="ccList"><p style="color:#51607a;">Loading, and checking your Gmail Sent folder for the ones you already sent…</p></div></div>';
+                document.body.appendChild(ov);
+                const $ = (id) => document.getElementById(id);
+                const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+                const onKey = (e) => { if (e.key === 'Escape' && !document.getElementById('wpVoiceAgentOverlay')) close(); };
+                document.addEventListener('keydown', onKey);
+                $('ccClose').onclick = close; ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+                const picked = () => [...ov.querySelectorAll('.cc-chk:checked')].map(c => c.closest('.cc-row').dataset.id);
+                const syncCount = () => { $('ccPushBtn').textContent = '⬆️ Push selected to WorkPilot (' + picked().length + ')'; };
+                const draw = () => {
+                    $('ccList').innerHTML = coldCrmRows.length ? coldCrmRows.map(ccRowHtml).join('') : '<p style="color:#51607a;">No cold emails yet. When Eva saves one for Tatiana or Dispatch it appears here.</p>';
+                    syncCount();
+                };
+                const load = async () => {
+                    $('ccNote').textContent = '';
+                    try { const d = await coldCrmApi({ action: 'list' }); coldCrmRows = d.rows || []; $('ccNote').textContent = d.note || ''; draw(); }
+                    catch (e) { $('ccList').innerHTML = '<p style="color:#b91c1c;">Could not load the list: ' + fcEsc(String((e && e.message) || e)) + '</p>'; }
+                };
+                $('ccRefreshBtn').onclick = load;
+                $('ccAllBtn').onclick = () => { ov.querySelectorAll('.cc-chk:not(:disabled)').forEach(c => { c.checked = true; }); syncCount(); };
+                $('ccNoneBtn').onclick = () => { ov.querySelectorAll('.cc-chk').forEach(c => { c.checked = false; }); syncCount(); };
+                $('ccList').addEventListener('change', async (e) => {
+                    const row = e.target.closest('.cc-row'); if (!row) return;
+                    const r = coldCrmRows.find(x => x.id === row.dataset.id); if (!r) return;
+                    if (e.target.classList.contains('cc-chk')) { syncCount(); return; }
+                    if (e.target.classList.contains('cc-assign')) {
+                        const v = e.target.value; e.target.value = '';
+                        const lead = ccLead(r); if (!lead) { showToast('Push it to WorkPilot first, then assign it.', 'error'); return; }
+                        if (v === 'rebecca') rcAdd('lead', lead); else if (v === 'dialer') openVoiceAgentPicker(lead);
+                        return;
+                    }
+                    if (e.target.classList.contains('cc-f')) {
+                        const k = e.target.dataset.f, val = e.target.value, tag = row.querySelector('.cc-saved');
+                        try { const d = await coldCrmApi({ action: 'update', id: r.id, fields: { [k]: val } }); Object.assign(r, d.row || {}); tag.textContent = '✓ saved'; setTimeout(() => { tag.textContent = ''; }, 1800); }
+                        catch (err) { tag.style.color = '#b91c1c'; tag.textContent = 'not saved: ' + String((err && err.message) || err).slice(0, 60); }
+                    }
+                });
+                $('ccList').addEventListener('input', (e) => { if (e.target.classList.contains('cc-comment')) { e.target.closest('.cc-main').querySelector('.cc-count').textContent = e.target.value.length + ' / 500'; } });
+                $('ccPushBtn').onclick = async () => {
+                    const ids = picked(); if (!ids.length) { showToast('Tick at least one email first.', 'error'); return; }
+                    const { made, skipped } = ccPush(ids);
+                    if (made.length) { try { await coldCrmApi({ action: 'pushed', ids: made.map(r => r.id) }); made.forEach(r => { r.pushedAt = new Date().toISOString(); }); } catch (e) { showToast('Added to WorkPilot, but the list could not be marked: ' + String((e && e.message) || e).slice(0, 80), 'error'); } }
+                    showToast(made.length ? '💜 ' + made.length + ' cold-email lead' + (made.length > 1 ? 's' : '') + ' added to WorkPilot in purple.' + (skipped.length ? ' ' + skipped.length + ' were already there.' : '') : 'Those were already in WorkPilot.', made.length ? 'success' : 'error');
+                    draw();
+                };
+                $('ccHideBtn').onclick = async () => {
+                    const ids = picked(); if (!ids.length) { showToast('Tick at least one email first.', 'error'); return; }
+                    if (!confirm('Take ' + ids.length + ' email' + (ids.length > 1 ? 's' : '') + ' off this list? The emails stay in Gmail, and leads already in WorkPilot stay there.')) return;
+                    try { await coldCrmApi({ action: 'hide', ids }); coldCrmRows = coldCrmRows.filter(r => !ids.includes(r.id)); draw(); showToast('Removed from the list.', 'success'); }
+                    catch (e) { showToast('Not removed: ' + String((e && e.message) || e).slice(0, 80), 'error'); }
+                };
+                load();
+            }
+            { const b = document.getElementById('coldCrmBtn'); if (b) b.addEventListener('click', openColdCrm); }
+
             function newLeadId() {
                 let gone = [];
                 try { const d = JSON.parse(localStorage.getItem('webswan_deleted_leads') || '[]'); gone = (Array.isArray(d) ? d : Object.keys(d).map(k => ({ id: k }))).map(x => +(x && x.id != null ? x.id : x) || 0); } catch (e) {}
