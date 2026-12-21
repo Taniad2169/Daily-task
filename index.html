@@ -8155,7 +8155,12 @@
                 try {
                     const qw = stripped.toLowerCase().split(/\s+/).filter((w) => w.length > 1 && !/^(lead|leads|client|clients|profile|prospect|record)$/.test(w));
                     if (qw.length) {
-                        const rows = Array.from(document.querySelectorAll('.tm-lead-row')).filter((r) => { const h = (r.textContent || '').toLowerCase().replace(/\s+/g, ' '); const hd = h.replace(/\D/g, ''); return qw.every((w) => h.indexOf(w) > -1 || (/^\d{4,}$/.test(w) && hd.indexOf(w) > -1)); }).slice(0, 6);
+                        // Tania, Dec 22 2026 ("ANY word that matches what i asked for"): not every word has to match. Titles (Dr, office, practice) are ignored, one matching word is enough, a close spelling counts, best match first.
+                        const noise = /^(dr|doctor|doc|md|dds|dmd|do|office|offices|practice|the|of|and|at|in|on|for|inc|llc|pa|pc|please|number|phone|business|owner|attorney|lawyer|clinic|named|called|name|can|you|me|my|his|her|is|a|an|to|who|what|where|about|that|this|with)$/;
+                        const core = qw.filter((w) => !noise.test(w)), use = core.length ? core : qw;
+                        const near = (a, b) => { if (a === b) return true; if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, m = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++m > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } } return m + (a.length - i) + (b.length - j) <= 1; };
+                        const score = (r) => { const h = (r.textContent || '').toLowerCase().replace(/\s+/g, ' '), hd = h.replace(/\D/g, ''), toks = h.split(/[^a-z0-9]+/).filter(Boolean); let sc = 0; use.forEach((w) => { if (/^\d{4,}$/.test(w)) { if (hd.indexOf(w) > -1) sc += 3; } else if (h.indexOf(w) > -1) sc += 2; else if (w.length >= 5 && toks.some((t) => near(t, w))) sc += 1; }); return sc; };
+                        const rows = Array.from(document.querySelectorAll('.tm-lead-row')).map((r) => ({ r, s: score(r) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 6).map((x) => x.r);
                         rows.forEach((r) => {
                             const nm = ((r.querySelector('.item-text') || r).textContent || '').trim().replace(/\s+/g, ' ').slice(0, 70);
                             const ed = r.querySelector('.tm-edit-btn'), ls = r.querySelector('.tm-listen-btn');
