@@ -6577,36 +6577,51 @@
                 const name = lead.companyName || lead.decisionMakerName || lead.name || lead.contact || 'this lead';
                 const ov = document.createElement('div');
                 ov.id = 'wpVoiceAgentOverlay';
-                ov.style.cssText = 'position:fixed;inset:0;background:rgba(10,20,40,0.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;';
+                ov.style.cssText = 'position:fixed;inset:0;background:rgba(10,20,40,0.55);z-index:100000;display:flex;padding:16px;overflow-y:auto;';
                 const btn = 'display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px;border-radius:12px;border:2px solid #d4dae3;background:#f7fafc;cursor:pointer;font-weight:800;font-size:0.95rem;color:#12314f;';
                 const sub = 'font-weight:600;font-size:0.72rem;color:#64748b;';
                 const jbtn = btn.replace('background:#f7fafc;', 'background:#eefbe3;border-color:#3a9e05;');
                 const rbtn = btn.replace('background:#f7fafc;', 'background:#ffeef6;border-color:#e0117a;');
-                ov.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:430px;width:100%;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,0.3);">'
+                ov.innerHTML = '<style>.wp-agent-pick{transition:transform .08s} .wp-agent-pick.wp-agent-sel{outline:4px solid #1d4ed8;outline-offset:2px;transform:scale(1.02)}</style>'
+                    + '<div style="background:#fff;border-radius:16px;max-width:430px;width:100%;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,0.3);margin:auto;">'
                     + '<div style="font-weight:800;font-size:1.05rem;color:#0e2a47;margin-bottom:4px;">📞 Send to Voice Studio</div>'
-                    + '<div style="font-size:0.85rem;color:#51607a;margin-bottom:14px;">Which agent should call <b>' + tmEsc(name) + '</b>? They get the name, business, website, location, state, phone and your notes before they call.</div>'
+                    + '<div style="font-size:0.85rem;color:#51607a;margin-bottom:14px;">Pick the agent who should call <b>' + tmEsc(name) + '</b>, then press the blue <b>Send</b> button at the bottom. They get the name, business, website, location, state, phone and your notes before they call.</div>'
                     + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">'
-                    + '<button class="wp-agent-pick" data-agent="monica" style="' + btn + '">👩‍⚕️ Monica<span style="' + sub + '">Doctors</span></button>'
-                    + '<button class="wp-agent-pick" data-agent="george" style="' + btn + '">⚖️ George<span style="' + sub + '">Attorneys</span></button>'
-                    + '<button class="wp-agent-pick" data-agent="rebecca" style="' + btn + '">📣 Rebecca<span style="' + sub + '">Media Network / Ads</span></button>'
-                    + '<button class="wp-agent-pick" data-agent="alek" style="' + btn + '">🗣️ Alek<span style="' + sub + '">Spanish</span></button>'
-                    + '<button class="wp-agent-pick" data-agent="jonathan" style="' + btn + '">🧑‍⚖️ Jonathan<span style="' + sub + '">One-on-one outbound — give him this number to try personally (compliance)</span></button>'
-                    + '<button class="wp-agent-pick" data-agent="rachel" style="' + rbtn + '">📞 Rebecca<span style="' + sub + '">Callback appt. — after the audit email, to book the 10-min review</span></button>'
-                    + '<button class="wp-agent-pick" data-agent="jenna" style="' + jbtn + 'grid-column:1 / -1;">🕵️‍♀️ Jenna<span style="' + sub + '">Market Intelligence — ads, SwanDesk AI or compliance, she decides. Put what you need her to say in Comments.</span></button>'
-                    + '<label style="grid-column:1 / -1;font-size:0.78rem;font-weight:700;color:#2d7a03;">📎 Attach a document for Jenna (optional: audit PDF, flyer text, notes)<input id="wpJennaDoc" type="file" accept=".pdf,application/pdf,.txt,.md,.csv,.html,text/*" style="display:block;margin-top:4px;font-size:0.78rem;max-width:100%;"></label>'
+                    + '<button class="wp-agent-pick" data-agent="monica" data-label="Monica" style="' + btn + '">👩‍⚕️ Monica<span style="' + sub + '">Doctors</span></button>'
+                    + '<button class="wp-agent-pick" data-agent="george" data-label="George" style="' + btn + '">⚖️ George<span style="' + sub + '">Attorneys</span></button>'
+                    + '<button class="wp-agent-pick" data-agent="rebecca" data-label="Rebecca (Media Network / Ads)" style="' + btn + '">📣 Rebecca<span style="' + sub + '">Media Network / Ads</span></button>'
+                    + '<button class="wp-agent-pick" data-agent="alek" data-label="Alek" style="' + btn + '">🗣️ Alek<span style="' + sub + '">Spanish</span></button>'
+                    + '<button class="wp-agent-pick" data-agent="jonathan" data-label="Jonathan" style="' + btn + '">🧑‍⚖️ Jonathan<span style="' + sub + '">One-on-one outbound — give him this number to try personally (compliance)</span></button>'
+                    + '<button class="wp-agent-pick" data-agent="rachel" data-label="Rebecca (callback appointment)" style="' + rbtn + '">📞 Rebecca<span style="' + sub + '">Callback appt. — after the audit email, to book the 10-min review</span></button>'
+                    + '<button class="wp-agent-pick" data-agent="jenna" data-label="Jenna" style="' + jbtn + 'grid-column:1 / -1;">🕵️‍♀️ Jenna<span style="' + sub + '">Market Intelligence — ads, SwanDesk AI or compliance, she decides. Put what you need her to say in Comments.</span></button>'
+                    + '<label id="wpJennaDocRow" style="display:none;grid-column:1 / -1;font-size:0.78rem;font-weight:700;color:#2d7a03;">📎 Attach a document for Jenna (optional: audit PDF, flyer text, notes). No file? Just press Send.<input id="wpJennaDoc" type="file" accept=".pdf,application/pdf,.txt,.md,.csv,.html,text/*" style="display:block;margin-top:4px;font-size:0.78rem;max-width:100%;"></label>'
                     + '</div>'
-                    + '<button id="wpAgentCancel" style="margin-top:14px;width:100%;padding:9px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#64748b;font-weight:700;cursor:pointer;">Cancel</button>'
+                    + '<div style="position:sticky;bottom:-20px;margin:14px -20px -20px;padding:12px 20px 20px;background:#fff;border-radius:0 0 16px 16px;border-top:1px solid #e5e9f0;">'
+                    + '<button id="wpAgentGo" disabled style="width:100%;padding:12px;border-radius:10px;border:none;background:#94a3b8;color:#fff;font-weight:800;font-size:1rem;cursor:not-allowed;">Pick an agent above</button>'
+                    + '<button id="wpAgentCancel" style="margin-top:8px;width:100%;padding:9px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#64748b;font-weight:700;cursor:pointer;">Cancel</button>'
+                    + '</div>'
                     + '</div>';
                 document.body.appendChild(ov);
                 ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
                 document.getElementById('wpAgentCancel').addEventListener('click', () => ov.remove());
-                ov.querySelectorAll('.wp-agent-pick').forEach(b => b.addEventListener('click', async () => {
-                    if (ov.dataset.busy) return; ov.dataset.busy = '1'; ov.querySelectorAll('.wp-agent-pick').forEach(x => { x.disabled = true; }); // Dec 7 2026: one click only
-                    const a = b.dataset.agent; let doc = null;
-                    const f = a === 'jenna' && document.getElementById('wpJennaDoc') && document.getElementById('wpJennaDoc').files[0];
-                    if (f) { try { showToast('📎 Reading ' + f.name + '…', 'success'); doc = await wpReadDoc(f); } catch (e) { showToast('📎 ' + e.message, 'error'); delete ov.dataset.busy; ov.querySelectorAll('.wp-agent-pick').forEach(x => { x.disabled = false; }); return; } }
-                    ov.remove(); await doWorkpilotCall(lead, a, doc);
+                const goBtn = document.getElementById('wpAgentGo'), docRow = document.getElementById('wpJennaDocRow');
+                const setBusy = (on) => { if (on) ov.dataset.busy = '1'; else delete ov.dataset.busy; ov.querySelectorAll('.wp-agent-pick').forEach(x => { x.disabled = on; }); goBtn.disabled = on || !ov.dataset.sel; };
+                // Tania, Dec 22: tapping an agent only SELECTS it now; the blue Send button sends. No file is ever needed.
+                ov.querySelectorAll('.wp-agent-pick').forEach(b => b.addEventListener('click', () => {
+                    if (ov.dataset.busy) return;
+                    ov.querySelectorAll('.wp-agent-pick').forEach(x => x.classList.remove('wp-agent-sel'));
+                    b.classList.add('wp-agent-sel'); ov.dataset.sel = b.dataset.agent;
+                    goBtn.disabled = false; goBtn.style.background = '#1d4ed8'; goBtn.style.cursor = 'pointer';
+                    goBtn.textContent = '📞 Send to ' + (b.dataset.label || b.dataset.agent);
+                    docRow.style.display = b.dataset.agent === 'jenna' ? 'block' : 'none';
                 }));
+                goBtn.addEventListener('click', async () => {
+                    const a = ov.dataset.sel; if (!a || ov.dataset.busy) return;
+                    setBusy(true); let doc = null; // Dec 7 2026: one click only
+                    const f = a === 'jenna' && document.getElementById('wpJennaDoc') && document.getElementById('wpJennaDoc').files[0];
+                    if (f) { try { showToast('📎 Reading ' + f.name + '…', 'success'); doc = await wpReadDoc(f); } catch (e) { showToast('📎 ' + e.message, 'error'); setBusy(false); return; } }
+                    ov.remove(); await doWorkpilotCall(lead, a, doc);
+                });
             }
             // Dec 7 2026: in-flight guard. A double click (or a second click while the request is still running) used to POST the same push twice
             // and the agent called the same number twice. One push per lead + agent at a time; the next is allowed once the first has answered.
@@ -6732,6 +6747,7 @@
                     <button class="send-option" data-action="sebastien" ${extraAttr} style="color:#6d28d9;font-weight:700;"><i class="fas fa-user-tie"></i> Sebastien</button>
                     <button class="send-option" data-action="mariska" ${extraAttr} style="color:#b5179e;font-weight:700;"><i class="fas fa-comment-dots"></i> Mariska</button>
                     <button class="send-option" data-action="futurecall" ${extraAttr} style="color:#b45309;font-weight:700;"><i class="fas fa-calendar-check"></i> Future Call</button>
+                    <button class="send-option" data-action="haitian" ${extraAttr} style="color:#146634;font-weight:700;">🇭🇹 Haitian Leads</button>
                     <button class="send-option" data-action="eva" ${extraAttr}><i class="fas fa-paper-plane"></i> Eva</button>`;
             }
 
@@ -6950,6 +6966,30 @@
                 renderHaitianLeadsBadge();
             }
 
+            // Tania, Dec 22 2026: "Haitian Leads" in the Send menu. Puts a lead you already have on the Haitian Leads board
+            // (same group the bulk import uses), guessing its state and type from the lead itself, and gives it the 🇭🇹 tag.
+            // The lead stays where it is; this only files it on the board. Nothing is deleted or sent anywhere.
+            const WP_HAITIAN_GROUP = '🇭🇹 HAITIAN LEADS';
+            function wpStateNameFromCode(code) {
+                const k = Object.keys(WP_US_STATES).find(n => WP_US_STATES[n] === code);
+                return k ? k.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace(' Of ', ' of ') : '';
+            }
+            function moveLeadToHaitianLeads(lead) {
+                if (!lead) return;
+                const label = lead.name || lead.companyName || lead.contact || 'This lead';
+                if (lead.leadGroup === WP_HAITIAN_GROUP) { showToast('🇭🇹 ' + label + ' is already on the Haitian Leads board.', 'success'); return; }
+                const txt = [lead.name, lead.companyName, lead.contact, lead.industry, lead.comment, lead.myNotes].filter(Boolean).join(' ');
+                const type = lead.leadType || (/attorney|law\b|lawyer|legal|esq/i.test(txt) ? 'Attorneys'
+                    : /fund|capital|mca|merchant|loan|financ/i.test(txt) ? 'MCA'
+                    : /dent|doctor|\bdr\b|\bdds\b|\bmd\b|medical|clinic|chiropract|therap|optom|pediatric|health/i.test(txt) ? 'Doctors' : 'Other');
+                const state = wpStateNameFromCode(wpGuessState(lead)) || 'State not set';
+                lead.leadGroup = WP_HAITIAN_GROUP; lead.leadState = lead.leadState || state; lead.leadType = type;
+                try { setTmHaitian(lead.id, true); } catch (e) {}
+                saveToStorage();
+                try { renderHaitianLeadsBadge(); renderLeads(); renderCompleted(); } catch (e) {}
+                showToast('🇭🇹 ' + label + ' moved to Haitian Leads (' + lead.leadState + ' · ' + type + ').', 'success');
+            }
+
             function renderHaitianLeadsBadge() {
                 const badge = document.getElementById('hlBadge');
                 if (!badge) return;
@@ -6963,16 +7003,26 @@
                 const rows = (leads || []).filter(l => l.leadGroup === '🇭🇹 HAITIAN LEADS');
                 if (!rows.length) { box.innerHTML = '<p style="color:#777;">No Haitian leads imported yet. Click “Import Haitian Leads” on the Lead Form, then open this board.</p>'; return; }
                 const esc = s => String(s == null ? '' : s).replace(/</g, '&lt;');
-                let html = '', prev = {};
-                rows.forEach(lead => {
-                    if (prev.leadState !== lead.leadState) html += `<div style="margin:18px 0 6px;padding:4px 0;font-weight:800;font-size:1.1rem;color:#146634;border-bottom:2px solid #146634;">${esc(lead.leadState)}</div>`;
-                    if (prev.leadState !== lead.leadState || prev.leadType !== lead.leadType) html += `<div style="margin:2px 0 8px;font-weight:700;font-size:0.8rem;color:#555;text-transform:uppercase;letter-spacing:.5px;">${esc(lead.leadType)}</div>`;
-                    prev = lead;
-                    html += `<div class="hlRow" data-lead-id="${esc(lead.id)}" style="border:1px solid #eee;border-left:6px solid #146634;border-radius:10px;padding:8px 12px;margin:6px 0;cursor:pointer;">
+                // Grouped by state, then type, in the order each first appears, so a lead you move in lands with its state.
+                const order = [], byState = {};
+                rows.forEach(l => { const st = l.leadState || 'State not set', ty = l.leadType || 'Other';
+                    if (!byState[st]) { byState[st] = { types: [], map: {} }; order.push(st); }
+                    if (!byState[st].map[ty]) { byState[st].map[ty] = []; byState[st].types.push(ty); }
+                    byState[st].map[ty].push(l); });
+                let html = '';
+                order.forEach(st => {
+                    html += `<div style="margin:18px 0 6px;padding:4px 0;font-weight:800;font-size:1.1rem;color:#146634;border-bottom:2px solid #146634;">${esc(st)}</div>`;
+                    byState[st].types.forEach(ty => {
+                        html += `<div style="margin:2px 0 8px;font-weight:700;font-size:0.8rem;color:#555;text-transform:uppercase;letter-spacing:.5px;">${esc(ty)}</div>`;
+                        byState[st].map[ty].forEach(lead => {
+                            html += `<div class="hlRow" data-lead-id="${esc(lead.id)}" style="border:1px solid #eee;border-left:6px solid #146634;border-radius:10px;padding:8px 12px;margin:6px 0;cursor:pointer;">
                         <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><b style="font-size:15px;">${esc(lead.name)}</b>${lead.contact ? `<span style="color:#146634;">${esc(lead.contact)}</span>` : ''}</div>
                         <div style="font-size:13px;margin:3px 0;color:#444;">${lead.phone && !/^No /.test(lead.phone) ? `📞 ${esc(lead.phone)}` : ''}${lead.email && !/^No /.test(lead.email) ? ` · ✉️ ${esc(lead.email)}` : ''}</div>
                         ${lead.comment ? `<div style="font-size:12.5px;color:#666;">${esc(lead.comment)}</div>` : ''}
+                        <div style="text-align:right;"><button type="button" class="hlRemove" data-lead-id="${esc(lead.id)}" title="Take it off this board. The lead stays in your lists." style="background:none;border:1px solid #d6c3c3;border-radius:8px;color:#8e2a1f;font-size:12px;padding:2px 8px;cursor:pointer;">Remove from board</button></div>
                     </div>`;
+                        });
+                    });
                 });
                 box.innerHTML = html;
             }
@@ -6984,6 +7034,13 @@
                 document.getElementById('hlCloseBtn').addEventListener('click', () => { modal.hidden = true; });
                 modal.addEventListener('click', e => { if (e.target === modal) modal.hidden = true; });
                 document.getElementById('hlList').addEventListener('click', e => {
+                    const rm = e.target.closest('.hlRemove');
+                    if (rm) {
+                        e.stopPropagation();
+                        const l = (leads || []).find(x => String(x.id) === String(rm.dataset.leadId));
+                        if (l) { l.leadGroup = ''; saveToStorage(); renderHaitianLeadsBadge(); renderHaitianLeadsBoard(); showToast('Taken off the Haitian Leads board. The lead is still in your lists.', 'success'); }
+                        return;
+                    }
                     const row = e.target.closest('.hlRow'); if (!row) return;
                     modal.hidden = true;
                     setTimeout(() => {
@@ -7320,6 +7377,8 @@
                                 doWorkpilotCall(lead, 'george', null);
                             } else if (action === 'futurecall') {
                                 sendLeadToFutureCalls(lead);
+                            } else if (action === 'haitian') {
+                                moveLeadToHaitianLeads(lead);
                             }
                         });
                     });
@@ -7854,6 +7913,8 @@
                             doWorkpilotCall(lead, 'george', null);
                         } else if (action === 'futurecall') {
                             sendLeadToFutureCalls(lead);
+                        } else if (action === 'haitian') {
+                            moveLeadToHaitianLeads(lead);
                         }
                     });
                 });
