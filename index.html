@@ -8099,9 +8099,21 @@
                     window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
                 } catch (e) { showToast('Could not read that aloud: ' + e.message, 'error'); }
             }
+            // Tania, Dec 21 2026 ("his chat doesn't allow copying... the link is not even clickable i can't even verify it is the real link"):
+            // the page is select-none by design, and the bubbles showed raw **stars** with the link as dead text. This takes text that is
+            // ALREADY escaped, turns [text](https://...) and bare http(s) links into real links (new tab) and **bold** into bold. Only http(s)
+            // addresses become links, so nothing else can ever run from a chat message.
+            window.wpRichText = function (escaped) {
+                var t = String(escaped == null ? '' : escaped);
+                var A = function (u, label) { return '<a href="' + u + '" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;font-weight:600;word-break:break-all;">' + label + '</a>'; };
+                t = t.replace(/\[([^\]\n]{1,120})\]\((https?:\/\/[^\s<>"')\]*]+)\)/g, function (m, label, u) { return A(u, label); });
+                t = t.replace(/(^|[\s(>])(https?:\/\/[^\s<>"'*)\]]+[^\s<>"'*)\].,;:!?])/g, function (m, pre, u) { return pre + A(u, u); });
+                t = t.replace(/\*\*([^*\n]{1,200})\*\*/g, '<b>$1</b>');
+                return t;
+            };
             function dispatchBubble(text, mine) {
                 return '<div style="margin:8px 0;display:flex;' + (mine ? 'justify-content:flex-end;' : 'justify-content:flex-start;') + '">'
-                    + '<div style="max-width:82%;padding:8px 12px;border-radius:12px;font-size:.88rem;line-height:1.4;white-space:pre-wrap;' + (mine ? 'background:#0f6fd1;color:#fff;border-bottom-right-radius:3px;' : 'background:#eef4fb;color:#0f1b2d;border-bottom-left-radius:3px;') + '">' + dispatchEsc(text)
+                    + '<div style="max-width:82%;padding:8px 12px;border-radius:12px;font-size:.88rem;line-height:1.4;white-space:pre-wrap;' + (mine ? 'background:#0f6fd1;color:#fff;border-bottom-right-radius:3px;' : 'background:#eef4fb;color:#0f1b2d;border-bottom-left-radius:3px;') + '" data-selectable>' + (mine ? dispatchEsc(text) : window.wpRichText(dispatchEsc(text)))
                     + (mine ? '' : ' <button type="button" class="dispatchPlay" data-idx="' + (dispatchMsgTexts.push(text) - 1) + '" title="Hear this out loud (free, using this browser\'s own voice)" style="border:none;background:none;cursor:pointer;color:#0f6fd1;vertical-align:-2px;">🔊</button>') + '</div></div>';
             }
             function dispatchRenderMsgs(list) {
@@ -8542,7 +8554,7 @@ function dispatchHowPanel() {
             function mariskaSpeechLocale(v) { return { en: 'en-US', fr: 'fr-FR', es: 'es-US', pt: 'pt-BR' }[v] || 'en-US'; }
             function mariskaBubble(text, mine) {
                 return '<div style="margin:8px 0;display:flex;' + (mine ? 'justify-content:flex-end;' : 'justify-content:flex-start;') + '">'
-                    + '<div style="max-width:82%;padding:8px 12px;border-radius:12px;font-size:.88rem;line-height:1.4;white-space:pre-wrap;' + (mine ? 'background:#b5179e;color:#fff;border-bottom-right-radius:3px;' : 'background:#fbeef8;color:#1b0e18;border-bottom-left-radius:3px;') + '">' + mariskaEsc(text)
+                    + '<div style="max-width:82%;padding:8px 12px;border-radius:12px;font-size:.88rem;line-height:1.4;white-space:pre-wrap;' + (mine ? 'background:#b5179e;color:#fff;border-bottom-right-radius:3px;' : 'background:#fbeef8;color:#1b0e18;border-bottom-left-radius:3px;') + '" data-selectable>' + (mine ? mariskaEsc(text) : window.wpRichText(mariskaEsc(text)))
                     + (mine ? '' : ' <button type="button" class="mariskaPlay" data-idx="' + (mariskaMsgTexts.push(text) - 1) + '" title="Hear this out loud" style="border:none;background:none;cursor:pointer;color:#b5179e;vertical-align:-2px;">🔊</button>') + '</div></div>';
             }
             function mariskaRenderMsgs(list) {
