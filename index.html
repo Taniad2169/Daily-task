@@ -8884,13 +8884,14 @@ function dispatchHowPanel() {
                     // chat, and this check only ever counted the first one:
                     //   game-tracker    games + compliance quiz activity        (game-ping.mjs)
                     //   game-claim      a quiz winner claiming the $899 offer   (game-ping.mjs) <- a real lead
+                    //   site-visit      someone visited ads.webswanmedianetwork.com (site-ping.mjs, Dec 21 2026)
                     //   sentinell-watch a Sentinel DIY visitor and what they did (sentinel-builder.mjs)
                     //   payment-watch   a payment landed                        (stripe-payment-notify.mjs)
                     // So three of four -- paying customers and quiz leads included -- landed in his chat silently.
                     // Declared INSIDE this function on purpose: game-tracker-dot.test.mjs lifts dispatchCheckNew out of
                     // the page and runs it alone, so anything it needs from outside is a ReferenceError there, swallowed
                     // by the catch below and the dot quietly dies. Keep this list in step with those four writers.
-                    const DISPATCH_KINDS = ['game-tracker', 'game-claim', 'sentinell-watch', 'payment-watch'];
+                    const DISPATCH_KINDS = ['game-tracker', 'game-claim', 'sentinell-watch', 'payment-watch', 'site-visit'];
                     // Same reasoning for the DIY flag: read defensively so it can never take the note-based dot down.
                     let diyPending = false; try { diyPending = dispatchPending(); } catch (e) {}
                     const unread = diyPending || msgs.some((m, i) => DISPATCH_KINDS.includes(m.kind) && i > si);
