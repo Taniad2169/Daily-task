@@ -201,6 +201,7 @@ input,textarea,select,[contenteditable],[data-selectable]{-webkit-user-select:te
   <div class="row no-print" style="margin-top:10px;align-items:center;gap:10px"><button class="btn ghost" id="crawlLinks" type="button">Check every page for broken links</button><span class="status" id="crawlStatus"></span></div>
   <p class="small no-print">Fetches the links found on the page above (up to 25, same-site only) and checks whether each one loads. Click "Fetch it live" first if you haven't pasted the HTML yet.</p>
   <div id="crawlResults"></div>
+  <div class="row no-print" style="margin-top:12px;align-items:center;gap:10px"><button class="btn dark testsPdfBtn" type="button">⬇ PDF of the tests I ran</button><span class="status testsPdfNote"></span></div>
 </section>
 
 <section class="card">
@@ -281,6 +282,7 @@ input,textarea,select,[contenteditable],[data-selectable]{-webkit-user-select:te
   <button class="btn big" id="go">Generate appraisal report</button>
   <button class="btn ghost" id="clearAll">Clear form</button>
 </div>
+<div class="row no-print" style="justify-content:center;align-items:center;gap:10px;margin:-8px 0 22px"><button class="btn dark testsPdfBtn" type="button">⬇ PDF of the tests I ran</button><span class="status testsPdfNote"></span></div>
 </div>
 
 <section class="card" id="report"></section>
@@ -317,6 +319,7 @@ const num=id=>{const v=$("#"+id).value.trim();return v===""?null:Number(v)};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const roundNice=v=>{const s=v<1000?10:v<10000?50:v<100000?500:1000;return Math.round(v/s)*s};
 let PSI={mobile:null,desktop:null};
+let LAST_CRAWL=null,PSI_RUN=null; // remembers which stand-alone tests were actually run, for the "tests I ran" PDF
 
 /* ---------- settings ---------- */
 function loadSettings(){let s={};try{s=JSON.parse(localStorage.getItem("wsAppraisalSettings")||"{}")}catch(e){}
@@ -964,13 +967,53 @@ $("#crawlLinks").addEventListener("click",async()=>{
   const broken=results.filter(r=>!r.ok);
   $("#crawlStatus").textContent="Done — "+broken.length+" of "+results.length+" link(s) look broken.";
   $("#crawlResults").innerHTML=`<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Page</th><th>Status</th><th>Note</th></tr></thead><tbody>${results.map(r=>`<tr><td style="word-break:break-all">${esc(r.url)}</td><td>${r.ok?'<span class="pill s-pass">ok</span>':'<span class="pill s-high">broken</span>'}</td><td>${esc(r.note)}</td></tr>`).join("")}</tbody></table></div>`;
+  LAST_CRAWL={at:new Date(),base:baseUrl||"",results};refreshTestsNote();
   btn.disabled=false;
 });
+/* ---------- PDF of ONLY the stand-alone tests that were run (no valuation / appraisal) ---------- */
+function testsRan(){const a=[];if(LAST_CRAWL)a.push("Broken-link check");if(PSI_RUN&&(PSI.mobile||PSI.desktop))a.push("Live speed & quality test");return a}
+function refreshTestsNote(){const r=testsRan();document.querySelectorAll(".testsPdfNote").forEach(n=>{n.style.color="";n.textContent=r.length?"Will include only: "+r.join(" + ")+". No appraisal.":"Run the broken-link check or the live speed test first."});}
+function exportTestsPdf(){
+  const ran=testsRan();
+  if(!ran.length){document.querySelectorAll(".testsPdfNote").forEach(n=>{n.style.color="#b42318";n.textContent="Nothing to download yet. Run the broken-link check or the live speed test first."});return}
+  const win=window.open("","_blank","width=900,height=900");
+  if(!win){document.querySelectorAll(".testsPdfNote").forEach(n=>{n.style.color="#b42318";n.textContent="Your browser blocked the pop-up. Allow pop-ups for this page, then press the button again."});return}
+  const fmt=d=>d.toLocaleString("en-US",{dateStyle:"medium",timeStyle:"short"});
+  const pillFor=v=>v==null?"—":`<span class="pill s-${v>=90?"pass":v>=50?"medium":"high"}">${v}</span>`;
+  let site=($("#url").value.trim()||(LAST_CRAWL&&LAST_CRAWL.base)||(PSI_RUN&&PSI_RUN.url)||"");let host=site;try{host=new URL(/^https?:\/\//i.test(site)?site:"https://"+site).hostname}catch(e){}
+  const biz=$("#bizName").value.trim();
+  let secs="";
+  if(LAST_CRAWL){const cr=LAST_CRAWL,broken=cr.results.filter(r=>!r.ok),good=cr.results.filter(r=>r.ok);
+    secs+=`<div class="sec"><h3>Broken-link check</h3>
+    <p class="small">Tested ${esc(fmt(cr.at))}${cr.base?" · starting from "+esc(cr.base):""}</p>
+    <p><b>${broken.length}</b> of <b>${cr.results.length}</b> page(s) look broken${broken.length?" — fix these first.":". Every page checked loaded."}</p>
+    <table><thead><tr><th>Page</th><th>Status</th><th>Note</th></tr></thead><tbody>${[...broken,...good].map(r=>`<tr><td style="word-break:break-all">${esc(r.url)}</td><td>${r.ok?'<span class="pill s-pass">ok</span>':'<span class="pill s-high">broken</span>'}</td><td>${esc(r.note)}</td></tr>`).join("")}</tbody></table>
+    <p class="small">This test opens the same-site links found on the page (up to 25) and checks that each one loads. A “broken” result can occasionally be a page that blocked the check, so open it in a browser to confirm before fixing.</p></div>`}
+  if(PSI_RUN&&(PSI.mobile||PSI.desktop)){const ks=["mobile","desktop"].filter(k=>PSI[k]),x=PSI.mobile||PSI.desktop;
+    secs+=`<div class="sec"><h3>Live speed &amp; quality test (Google Lighthouse)</h3>
+    <p class="small">Tested ${esc(fmt(PSI_RUN.at))} · ${esc(PSI_RUN.url)}</p>
+    <table><tr><th></th><th class="num">Speed</th><th class="num">Accessibility</th><th class="num">Best practices</th><th class="num">SEO</th><th class="num">Main content (LCP)</th><th class="num">Layout shift (CLS)</th><th class="num">Blocking</th><th class="num">Page weight</th></tr>
+    ${ks.map(k=>{const y=PSI[k];return `<tr><td><b>${k}</b></td><td class="num">${pillFor(y.perf)}</td><td class="num">${pillFor(y.a11y)}</td><td class="num">${pillFor(y.bp)}</td><td class="num">${pillFor(y.seo)}</td><td class="num">${y.lcp!=null?(y.lcp/1000).toFixed(1)+"s":"—"}</td><td class="num">${y.cls!=null?y.cls.toFixed(2):"—"}</td><td class="num">${y.tbt!=null?Math.round(y.tbt)+" ms":"—"}</td><td class="num">${y.bytes!=null?(y.bytes/1048576).toFixed(1)+" MB":"—"}</td></tr>`}).join("")}</table>
+    ${x.field?`<p>Real-user speed (Chrome data): <b>${esc(x.field)}</b></p>`:""}
+    <p class="small">Scores are out of 100: 90 and up is good, 50 to 89 needs work, under 50 is poor. Google's targets: main content under 2.5 s, layout shift under 0.1, blocking under 200 ms.</p></div>`}
+  const css=document.querySelector("style").textContent;
+  const logo=$("#logoImg").src,photo=$("#photoImg").src;
+  win.document.open();
+  win.document.write(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Website Test Results — ${esc(biz||host||"site")}</title><style>${css}#report{display:block}body{background:#fff;-webkit-user-select:text;user-select:text}main{max-width:900px;padding:0 8px}table{font-size:12px}th,td{padding:6px 5px}th{font-size:10px;letter-spacing:0}td.num,th.num{white-space:normal}@page{margin:12mm}</style></head><body><main><section class="card" id="report" style="display:block">
+  <div class="rep-head"><div class="brandwrap"><img class="rlogo" src="${logo}" alt="The WebSwan logo"><div><h2>Website Test Results</h2><div class="meta"><b>${esc(biz||host||"Website")}</b>${site?" · "+esc(site):""}<br>Tests included: ${esc(ran.join(" + "))} · Prepared ${esc(fmt(new Date()))}</div></div></div>
+    <div class="brandwrap"><div class="brand"><b>${esc(S("bCo"))}</b><br>${esc(S("bName"))}<br>${esc(S("bPhone"))} · ${esc(S("bEmail"))}<br>${esc(S("bWeb"))}</div><img class="rphoto" src="${photo}" alt=""></div></div>
+  ${secs}
+  <div class="repcopy">© ${new Date().getFullYear()} ${esc(S("bCo"))} · ${esc(S("bName"))}. These are automated test results, not a valuation or appraisal.</div></section></main></body></html>`);
+  win.document.close();
+  setTimeout(()=>{win.focus();win.print()},500);
+}
+document.querySelectorAll(".testsPdfBtn").forEach(b=>b.addEventListener("click",exportTestsPdf));
+refreshTestsNote();
 $("#openTestLab").addEventListener("click",()=>{const u=$("#url").value.trim();window.open("webswan-website-test-lab.html"+(u?"?url="+encodeURIComponent(u):""),"_blank","noopener")});
 $("#saveSettings").onclick=saveSettings;
 $("#resetSettings").onclick=()=>{for(const k in DEFAULTS)$("#"+k).value=DEFAULTS[k];saveSettings()};
 $("#go").onclick=generate;
-$("#clearAll").onclick=()=>{["url","bizName","src","domainOverride","visitors","bounce","session","pps","organic","revenue","profit","age","refdomains","email","social","hours","pages","sslExp","sslIssuer","gbpReviews","gbpRating","gbpPhotos","gbpPosts","gbpQA","gbpUnansweredReviews"].forEach(k=>$("#"+k).value="");["trend","gbpClaimed","gbpCategory","gbpHours","gbpWebsiteLink","gbpMessaging","gbpNap"].forEach(k=>$("#"+k).value="");PSI={mobile:null,desktop:null};$("#psiStatus").textContent="";$("#srcInfo").textContent="";$("#report").style.display="none";try{localStorage.removeItem("wsAppraisalLast")}catch(e){}};
+$("#clearAll").onclick=()=>{["url","bizName","src","domainOverride","visitors","bounce","session","pps","organic","revenue","profit","age","refdomains","email","social","hours","pages","sslExp","sslIssuer","gbpReviews","gbpRating","gbpPhotos","gbpPosts","gbpQA","gbpUnansweredReviews"].forEach(k=>$("#"+k).value="");["trend","gbpClaimed","gbpCategory","gbpHours","gbpWebsiteLink","gbpMessaging","gbpNap"].forEach(k=>$("#"+k).value="");PSI={mobile:null,desktop:null};$("#psiStatus").textContent="";$("#srcInfo").textContent="";$("#report").style.display="none";try{localStorage.removeItem("wsAppraisalLast")}catch(e){}LAST_CRAWL=null;PSI_RUN=null;$("#crawlResults").innerHTML="";$("#crawlStatus").textContent="";refreshTestsNote();};
 $("#runPsi").onclick=async()=>{
   let url=$("#url").value.trim();
   if(!url){const m=$("#src").value.match(/<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']+)/i);if(m)url=m[1]}
@@ -980,6 +1023,7 @@ $("#runPsi").onclick=async()=>{
   const res=await Promise.allSettled([runPsi(url,"mobile",key),runPsi(url,"desktop",key)]);
   PSI.mobile=res[0].status==="fulfilled"?res[0].value:null;PSI.desktop=res[1].status==="fulfilled"?res[1].value:null;
   $("#runPsi").disabled=false;
+  if(PSI.mobile||PSI.desktop){PSI_RUN={at:new Date(),url};refreshTestsNote();}
   if(PSI.mobile||PSI.desktop)$("#psiStatus").innerHTML=`✓ Mobile speed <b>${PSI.mobile?.perf??"—"}</b> · Desktop <b>${PSI.desktop?.perf??"—"}</b> · Accessibility <b>${(PSI.mobile||PSI.desktop).a11y??"—"}</b> · SEO <b>${(PSI.mobile||PSI.desktop).seo??"—"}</b>`;
   else $("#psiStatus").textContent="Live test failed: "+(res[0].reason?.message||"unknown error")+(/quota|limit/i.test(res[0].reason?.message||"")?" — add a free Google API key above.":"");
 };
