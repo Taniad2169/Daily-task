@@ -304,6 +304,19 @@ input,textarea,select,[contenteditable],[data-selectable]{-webkit-user-select:te
       <button id="albumAssign" class="ghost">🎬 Give each scene a photo from this folder</button>
     </div>
     <div id="albumGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:10px"></div>
+    <details id="picTools" style="margin-top:14px"><summary style="cursor:pointer;font-weight:800">🖼️ Picture tools: fix an old photo, remove a person or object, holiday or special-day picture</summary>
+      <p class="note" style="margin-top:8px">Pick a job, choose the picture, say what you want in one plain sentence, press Make it. Your original is never changed; the edit comes back as a new picture. AI can change small details like faces and writing, so look closely before you use it. About 4 cents an edit. Then <b>Add to my album</b> and use <b>🎬 Give each scene a photo from this folder</b> above to make a slide show with captions.</p>
+      <div class="row">
+        <div><label for="picJob">Job</label><select id="picJob"><option value="restore">🖼️ Fix an old photo</option><option value="remove">🧽 Remove a person or object</option><option value="holiday">🎄 Holiday picture</option><option value="special">🎉 Special-day picture</option></select></div>
+        <div><label for="picDet" id="picDetLbl">Anything special (optional)</label><input id="picDet" maxlength="400" placeholder="optional extra wishes"></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="btn" style="margin:0;justify-content:center">📷 Choose the picture<input id="picFile" type="file" accept="image/jpeg,image/png,image/webp" hidden></label>
+        <button id="picGo">✨ Make it</button>
+      </div>
+      <p class="note" id="picInfo" style="margin-top:8px"></p>
+      <div id="picOut"></div>
+    </details>
     <div id="albumInfo" class="note" style="margin-top:6px"></div>
   </div>
 
@@ -1275,6 +1288,34 @@ $("albumFiles").onchange = async () => {
       try { await idb.put(x); } catch {} avatars.push(withImg({ ...x, url: URL.createObjectURL(blob) })); last = x.id; } catch {}
   }
   $("albumFiles").value = ""; if (last) pickAvatar(last); renderAlbum(); renderScenes();
+};
+// ---- Picture tools (Dec 24 2026): fix an old photo, remove a person or object, holiday or special-day picture -> photo-edit function (Gemini, ~4 cents).
+const PIC_JOBS = { restore: ["Anything special (optional)", "optional extra wishes", false], remove: ["Who or what to remove (required)", "for example: the man in the grey jacket on the right", true], holiday: ["Which holiday and look (optional)", "Christmas card with soft snow and lights", false], special: ["Which special day (required)", "Mom's 60th birthday, our anniversary, a graduation", true] };
+let picName = "", picEdited = null;
+$("picJob").onchange = () => { const j = PIC_JOBS[$("picJob").value]; $("picDetLbl").textContent = j[0]; $("picDet").placeholder = j[1]; };
+$("picFile").onchange = () => { const f = $("picFile").files[0]; picName = f ? f.name : ""; $("picInfo").textContent = f ? "Picture chosen: " + f.name : ""; };
+function picShrink(file, max) { return new Promise((res, rej) => { const url = URL.createObjectURL(file), im = new Image();
+  im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.9).split(",")[1]); };
+  im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("That file is not a picture I can open.")); }; im.src = url; }); }
+$("picGo").onclick = async () => {
+  const f = $("picFile").files[0], mode = $("picJob").value, det = $("picDet").value.trim(), j = PIC_JOBS[mode];
+  if (!f) { $("picInfo").textContent = "Choose the picture first."; return; }
+  if (j[2] && !det) { $("picInfo").textContent = "Please fill in: " + j[0].replace(" (required)", "") + "."; return; }
+  const token = window.vmToken ? await window.vmToken() : null;
+  if (!token) { $("picInfo").textContent = "Sign in at the top of this page first."; return; }
+  $("picGo").disabled = true; $("picInfo").textContent = "Working on it… this can take up to a minute."; $("picOut").innerHTML = "";
+  try {
+    const data = await picShrink(f, 1600);
+    const r = await fetch("https://webswan-billing.netlify.app/.netlify/functions/photo-edit", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ mode, details: det, image: { mime: "image/jpeg", data } }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) throw new Error(d.error || "The picture editor did not answer. Try again.");
+    const src = "data:" + d.mime + ";base64," + d.image; picEdited = { src, mime: d.mime };
+    $("picOut").innerHTML = '<img id="picImg" alt="Edited picture" style="max-width:100%;border-radius:10px;display:block;margin:6px 0"><div class="row"><button id="picAdd">➕ Add to my album</button><a class="btn" id="picDl" download="edited-picture.png" style="justify-content:center">⬇️ Save it</a></div>';
+    $("picImg").src = src; $("picDl").href = src;
+    $("picAdd").onclick = async () => { try { const blob = await (await fetch(src)).blob(), album = $("albumSel").value || "My photos", x = { id: "av-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), album, blob, at: Date.now() };
+      try { await idb.put(x); } catch {} avatars.push(withImg({ ...x, url: URL.createObjectURL(blob) })); renderAlbum(); renderScenes(); $("picInfo").textContent = "Added to the folder “" + album + "”. Use “Give each scene a photo from this folder” to make a slide show."; } catch (e) { $("picInfo").textContent = "Could not add it: " + e.message; } };
+    $("picInfo").textContent = (d.note || "") + (d.left != null ? " Edits left today: " + d.left + "." : "");
+  } catch (e) { $("picInfo").textContent = "⚠️ " + e.message; } finally { $("picGo").disabled = false; }
 };
 $("albumAssign").onclick = () => {
   const list = avatars.filter(x => x.album === $("albumSel").value);
