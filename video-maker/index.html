@@ -307,7 +307,7 @@ input,textarea,select,[contenteditable],[data-selectable]{-webkit-user-select:te
     <details id="picTools" style="margin-top:14px"><summary style="cursor:pointer;font-weight:800">🖼️ Picture tools: fix an old photo, remove a person or object, holiday or special-day picture</summary>
       <p class="note" style="margin-top:8px">Pick a job, choose the picture, say what you want in one plain sentence, press Make it. Your original is never changed; the edit comes back as a new picture. AI can change small details like faces and writing, so look closely before you use it. About 4 cents an edit. Then <b>Add to my album</b> and use <b>🎬 Give each scene a photo from this folder</b> above to make a slide show with captions.</p>
       <div class="row">
-        <div><label for="picJob">Job</label><select id="picJob"><option value="restore">🖼️ Fix an old photo</option><option value="remove">🧽 Remove a person or object</option><option value="holiday">🎄 Holiday picture</option><option value="special">🎉 Special-day picture</option></select></div>
+        <div><label for="picJob">Job</label><select id="picJob"><option value="restore">🖼️ Fix an old photo</option><option value="remove">🧽 Remove a person or object</option><option value="holiday">🎄 Holiday picture</option><option value="special">🎉 Special-day picture</option><option value="background">🌄 Change or remove background</option></select></div>
         <div><label for="picDet" id="picDetLbl">Anything special (optional)</label><input id="picDet" maxlength="400" placeholder="optional extra wishes"></div>
       </div>
       <div class="row" style="margin-top:8px">
@@ -1290,7 +1290,7 @@ $("albumFiles").onchange = async () => {
   $("albumFiles").value = ""; if (last) pickAvatar(last); renderAlbum(); renderScenes();
 };
 // ---- Picture tools (Dec 24 2026): fix an old photo, remove a person or object, holiday or special-day picture -> photo-edit function (Gemini, ~4 cents).
-const PIC_JOBS = { restore: ["Anything special (optional)", "optional extra wishes", false], remove: ["Who or what to remove (required)", "for example: the man in the grey jacket on the right", true], holiday: ["Which holiday and look (optional)", "Christmas card with soft snow and lights", false], special: ["Which special day (required)", "Mom's 60th birthday, our anniversary, a graduation", true] };
+const PIC_JOBS = { restore: ["Anything special (optional)", "optional extra wishes", false], remove: ["Who or what to remove (required)", "for example: the man in the grey jacket on the right", true], holiday: ["Which holiday and look (optional)", "Christmas card with soft snow and lights", false], special: ["Which special day (required)", "Mom's 60th birthday, our anniversary, a graduation", true], background: ["New background (required; say \"remove the background\" for plain white)", "plain white, a soft blue studio, a sunny beach", true] };
 let picName = "", picEdited = null;
 $("picJob").onchange = () => { const j = PIC_JOBS[$("picJob").value]; $("picDetLbl").textContent = j[0]; $("picDet").placeholder = j[1]; };
 $("picFile").onchange = () => { const f = $("picFile").files[0]; picName = f ? f.name : ""; $("picInfo").textContent = f ? "Picture chosen: " + f.name : ""; };
