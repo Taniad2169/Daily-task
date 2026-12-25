@@ -8616,6 +8616,10 @@ function dispatchHowPanel() {
             function mariskaLangCode() { const v = (document.getElementById('mariskaLangSel') || {}).value || 'en'; return v; }
             function mariskaSpeechLocale(v) { return { en: 'en-US', fr: 'fr-FR', es: 'es-US', pt: 'pt-BR' }[v] || 'en-US'; }
             function mariskaBubble(text, mine) {
+                // Automated alerts (prompt sync, ClaudieBoo's watch, recoveries) are stored in her chat as "you" messages, so they
+                // showed as purple bubbles with no speaker and Tania could not play them. Show them like Mariska's own replies,
+                // speaker included.
+                if (mine && /^\s*(\u26A0|\u{1F6F0}|\u2705|\u{1F514})/u.test(String(text || ''))) mine = false;
                 return '<div style="margin:8px 0;display:flex;' + (mine ? 'justify-content:flex-end;' : 'justify-content:flex-start;') + '">'
                     + '<div style="max-width:82%;padding:8px 12px;border-radius:12px;font-size:.88rem;line-height:1.4;white-space:pre-wrap;' + (mine ? 'background:#b5179e;color:#fff;border-bottom-right-radius:3px;' : 'background:#fbeef8;color:#1b0e18;border-bottom-left-radius:3px;') + '" data-selectable>' + (mine ? mariskaEsc(text) : window.wpRichText(mariskaEsc(text)))
                     + (mine ? '' : ' <button type="button" class="mariskaPlay" data-idx="' + (mariskaMsgTexts.push(text) - 1) + '" title="Hear this out loud" style="border:none;background:none;cursor:pointer;color:#b5179e;vertical-align:-2px;">🔊</button>') + '</div></div>';
