@@ -10319,18 +10319,18 @@ function dispatchHowPanel() {
                 parts.push(commentWithExtras(lead));
                 return parts.filter(Boolean).join('\n');
             }
-            async function sendLeadToSebastien(lead) {
-                var name = lead.companyName || lead.name || 'this lead';
-                var text = 'New lead routed to you from WorkPilot -- ' + name + (lead.url ? ' (' + lead.url + ')' : '') + '. Please profile this lead thoroughly -- inspect their website and social media -- then prepare the draft email, and push it to Eva to add to my Gmail (thewebswann) draft.\n\n' + leadServiceContext(lead);
-                showToast('Sending to Sebastien...', 'success');
-                try {
-                    var tok = await window.wpGmail.idToken();
-                    if (!tok) { showToast('Sign in with Google first (top of WorkPilot) to reach Sebastien.', 'error'); return; }
-                    var r = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'chat', agent: 'sebastien', text: text }) });
-                    var d = await r.json().catch(function(){ return {}; });
-                    if (!r.ok) { showToast(d.error || "Sebastien couldn't be reached.", 'error'); return; }
-                    showToast('Sent to Sebastien.', 'success');
-                } catch (e) { showToast('Sebastien: ' + e.message, 'error'); }
+            // Tania, Dec 25 2026: "I want it to work like the lavender button." The send menu's Sebastien option used to only send him
+            // a chat message (no color, no queue). It now runs the exact Lavender path: open this lead's Eva window (email, state,
+            // findings filled in), then press Lavender for her -- the lead turns lavender and lands in Sebastien's queue
+            // (lavender_add), with the same checks (email present, no unsubscribe, attach the audit or confirm without it).
+            function sendLeadToSebastien(lead) {
+                if (!lead) return;
+                lead.companyName = lead.companyName || lead.name || '';
+                lead.decisionMakerName = lead.decisionMakerName || lead.contact || '';
+                lead.website = lead.website || lead.url || '';
+                lead.myNotes = lead.myNotes || lead.comment || '';
+                openEvaDraft(lead);
+                setTimeout(function () { try { sebastienLavenderReady(); } catch (e) { showToast('Sebastien: ' + ((e && e.message) || e), 'error'); } }, 400);
             }
             function openMariskaPanelIfClosed() {
                 if (!document.getElementById('mariskaOverlay')) openMariskaPanel();
