@@ -1384,8 +1384,17 @@ $("rwGo").onclick = async () => {
 function rwShow(url, prompt){
   $("rwGo").disabled = false;
   $("rwStatus").textContent = "✅ Done! Save it now: Runway's link stops working in a day or two.";
-  $("rwOut").innerHTML = '<video id="rwVid" controls playsinline style="max-width:100%;border-radius:10px;display:block;margin:6px 0"></video><div class="row"><button id="rwSave">🎞️ Save to My videos</button><a class="btn" id="rwDl" target="_blank" rel="noopener">⬇ Download</a></div>';
+  $("rwOut").innerHTML = '<video id="rwVid" controls playsinline style="max-width:100%;border-radius:10px;display:block;margin:6px 0"></video><div class="row"><button id="rwSave">🎞️ Save to My videos</button><button id="rwTalk" type="button">🗣️ Make this clip talk</button><a class="btn" id="rwDl" target="_blank" rel="noopener">⬇ Download</a></div>';
   $("rwVid").src = url; $("rwDl").href = url;
+  // Runway clip -> step 6 Kling Lip Sync (2-10 s clip + her own voice, ~3 cents): exact words in her voice, no Jimmy-voice garbling.
+  $("rwTalk").onclick = async () => {
+    try { const blob = await (await fetch(url)).blob();
+      talkFile = new File([blob], "runway-clip.mp4", { type: blob.type || "video/mp4" }); talkClipSecs = +$("rwSecs").value; $("engine").value = "kling_clip";
+      $("engine").dispatchEvent(new Event("change")); talkInfo();
+      $("rwStatus").textContent = "✅ Clip sent to step 6. Pick or record your voice (step 4), then press 🗣️ Make me talk.";
+      $("s-talk").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (e) { $("rwStatus").textContent = "⚠️ I couldn't hand the clip over from here -- press ⬇ Download, then use “🎞️ Use a 2–10 s video clip instead” in step 6."; }
+  };
   $("rwSave").onclick = async () => {
     try { const blob = await (await fetch(url)).blob(), name = "runway-" + new Date().toISOString().slice(0, 10) + "-" + (prompt.slice(0, 30).replace(/[^\w]+/g, "-") || "video");
       saveVideo({ id: "vid-" + Date.now(), name, ext: "mp4", blob, size: blob.size, at: Date.now(), secs: +$("rwSecs").value }); $("rwSave").disabled = true;
