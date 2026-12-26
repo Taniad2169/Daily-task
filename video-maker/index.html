@@ -356,6 +356,27 @@ input,textarea,select,[contenteditable],[data-selectable]{-webkit-user-select:te
     <div id="talkResult"></div>
   </div>
 
+  <div class="card" id="s-runway">
+    <h2>🎥 Runway AI video</h2>
+    <p class="note">Bring a photo to life, or make a short clip just from words. Made by Runway, pay per video: a photo is about 25¢ for 5 seconds, words-only is about $1.50 for 5 seconds. Only use photos of people who said yes.</p>
+    <label for="rwMode">What do you want?</label>
+    <select id="rwMode">
+      <option value="image">📸 Animate my photo (cheapest)</option>
+      <option value="text">✍️ Video from words only</option>
+    </select>
+    <div id="rwPicBox"><label class="btn ghost" style="margin:8px 0 0;justify-content:center;color:var(--brand);border:1px solid var(--brand);background:transparent">📷 Choose the photo<input id="rwFile" type="file" accept="image/*" style="display:none"></label>
+      <p class="note" id="rwPicInfo" style="margin:4px 0 0">Or leave it empty to use the avatar you tapped in step 5.</p></div>
+    <label for="rwPrompt" style="margin-top:8px">Describe the movement or the scene</label>
+    <input id="rwPrompt" type="text" maxlength="900" placeholder="Slow camera push-in, she smiles and turns toward the window, warm morning light">
+    <div class="row" style="margin-top:8px">
+      <select id="rwShape" style="flex:1"><option value="landscape">🖥️ Wide (YouTube, website)</option><option value="portrait">📱 Tall (Reels, TikTok, Shorts)</option><option value="square">⬛ Square (feed post, photo only)</option></select>
+      <select id="rwSecs" style="flex:1"><option value="5">5 seconds</option><option value="10">10 seconds</option></select>
+    </div>
+    <p class="note" id="rwCost" style="margin:6px 0 0"></p>
+    <div class="row" style="margin-top:8px"><button id="rwGo">🎥 Make it with Runway</button><button id="rwReset" class="ghost" type="button">🗑 Start over</button></div>
+    <div id="rwStatus" class="status"></div>
+    <div id="rwOut"></div>
+  </div>
   <div class="card" id="s-captions">
     <h2>7. Captions and ending</h2>
     <div class="check"><input type="checkbox" id="captions" checked><label for="captions" style="margin:0">Show captions (you can still turn them on or off for each scene)</label></div>
@@ -1317,6 +1338,60 @@ $("picGo").onclick = async () => {
     $("picInfo").textContent = (d.note || "") + (d.left != null ? " Edits left today: " + d.left + "." : "");
   } catch (e) { $("picInfo").textContent = "⚠️ " + e.message; } finally { $("picGo").disabled = false; }
 };
+
+// ---- Runway AI video (Dec 25 2026): animate a photo (gen4_turbo, ~5 credits a second) or a clip from words (seedance2_5, ~30 a second,
+// 80 minimum); 1 credit = 1 cent. Runs through the runway-video function (owner-only, daily cap, key stays in Netlify).
+// Runway's video links expire in 24-48 hours, so save it to My videos or download it right away.
+const RUNWAY_API = "https://webswan-billing.netlify.app/.netlify/functions/runway-video";
+const RW_RATE = { image: [5, 0], text: [30, 80] };
+let rwPic = null, rwTimer = null;
+function rwCost(){ const m = $("rwMode").value, secs = +$("rwSecs").value, r = RW_RATE[m]; const usd = Math.max(r[1], r[0] * secs) / 100;
+  $("rwCost").textContent = "About $" + usd.toFixed(2) + " for this video.";
+  $("rwPicBox").style.display = m === "image" ? "" : "none";
+  const sq = $("rwShape").querySelector('option[value="square"]'); sq.disabled = m === "text"; if (m === "text" && $("rwShape").value === "square") $("rwShape").value = "landscape"; }
+["rwMode", "rwSecs", "rwShape"].forEach(id => $(id).addEventListener("change", rwCost)); rwCost();
+$("rwFile").onchange = () => { rwPic = $("rwFile").files[0] || null; $("rwPicInfo").textContent = rwPic ? "Photo chosen: " + rwPic.name : "Or leave it empty to use the avatar you tapped in step 5."; };
+$("rwReset").onclick = () => { clearTimeout(rwTimer); rwPic = null; $("rwFile").value = ""; $("rwPrompt").value = ""; $("rwOut").innerHTML = ""; $("rwStatus").textContent = ""; $("rwGo").disabled = false; $("rwFile").onchange(); };
+async function rwPhotoData(){
+  let f = rwPic;
+  if (!f) { const im = $("avatarImg"); if (im && im.src && im.style.display !== "none") f = await (await fetch(im.src)).blob(); }
+  if (!f) throw new Error("Choose a photo first, or tap one in your avatar album (step 5).");
+  const d = await picShrink(f, 1280); return "data:image/jpeg;base64," + d;
+}
+async function rwCall(body){ const token = window.vmToken ? await window.vmToken() : null; if (!token) throw new Error("Sign in at the top of this page first.");
+  const r = await fetch(RUNWAY_API, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "Runway did not answer. Try again."); return d; }
+$("rwGo").onclick = async () => {
+  const mode = $("rwMode").value, prompt = $("rwPrompt").value.trim();
+  if (!prompt) { $("rwStatus").textContent = "Describe the movement or the scene first."; return; }
+  $("rwGo").disabled = true; $("rwOut").innerHTML = ""; $("rwStatus").textContent = "Sending it to Runway…";
+  try {
+    const body = { action: "start", mode, prompt, shape: $("rwShape").value, secs: +$("rwSecs").value };
+    if (mode === "image") body.image = await rwPhotoData();
+    const s = await rwCall(body), started = Date.now();
+    $("rwStatus").textContent = "Runway is making it (usually 1–3 minutes)…" + (s.left != null ? " Runway videos left today: " + s.left + "." : "");
+    const poll = async () => {
+      try {
+        const t = await rwCall({ action: "status", id: s.id });
+        if (t.state === "working") { if (Date.now() - started > 15 * 60000) throw new Error("Runway is taking too long. Check your Runway dashboard, then try again."); rwTimer = setTimeout(poll, 5000); return; }
+        if (t.state === "failed") throw new Error(t.error || "Runway could not make that video.");
+        rwShow(t.url, prompt);
+      } catch (e) { $("rwStatus").textContent = "⚠️ " + e.message; $("rwGo").disabled = false; }
+    };
+    rwTimer = setTimeout(poll, 5000);
+  } catch (e) { $("rwStatus").textContent = "⚠️ " + e.message; $("rwGo").disabled = false; }
+};
+function rwShow(url, prompt){
+  $("rwGo").disabled = false;
+  $("rwStatus").textContent = "✅ Done! Save it now: Runway's link stops working in a day or two.";
+  $("rwOut").innerHTML = '<video id="rwVid" controls playsinline style="max-width:100%;border-radius:10px;display:block;margin:6px 0"></video><div class="row"><button id="rwSave">🎞️ Save to My videos</button><a class="btn" id="rwDl" target="_blank" rel="noopener">⬇ Download</a></div>';
+  $("rwVid").src = url; $("rwDl").href = url;
+  $("rwSave").onclick = async () => {
+    try { const blob = await (await fetch(url)).blob(), name = "runway-" + new Date().toISOString().slice(0, 10) + "-" + (prompt.slice(0, 30).replace(/[^\w]+/g, "-") || "video");
+      saveVideo({ id: "vid-" + Date.now(), name, ext: "mp4", blob, size: blob.size, at: Date.now(), secs: +$("rwSecs").value }); $("rwSave").disabled = true;
+    } catch (e) { $("rwStatus").textContent = "⚠️ I couldn't copy it into My videos from here -- press ⬇ Download to keep it."; }
+  };
+}
 $("albumAssign").onclick = () => {
   const list = avatars.filter(x => x.album === $("albumSel").value);
   if (!scenes.length) return ($("albumInfo").textContent = "Make your scenes first (step 2).");
