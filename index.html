@@ -2992,6 +2992,7 @@
                     <button type="button" class="btn" id="evaSebDraftBtn" style="background:#b45309;color:#fff;border-color:#b45309;" title="Sebastien profiles this prospect (their site, its style, socials, your notes and the findings) and writes the sharp, personalized email draft for you"><i class="fas fa-user-tie"></i> Sebastien: profile &amp; write</button>
                     <button type="button" class="btn" id="evaSebVerifyBtn" style="background:#b45309;color:#fff;border-color:#b45309;display:none;" title="WebSwan Media Network draft: have Sebastien check the pricing and positioning before you save or send it"><i class="fas fa-user-tie"></i> Verify with Sebastien</button>
                     <button type="button" class="btn" id="evaSaveBtn" style="background:#7c5cd6;color:#fff;border-color:#7c5cd6;"><i class="fab fa-google"></i> Save to Gmail Drafts</button>
+                    <button type="button" class="btn" id="evaSendBtn" style="background:#157a5e;color:#fff;border-color:#157a5e;"><i class="fas fa-paper-plane"></i> Send now</button>
                     <button type="button" class="btn" id="evaReadyBtn" style="background:#5b7083;color:#fff;border-color:#5b7083;" title="Audit attached: hands this lead to Eva (light grey) so she can edit the email from your notes and push it to Gmail"><i class="fas fa-paperclip"></i> Audit attached — send to Eva</button>
                     <button type="button" class="btn" id="evaLavenderBtn" style="background:#5b3fa8;color:#fff;border-color:#5b3fa8;" title="Lavender: hands this lead to Sebastien (and Jonathan, for a compliance lead) to write the whole email and Rebecca's call script themselves. Eva only pushes what they wrote to Gmail once they're done -- nothing here gets sent."><i class="fas fa-user-tie"></i> 🟣 Lavender — send to Sebastien</button>
                 </div>
@@ -10520,8 +10521,8 @@ function openEvaDraft(lead) {
                 }
                 return { files: out, linkOnly };
             }
-            async function evaSave() {
-                const msg = document.getElementById('evaMsg'), btn = document.getElementById('evaSaveBtn');
+            async function evaSave(sendNow) {
+                const msg = document.getElementById('evaMsg'), btn = document.getElementById(sendNow ? 'evaSendBtn' : 'evaSaveBtn');
                 const to = document.getElementById('evaTo').value.trim(), subject = document.getElementById('evaSubject').value.trim();
                 let body = document.getElementById('evaBody').value.replace(/\s+$/, '');
                 if ((evaDrafts()[String((evaLead || {}).id)] || []).some(d => d.unsubscribed)) { msg.style.color = '#b42318'; msg.textContent = '⛔ This practice asked to unsubscribe. The law says we must not email them again.'; return; }
@@ -10578,12 +10579,13 @@ function openEvaDraft(lead) {
                         files.forEach(f => { const n = f.name.replace(/"/g, ''); mime += '--' + bnd + '\r\nContent-Type: ' + f.type + '; name="' + encWord(n) + '"\r\nContent-Disposition: attachment; filename="' + encWord(n) + '"\r\nContent-Transfer-Encoding: base64\r\n\r\n' + b64(f.data) + '\r\n'; });
                         mime += '--' + bnd + '--';
                     }
-                    msg.textContent = 'Saving the draft in Gmail…';
-                    const res = await fetch('https://gmail.googleapis.com/upload/gmail/v1/users/me/drafts?uploadType=media', { method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'message/rfc822' }, body: mime });
+                    if (sendNow && !confirm('Send this email now?\n\nTo: ' + to + '\nSubject: ' + subject + '\nFrom: ' + (window.wpGmail.account() || 'your Google account') + (files.length ? '\nAttached: ' + files.map(f => f.name).join(', ') : '') + '\n\nOnce it is sent it cannot be pulled back.')) { msg.textContent = 'Not sent.'; btn.disabled = false; return; }
+                    msg.textContent = sendNow ? 'Sending…' : 'Saving the draft in Gmail…';
+                    const res = await fetch('https://gmail.googleapis.com/upload/gmail/v1/users/me/' + (sendNow ? 'messages/send' : 'drafts') + '?uploadType=media', { method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'message/rfc822' }, body: mime });
                     const d = await res.json().catch(() => ({}));
                     if (!res.ok) throw new Error((d.error && d.error.message) || ('Gmail error ' + res.status));
                     const all = evaDrafts(); const k = String(evaLead.id);
-                    all[k] = (all[k] || []).concat([{ at: new Date().toISOString(), subject, to, files: files.map(f => f.name), by: window.WP_ROLE || 'owner', kind }]).slice(-20);
+                    all[k] = (all[k] || []).concat([{ at: new Date().toISOString(), subject, to, files: files.map(f => f.name), by: window.WP_ROLE || 'owner', kind, sent: !!sendNow }]).slice(-20);
                     localStorage.setItem('webswan_eva_drafts', JSON.stringify(all)); scheduleFirebaseAutoSave();
                     if (evaLead.email !== to) { evaLead.email = to; const ed = loadTmEdits(); ed[k] = Object.assign(ed[k] || {}, { email: to }); localStorage.setItem('webswan_tm_edits', JSON.stringify(ed)); }
                     /* Tania, Dec 2 2026 ("Eva can only open taniadomingue373, not thewebswann -- she's authorized
@@ -10592,9 +10594,9 @@ function openEvaDraft(lead) {
                        quietly failed for thewebswann@gmail.com whenever it wasn't slot 0. authuser=<email> opens
                        the right account directly, by email, regardless of slot order. */
                     const draftsUrl = window.wpGmail.account() ? ('https://mail.google.com/mail/?authuser=' + encodeURIComponent(window.wpGmail.account()) + '#drafts') : 'https://mail.google.com/mail/u/0/#drafts';
-                    msg.style.color = '#157a5e'; msg.innerHTML = '✅ Draft saved in Gmail' + (window.wpGmail.account() ? ' (' + tmEsc(window.wpGmail.account()) + ')' : '') + '. <a href="' + draftsUrl + '" target="_blank" rel="noopener">Open Drafts</a>';
+                    msg.style.color = '#157a5e'; msg.innerHTML = sendNow ? '✅ Email sent to ' + tmEsc(to) + '.' : '✅ Draft saved in Gmail' + (window.wpGmail.account() ? ' (' + tmEsc(window.wpGmail.account()) + ')' : '') + '. <a href="' + draftsUrl + '" target="_blank" rel="noopener">Open Drafts</a>';
                     if (document.getElementById('evaHandoff').checked) msg.innerHTML += '<br>' + await evaHandoff(to, subject, files.map(f => f.name));
-                    showToast('💜 Draft saved for ' + (evaLead.companyName || evaLead.name || 'lead'), 'success');
+                    showToast((sendNow ? '💜 Email sent to ' : '💜 Draft saved for ') + (evaLead.companyName || evaLead.name || 'lead'), 'success');
                     // Tania, Dec 12 2026, her workflow in her own words: "eva add the email to my draft the lead
                     // turns light grey ... jonathan appointments are set it turns light green". This line set
                     // LIGHT GREEN (from Nov 11, when light green was the Gmail-draft colour), while the agent-queue
@@ -10604,7 +10606,7 @@ function openEvaDraft(lead) {
                     try { setTmColor(evaLead.id, 'lightgrey'); renderTelemarketingLeads(); } catch (e) {}
                 } catch (e) {
                     msg.style.color = '#b42318';
-                    msg.textContent = /popup|cancel/i.test(e.message || e.code || '') ? 'The Google window was closed. Try again.' : /has not been used|disabled|accessNotConfigured/i.test(e.message || '') ? 'Gmail API is not turned on yet for this app (one-time setup in Google Cloud).' : ('Could not save: ' + (e.message || e));
+                    msg.textContent = (sendNow ? '⚠️ Check Gmail → Sent before trying again. ' : '') + (/popup|cancel/i.test(e.message || e.code || '') ? 'The Google window was closed. Try again.' : /has not been used|disabled|accessNotConfigured/i.test(e.message || '') ? 'Gmail API is not turned on yet for this app (one-time setup in Google Cloud).' : ((sendNow ? 'Could not send: ' : 'Could not save: ') + (e.message || e)));
                 } finally { btn.disabled = false; }
             }
             // Hand the lead to the caller in Voice Studio (Monica / George / Rebecca), with everything Eva knew.
@@ -10751,6 +10753,7 @@ function openEvaDraft(lead) {
                 if (id === 'tmMarkSentBtn') { markLeadEmailSent(tmCurrentLead); try { closeTmLeadModal(); } catch (e) {} }
                 if (id === 'evaCloseBtn') document.getElementById('evaDraftOverlay').style.display = 'none';
                 if (id === 'evaSaveBtn') evaSave();
+                if (id === 'evaSendBtn') evaSave(true);
                 if (id === 'evaReadyBtn') evaReady();
                 if (id === 'evaLavenderBtn') sebastienLavenderReady();
                 if (id === 'evaSebVerifyBtn') evaVerifyWithSebastien();
