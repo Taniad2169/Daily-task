@@ -10449,7 +10449,8 @@ function openEvaDraft(lead) {
                 document.getElementById('evaTo').value = lead.email || '';
                 document.getElementById('evaTpl').value = evaGuessKind(lead);
                 document.getElementById('evaAgent').value = lead.ppc ? 'rebecca' : '';
-                document.getElementById('evaAddress').value = localStorage.getItem('webswan_eva_address') || '';
+                const savedAddr = localStorage.getItem('webswan_eva_address') || ''; // Dec 26 2026: her business mailing address, replacing the old Market St one
+                document.getElementById('evaAddress').value = !savedAddr || /3425/.test(savedAddr) ? '4689 Telegraph Ave, Oakland, CA 94609' : savedAddr;
                 document.getElementById('evaReply').value = ''; document.getElementById('evaReplyMsg').textContent = '';
                 document.getElementById('evaState').value = evaGuessState(lead);
                 evaIssues = []; evaAds = lead.ppc ? ['Google pay-per-click (Sponsored on Google)'] : []; evaRenderFindings();
