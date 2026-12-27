@@ -2960,6 +2960,25 @@
                         <button type="button" id="evaAskJimmy" style="margin-top:5px;border:1px solid #7c5cd6;background:#fff;color:#5b3fa8;border-radius:8px;padding:3px 9px;font-size:0.75rem;font-weight:700;cursor:pointer;">Copy a flyer request for Jimmy</button>
                     </div>
                 </div>
+                <div style="border:1.5px dashed #d9cff5;border-radius:10px;padding:8px;margin-top:8px;">
+                    <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:#5b3fa8;">🔘 Buttons with your files (shown in the email)</div>
+                    <div class="eva-x" data-key="audit" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;">
+                        <input class="eva-x-label" value="📄 View your audit result" aria-label="Button wording" style="flex:1 1 180px;padding:6px;border:1px solid #d9cff5;border-radius:8px;font-size:0.8rem;">
+                        <input class="eva-x-file" type="file" accept="application/pdf,image/png,image/jpeg" aria-label="File for this button" style="flex:1 1 200px;font-size:0.78rem;max-width:100%;">
+                        <input class="eva-x-url" type="url" placeholder="…or paste a link" aria-label="Link for this button" style="flex:1 1 180px;padding:6px;border:1px solid #d9cff5;border-radius:8px;font-size:0.8rem;">
+                    </div>
+                    <div class="eva-x" data-key="video" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;">
+                        <input class="eva-x-label" value="▶️ Watch the video" aria-label="Button wording" style="flex:1 1 180px;padding:6px;border:1px solid #d9cff5;border-radius:8px;font-size:0.8rem;">
+                        <input class="eva-x-file" type="file" accept="video/mp4" aria-label="File for this button" style="flex:1 1 200px;font-size:0.78rem;max-width:100%;">
+                        <input class="eva-x-url" type="url" placeholder="…or paste a link" aria-label="Link for this button" style="flex:1 1 180px;padding:6px;border:1px solid #d9cff5;border-radius:8px;font-size:0.8rem;">
+                    </div>
+                    <div class="eva-x" data-key="ad" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;">
+                        <input class="eva-x-label" value="🎨 See your advertising sample" aria-label="Button wording" style="flex:1 1 180px;padding:6px;border:1px solid #d9cff5;border-radius:8px;font-size:0.8rem;">
+                        <input class="eva-x-file" type="file" accept="application/pdf,image/png,image/jpeg,image/gif,image/webp" aria-label="File for this button" style="flex:1 1 200px;font-size:0.78rem;max-width:100%;">
+                        <input class="eva-x-url" type="url" placeholder="…or paste a link" aria-label="Link for this button" style="flex:1 1 180px;padding:6px;border:1px solid #d9cff5;border-radius:8px;font-size:0.8rem;">
+                    </div>
+                    <div id="evaXMsg" style="font-size:0.74rem;color:#5b3fa8;margin-top:4px;">PDF, PNG, JPG or MP4 up to 4 MB. Bigger video: paste a YouTube or Drive link. Anyone who has the email can open the file.</div>
+                </div>
                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:0.82rem;">
                     <label style="display:inline-flex;gap:6px;align-items:center;font-weight:700;color:#5b3fa8;"><input type="checkbox" id="evaHandoff" checked> 📞 Hand to a caller after saving:</label>
                     <select id="evaAgent" style="padding:5px 8px;border:1.5px solid #d9cff5;border-radius:8px;"><option value="">Auto (doctors → Monica, attorneys → George)</option><option value="monica">Monica</option><option value="george">George</option><option value="rebecca">Rebecca (advertising)</option></select>
@@ -2974,7 +2993,7 @@
                     <button type="button" class="btn" id="evaSebVerifyBtn" style="background:#b45309;color:#fff;border-color:#b45309;display:none;" title="WebSwan Media Network draft: have Sebastien check the pricing and positioning before you save or send it"><i class="fas fa-user-tie"></i> Verify with Sebastien</button>
                     <button type="button" class="btn" id="evaSaveBtn" style="background:#7c5cd6;color:#fff;border-color:#7c5cd6;"><i class="fab fa-google"></i> Save to Gmail Drafts</button>
                     <button type="button" class="btn" id="evaReadyBtn" style="background:#5b7083;color:#fff;border-color:#5b7083;" title="Audit attached: hands this lead to Eva (light grey) so she can edit the email from your notes and push it to Gmail"><i class="fas fa-paperclip"></i> Audit attached — send to Eva</button>
-                    <button type="button" class="btn" id="evaLavenderBtn" style="background:#5b3fa8;color:#fff;border-color:#5b3fa8;" title="Lavender: hands this lead to Sebastien (and Jonathan, for a compliance lead) to write the whole email and Rachel's call script themselves. Eva only pushes what they wrote to Gmail once they're done -- nothing here gets sent."><i class="fas fa-user-tie"></i> 🟣 Lavender — send to Sebastien</button>
+                    <button type="button" class="btn" id="evaLavenderBtn" style="background:#5b3fa8;color:#fff;border-color:#5b3fa8;" title="Lavender: hands this lead to Sebastien (and Jonathan, for a compliance lead) to write the whole email and Rebecca's call script themselves. Eva only pushes what they wrote to Gmail once they're done -- nothing here gets sent."><i class="fas fa-user-tie"></i> 🟣 Lavender — send to Sebastien</button>
                 </div>
                 <p style="font-size:0.72rem;color:#6b7c8f;margin:8px 0 0;">Nothing is sent. The draft waits in Gmail (in the Google window pick <b>thewebswann@gmail.com</b> — your business account, not the 373 one) until you press Send.</p>
             </div>
@@ -5298,7 +5317,7 @@
                 showToast('💾 Your notes are saved.', 'success'); renderRachelCalls();
             }
             // Tania, Nov 21, corrected Nov 23: Jonathan writes this box per lead -- his personalized callback
-            // script for Rachel. A hand-edit here (by Tania or anyone in WorkPilot) doesn't change who's on
+            // script for Rebecca. A hand-edit here (by Tania or anyone in WorkPilot) doesn't change who's on
             // record as the author -- that's only ever set by the queued action that actually wrote it.
             async function rcSaveScript(x, text) {
                 if (x.src === 'autofollow') {
@@ -8908,7 +8927,7 @@ function dispatchHowPanel() {
                     // Dec 12 2026 (Tania: "mariska also if she receives anything from the team to notify me as
                     // well boo"). This filtered out EVERY role:'user' message -- and almost everything the team sends
                     // her is stored exactly that way, because it arrives as input INTO her chat: Rebecca and Jonathan
-                    // after a call, Rachel's follow-up round-up, Eva's drafts, Sebastien's profiles, Dispatch's task
+                    // after a call, Rebecca's follow-up round-up, Eva's drafts, Sebastien's profiles, Dispatch's task
                     // reports, the timed notes, live booking alerts, and the voice-prompt sync warnings when Rachel's
                     // or Jenna's Cartesia prompt is refused or drifts. All of it silent, for all of them.
                     // Tania's OWN typed messages are the only role:'user' with no `from` (team.mjs addMessages stores
@@ -10036,7 +10055,40 @@ function dispatchHowPanel() {
             // Email-safe on purpose: tables, inline styles, no scripts, buttons are plain links.
             const EVA_LINKS = { diy: 'https://www.thewebswan.com/diy', grace: 'https://taniad2169.github.io/webswan-dagigoia-task/diy-starter/grace.html', directory: 'https://ads.webswanmedianetwork.com', swandesk: 'https://swandesk-ai.netlify.app/demo/', checker: 'https://taniad2169.github.io/Daily-task/cookie-ada-test.html', lawsuits: EVA_LAWSUITS };
             const EVA_PROMO = { audit: 'Website compliance', both: 'Website compliance', followup: 'Website compliance', flyer: 'Something we made for you', newpatients: 'WebSwan Media Network', advertising: 'WebSwan Media Network', swandesk: 'SwanDesk AI', sentinel: 'Sentinel DIY', grace: 'Grace, funding guide', rosie: 'Rosie, content creator', trial: '7-day free trial' };
-            function evaBrandedHtml(bodyHtml, kind, st) {
+            function evaExtraButtons(list) {
+                if (!list.length) return '';
+                const e = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                return '<div style="padding:8px 0 4px;text-align:center;">' + list.map(x => '<a href="' + e(x.url) + '" style="display:inline-block;margin:4px;background:#0891b2;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:11px 18px;border-radius:999px;">' + e(x.label) + '</a>').join('') + '</div>';
+            }
+            // Dec 26 2026: the file / link buttons. A picked file is uploaded once; its link is remembered on the input.
+            const evaUploads = new WeakMap();
+            async function evaExtras() {
+                const out = [];
+                for (const row of document.querySelectorAll('.eva-x')) {
+                    const label = row.querySelector('.eva-x-label').value.trim() || 'Open';
+                    const f = row.querySelector('.eva-x-file').files[0];
+                    let url = row.querySelector('.eva-x-url').value.trim();
+                    if (f) {
+                        url = evaUploads.get(f) || '';
+                        if (!url) {
+                            if (f.size > 4 * 1024 * 1024) throw new Error(f.name + ' is over 4 MB. Paste a link for it instead.');
+                            document.getElementById('evaXMsg').textContent = 'Uploading ' + f.name + '…';
+                            const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error('Could not read ' + f.name)); r.readAsDataURL(f); });
+                            const tok = await window.wpGmail.idToken(); if (!tok) throw new Error('Sign in first, then try again.');
+                            const res = await fetch('https://webswan-billing.netlify.app/.netlify/functions/team', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'email_file_add', name: f.name, dataBase64: data }) });
+                            const d = await res.json().catch(() => ({}));
+                            if (!res.ok || !d.url) throw new Error(d.error || 'The upload failed.');
+                            url = d.url; evaUploads.set(f, url);
+                            document.getElementById('evaXMsg').textContent = '✅ ' + f.name + ' uploaded.';
+                        }
+                    }
+                    if (!url) continue;
+                    if (!/^https:\/\/\S+$/i.test(url)) throw new Error('The link for "' + label + '" must start with https://');
+                    out.push({ label, url });
+                }
+                return out;
+            }
+            function evaBrandedHtml(bodyHtml, kind, st, extras) {
                 const e = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
                 const brand = ['newpatients', 'advertising'].includes(kind) ? 'WebSwan Media Network' : ['sentinel', 'rosie', 'flyer'].includes(kind) ? 'The WebSwan' : 'WebSwan Digital Solutions';
                 const news = (EVA_STATE_NEWS[st] || {}).t || 'In 2025 alone, 8,667 ADA Title III website and accessibility lawsuits were filed in federal court, and about twenty states now have their own privacy laws, many with Attorney General penalties of up to $7,500 per violation.';
@@ -10045,13 +10097,13 @@ function dispatchHowPanel() {
                 return '<div style="margin:0;padding:24px 10px;background:#eef4fa;font-family:Arial,Helvetica,sans-serif;">'
                     + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #d6e4f0;">'
                     + '<tr><td style="background:#0b3a5b;padding:16px 20px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td width="96" valign="middle"><img src="https://taniad2169.github.io/webswan-dagigoia-task/email-assets/ws-logo.png" width="88" alt="The WebSwan" style="display:block;width:88px;height:auto;background:#ffffff;border-radius:12px;padding:6px;"></td><td valign="middle" align="center" style="padding:0 10px;"><span style="display:inline-block;background:#ffffff;color:#0b3a5b;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;">&#9679; ' + e(brand) + '</span><div style="color:#93e5fa;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-top:10px;">&#10035; ' + e(EVA_PROMO[kind] || 'The WebSwan') + '</div></td><td width="84" valign="middle" align="right"><img src="https://taniad2169.github.io/webswan-dagigoia-task/email-assets/tania.jpg" width="72" height="72" alt="Tania Domingue, founder" style="display:block;width:72px;height:72px;border-radius:50%;border:3px solid #ffffff;"></td></tr></table></td></tr>'
-                    + '<tr><td style="padding:22px 24px 6px;font-size:15px;line-height:1.6;color:#1f2937;">' + bodyHtml + '</td></tr>'
+                    + '<tr><td style="padding:22px 24px 6px;font-size:15px;line-height:1.6;color:#1f2937;">' + bodyHtml + evaExtraButtons(extras || []) + '</td></tr>'
                     + '<tr><td style="padding:12px 24px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff6e8;border-left:4px solid #f59e0b;border-radius:10px;"><tr><td style="padding:14px 16px;"><div style="font-size:13px;font-weight:700;color:#92400e;text-transform:uppercase;letter-spacing:.05em;">&#9878;&#65039; Compliance news' + (EVA_STATE_NEWS[st] ? ' &middot; ' + e(EVA_STATE_NEWS[st].n) : '') + '</div><div style="font-size:14px;color:#3b2a10;line-height:1.55;margin:6px 0 12px;">' + e(news) + '</div>' + btn(EVA_LINKS.checker, 'Is your website compliant in your state? Check it here &rarr;', '#b45309') + '<div style="font-size:12.5px;margin-top:10px;"><a href="' + EVA_LINKS.lawsuits + '" style="color:#92400e;font-weight:700;">See the states with the most website lawsuits &rarr;</a></div></td></tr></table></td></tr>'
                     + '<tr><td style="padding:14px 18px 4px;"><div style="font-size:13px;font-weight:800;color:#0891b2;text-transform:uppercase;letter-spacing:.12em;padding:0 6px 8px;">Tools we built for you</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
                     + '<tr>' + tile(EVA_LINKS.diy, '&#127912;', 'Sentinel DIY + Rosie', 'Design your landing page with Sentinel (2 hours), and let Rosie make your social posts and content.') + tile(EVA_LINKS.grace, '&#128155;', 'Grace', 'Nonprofit? Is your website compliant and ready to accept donations?') + '</tr>'
                     + '<tr>' + tile(EVA_LINKS.directory, '&#129658;', 'Doctors &amp; lawyers only', 'Get listed in our verified directory. Visit ads.webswanmedianetwork.com.') + tile(EVA_LINKS.swandesk, '&#129302;', 'SwanDesk AI', '7-day free trial: Jennifer, Eva and Jonathan. Book your free demo.', true) + '</tr>'
                     + '</table></td></tr>'
-                    + '<tr><td style="padding:16px 24px 22px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#c9f0fb;border-radius:22px;"><tr><td align="center" style="padding:28px 18px;"><div style="font-size:24px;font-weight:800;color:#0b2540;line-height:1.25;">Want a quick 10-minute<br>call with Tania?</div><div style="height:16px;line-height:16px;">&nbsp;</div><a href="' + EVA_BOOK + '" style="display:inline-block;background:#0b1b2b;color:#ffffff;text-decoration:none;font-weight:800;font-size:16px;padding:12px 14px 12px 26px;border-radius:999px;">Schedule a call &nbsp;<span style="display:inline-block;background:#22d3ee;color:#0b1b2b;border-radius:999px;width:32px;height:32px;line-height:32px;text-align:center;">&rarr;</span></a><div style="font-size:14px;color:#4a6378;margin-top:14px;">or simply reply to this email &middot; or call Rachel at <a href="tel:+13162486839" style="color:#0b5d8f;text-decoration:none;font-weight:700;">(316) 248-6839</a></div></td></tr></table></td></tr>'
+                    + '<tr><td style="padding:16px 24px 22px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#c9f0fb;border-radius:22px;"><tr><td align="center" style="padding:28px 18px;"><div style="font-size:24px;font-weight:800;color:#0b2540;line-height:1.25;">Want a quick 10-minute<br>call with Tania?</div><div style="height:16px;line-height:16px;">&nbsp;</div><a href="' + EVA_BOOK + '" style="display:inline-block;background:#0b1b2b;color:#ffffff;text-decoration:none;font-weight:800;font-size:16px;padding:12px 14px 12px 26px;border-radius:999px;">Schedule a call &nbsp;<span style="display:inline-block;background:#22d3ee;color:#0b1b2b;border-radius:999px;width:32px;height:32px;line-height:32px;text-align:center;">&rarr;</span></a><div style="font-size:14px;color:#4a6378;margin-top:14px;">or simply reply to this email &middot; or call Sebastien at <a href="tel:+12295446718" style="color:#0b5d8f;text-decoration:none;font-weight:700;">(229) 544-6718</a></div></td></tr></table></td></tr>'
                     + '<tr><td style="background:#f6f9fc;padding:14px 24px;font-size:12px;color:#6b7c8f;line-height:1.5;">Tania Domingue &middot; The WebSwan &middot; WebSwan Digital Solutions &middot; WebSwan Media Network<br>designs@thewebswan.com &middot; (415) 877-0687<br>Not the right person, or prefer no more emails? Just reply and let me know.</td></tr>'
                     + '</table></div>';
             }
@@ -10064,7 +10116,7 @@ function dispatchHowPanel() {
                 const alek = 'My virtual assistant, Alek, from WebSwan Digital Solutions, will follow up with you to set up a quick 10-minute appointment.';
                 const found = evaFindingsText(l);
                 const hi = evaGreeting(l);
-                const call = 'If it is easier, you can book a quick 10-minute call here: ' + EVA_BOOK + '\nor call Rachel, our assistant, at (316) 248-6839.';
+                const call = 'If it is easier, you can book a quick 10-minute call here: ' + EVA_BOOK + '\nor call Sebastien, our Marketing Operations Director, at (229) 544-6718.';
                 const stateP = EVA_STATE_P[st] ? EVA_STATE_P[st] + ' You can check the states with the most website compliance lawsuits here: [website compliance lawsuits by state](' + EVA_LAWSUITS + ').\n\n' : '';
                 const adaLink = EVA_STATE_P[st] ? ' You can verify the ADA fines here: [ADA compliance fines](' + EVA_ADA_FINES + ').' : '';
                 const flLine = st === 'FL' ? "\n\nFor Florida, cookie consent and ADA accessibility on your website both matter; you can see the state's own standards here: [Florida accessibility standards](" + EVA_FL_DMS + ').' : '';
@@ -10143,7 +10195,7 @@ function dispatchHowPanel() {
             // Tania, Dec 2 2026: the lavender stage. She attaches the audit PDF (compliance) or the SwanDesk AI
             // demo (ads/SwanDesk AI/website/PWA -- pick that Email type above) and presses this once. The lead
             // turns lavender, and Sebastien (plus Jonathan, for a compliance lead) write the whole email and
-            // Rachel's call script themselves -- nothing typed in this form gets sent; they write their own.
+            // Rebecca's call script themselves -- nothing typed in this form gets sent; they write their own.
             function evaParseLinks() {
                 const raw = String((document.getElementById('evaLinks') || {}).value || ''), out = [];
                 raw.split(/\r?\n/).forEach((line) => {
@@ -10417,6 +10469,7 @@ function openEvaDraft(lead) {
                     } else { el.style.display = 'none'; el.textContent = ''; }
                 })();
                 document.getElementById('evaFlyerUrl').value = '';
+                document.querySelectorAll('.eva-x-file, .eva-x-url').forEach(el => el.value = '');
                 document.getElementById('evaMsg').textContent = lead.email ? '' : 'No email on this lead yet. Find it with the Email Finder in Lead Prospector, then paste it here.';
                 document.getElementById('evaMsg').style.color = '#8a5a00';
                 evaFill(false);
@@ -10512,9 +10565,10 @@ function openEvaDraft(lead) {
                     const token = await window.wpGmail.token();
                     const bnd = 'wsb_' + Math.random().toString(36).slice(2);
                     const escH = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-                    const plain = body.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1 ($2)');
+                    const extras = await evaExtras();
+                    const plain = body.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1 ($2)') + extras.map(x => '\n\n' + x.label + ': ' + x.url).join('');
                     const bodyHtml = escH(body).replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, t, u) => '<a href="' + u.replace(/"/g, '%22') + '">' + t + '</a>').replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2">$2</a>').replace(/\n/g, '<br>');
-                    const html = (document.getElementById('evaBrand') || {}).checked ? evaBrandedHtml(bodyHtml, kind, document.getElementById('evaState').value) : '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.55;color:#1f2937">' + bodyHtml + '</div>';
+                    const html = (document.getElementById('evaBrand') || {}).checked ? evaBrandedHtml(bodyHtml, kind, document.getElementById('evaState').value, extras) : '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.55;color:#1f2937">' + bodyHtml + '</div>';
                     const alt = 'wsa_' + Math.random().toString(36).slice(2);
                     const altPart = 'Content-Type: multipart/alternative; boundary="' + alt + '"\r\n\r\n--' + alt + '\r\nContent-Type: text/plain; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n' + b64(new TextEncoder().encode(plain)) + '\r\n--' + alt + '\r\nContent-Type: text/html; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n' + b64(new TextEncoder().encode(html)) + '\r\n--' + alt + '--';
                     let mime = 'From: ' + EVA_FROM + '\r\nTo: ' + to + '\r\nSubject: ' + encWord(subject) + '\r\nMIME-Version: 1.0\r\n';
@@ -10581,7 +10635,7 @@ function openEvaDraft(lead) {
             // on the server (their site + its style, a social/reputation search, the findings and your notes) and
             // writes the sharp, personalized draft, which drops straight into the Subject/Message boxes here. Then
             // you (or Eva) Save to Gmail Drafts as usual -- the lead turns light green and the rest of the flow
-            // (Sebastien writes Rachel's script, Rebecca calls next day 8am) already runs on the server.
+            // (Sebastien writes Rebecca's script, Rebecca calls next day 8am) already runs on the server.
             async function evaSebastienDraft() {
                 const l = evaLead; if (!l) { showToast('Open a lead first.', 'error'); return; }
                 const btn = document.getElementById('evaSebDraftBtn'); const old = btn ? btn.innerHTML : '';
@@ -10703,11 +10757,14 @@ function openEvaDraft(lead) {
                 if (id === 'evaSebDraftBtn') evaSebastienDraft();
                 if (id === 'evaScanBtn') evaScan();
                 if (id === 'evaPreviewBtn') { // Dec 26 2026: see the WebSwan layout before saving the draft
+                    const w = window.open('', '_blank');
+                    evaExtras().then(extras => {
                     const b = document.getElementById('evaBody').value || '';
                     const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
                     const bh = esc(b).replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, t, u) => '<a href="' + u.replace(/"/g, '%22') + '">' + t + '</a>').replace(/\n/g, '<br>');
-                    const kind = document.getElementById('evaTpl').value, html = document.getElementById('evaBrand').checked ? evaBrandedHtml(bh, kind, document.getElementById('evaState').value) : '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.55">' + bh + '</div>';
-                    const w = window.open(URL.createObjectURL(new Blob(['<!doctype html><meta charset="utf-8"><title>Email preview</title>' + html], { type: 'text/html' })), '_blank');
+                    const kind = document.getElementById('evaTpl').value, html = document.getElementById('evaBrand').checked ? evaBrandedHtml(bh, kind, document.getElementById('evaState').value, extras) : '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.55">' + bh + evaExtraButtons(extras) + '</div>';
+                    if (w) w.location = URL.createObjectURL(new Blob(['<!doctype html><meta charset="utf-8"><title>Email preview</title>' + html], { type: 'text/html' }));
+                    }).catch(err => { if (w) w.close(); document.getElementById('evaXMsg').textContent = '⛔ ' + err.message; });
                 }
                 if (id === 'evaReplyBtn') {
                     const rep = document.getElementById('evaReply').value.trim(), out = document.getElementById('evaReplyMsg');
