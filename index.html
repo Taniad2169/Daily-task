@@ -2358,6 +2358,14 @@
                         <input id="jcSearch" placeholder="Search her calls…" style="flex:1;min-width:200px;padding:9px;border:1px solid #ccd;border-radius:8px;">
                         <label style="font-size:13px;color:#555;"><input type="checkbox" id="jcShowDone"> Show done</label>
                     </div>
+                    <!-- Tania, Dec 27 2026: "tick which lead to send to their dialer campaign, which to their specific calls" -->
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px;padding:8px;background:#f7fafc;border:1px solid #e3e8ef;border-radius:8px;">
+                        <span id="jcSelCount" style="font-size:12px;color:#667;font-weight:700;">0 ticked</span>
+                        <button type="button" class="btn btn-outline" id="jcSelAllBtn" style="font-size:12px;padding:4px 10px;">Tick all shown</button>
+                        <button type="button" class="btn btn-outline" id="jcSelNoneBtn" style="font-size:12px;padding:4px 10px;">Untick all</button>
+                        <button type="button" class="btn btn-outline" id="jcBulkDialerBtn" disabled style="color:#1d4ed8;border-color:#1d4ed8;font-size:12px;padding:4px 10px;" title="Sends every ticked lead to Jenna, exactly like her own 📞 Send to Jenna button on each lead">📲 Ticked → Dialer</button>
+                        <button type="button" class="btn btn-outline" id="jcBulkSpecificBtn" disabled style="color:#7c3aed;border-color:#7c3aed;font-size:12px;padding:4px 10px;" title="Marks every ticked lead for a specific/individual call instead of the dialer. Saved here in WorkPilot only for now -- Voice Studio's specific-call feature doesn't read this yet.">☎️ Ticked → Specific Calls</button>
+                    </div>
                     <div id="jcList"></div>
                 </div>
             </div>
@@ -2375,6 +2383,14 @@
                         <label style="font-size:13px;color:#555;"><input type="checkbox" id="rcShowDone"> Show done</label>
                         <label style="font-size:13px;color:#555;"><input type="checkbox" id="rcOnlyApproved"> Only approved</label>
                         <button type="button" class="btn btn-outline" id="rcSendApprovedBtn" style="color:#a30d58;border-color:#a30d58;">📞 Send all approved to Rebecca</button>
+                    </div>
+                    <!-- Tania, Dec 27 2026: "tick which lead to send to their dialer campaign, which to their specific calls" -->
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px;padding:8px;background:#f7fafc;border:1px solid #e3e8ef;border-radius:8px;">
+                        <span id="rcSelCount" style="font-size:12px;color:#667;font-weight:700;">0 ticked</span>
+                        <button type="button" class="btn btn-outline" id="rcSelAllBtn" style="font-size:12px;padding:4px 10px;">Tick all shown</button>
+                        <button type="button" class="btn btn-outline" id="rcSelNoneBtn" style="font-size:12px;padding:4px 10px;">Untick all</button>
+                        <button type="button" class="btn btn-outline" id="rcBulkDialerBtn" disabled style="color:#1d4ed8;border-color:#1d4ed8;font-size:12px;padding:4px 10px;" title="Sends every ticked lead to Rebecca's campaign, exactly like her own 📞 Send to Rebecca button on each lead">📲 Ticked → Dialer</button>
+                        <button type="button" class="btn btn-outline" id="rcBulkSpecificBtn" disabled style="color:#7c3aed;border-color:#7c3aed;font-size:12px;padding:4px 10px;" title="Marks every ticked lead for a specific/individual call instead of the dialer campaign. Saved here in WorkPilot only for now -- Voice Studio's specific-call feature doesn't read this yet.">☎️ Ticked → Specific Calls</button>
                     </div>
                     <div id="rcList"></div>
                 </div>
@@ -5035,6 +5051,19 @@
 
             // ===== JENNA'S CALLS — same structure as Tania's Calls above, for her weekly batch =====
             const jcOpenRows = new Set();
+            // Tania, Dec 27 2026: tick leads here, then choose Dialer (her existing 📞 Send to Jenna push) or
+            // Specific Calls (not wired to Voice Studio yet -- see jcBulkSpecificBtn below) for all ticked at once.
+            const jcSelected = new Set();
+            function jcUpdateBulkBar() {
+                const n = jcSelected.size;
+                const cnt = document.getElementById('jcSelCount'); if (cnt) cnt.textContent = n + ' ticked';
+                const d = document.getElementById('jcBulkDialerBtn'); if (d) d.disabled = !n;
+                const s = document.getElementById('jcBulkSpecificBtn'); if (s) s.disabled = !n;
+            }
+            function jcToggleSelect(id, checked) {
+                if (checked) jcSelected.add(id); else jcSelected.delete(id);
+                jcUpdateBulkBar();
+            }
             function jcLoad() { try { const a = JSON.parse(localStorage.getItem('webswan_jenna_calls') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
             function jcSave(list) { localStorage.setItem('webswan_jenna_calls', JSON.stringify(list)); scheduleFirebaseAutoSave(); renderJennaCalls(); }
             function jcLive(x) { if (x.src === 'lead') { return (leads || []).find(k => String(k.id) === String(x.refId)) || null; } const base = (telemarketingLeads || []).find(k => String(k.id) === String(x.refId)); return base ? applyTmEdits(base) : null; }
@@ -5118,7 +5147,7 @@
                 const showDone = !!(document.getElementById('jcShowDone') || {}).checked;
                 let rows = (showDone ? views : open).filter(r => !q || [r.v.name, r.v.contact, r.v.phone, r.v.email, r.v.my, r.v.theirs, r.v.color].join(' ').toLowerCase().includes(q));
                 rows.sort((a, b) => (a.v.done - b.v.done) || String(b.x.addedAt).localeCompare(String(a.x.addedAt)));
-                if (!rows.length) { box.innerHTML = '<p style="color:#777;">' + (all.length ? 'Nothing matches.' : "No leads here yet. On any lead, open the ✈️ send menu and choose “Move to Jenna's Calls”, or click 🕵️‍♀️ on an AI-call lead.") + '</p>'; return; }
+                if (!rows.length) { box.innerHTML = '<p style="color:#777;">' + (all.length ? 'Nothing matches.' : "No leads here yet. On any lead, open the ✈️ send menu and choose “Move to Jenna's Calls”, or click 🕵️‍♀️ on an AI-call lead.") + '</p>'; jcUpdateBulkBar(); return; }
                 box.innerHTML = rows.map(({ x, v }) => {
                     const isOpen = jcOpenRows.has(x.id), tel = v.phone.replace(/[^\d+]/g, '');
                     const href = v.url ? (/^https?:/i.test(v.url) ? v.url : 'https://' + v.url) : '';
@@ -5126,6 +5155,7 @@
                         + (v.color ? `<button type="button" class="jcAct" data-act="color" data-color="" data-id="${fcEsc(x.id)}" style="border:1px solid #9aa;background:#fff;border-radius:10px;font-size:11px;padding:0 6px;height:20px;cursor:pointer;">↺ clear</button>` : '');
                     return `<div style="border:1px solid #e3e8ef;border-radius:12px;margin:8px 0;${v.done ? 'opacity:.6;' : ''}">
                         <div class="jcAct" data-act="toggle" data-id="${fcEsc(x.id)}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;cursor:pointer;">
+                            <input type="checkbox" class="jcPick" data-id="${fcEsc(x.id)}" ${jcSelected.has(x.id) ? 'checked' : ''} onclick="event.stopPropagation(); jcToggleSelect(this.dataset.id, this.checked)" title="Tick to include in a Dialer / Specific Calls bulk send">
                             <span>${isOpen ? '▾' : '▸'}</span>
                             <span class="item-text" data-highlight="${fcEsc(v.color || 'jennagreen')}" style="font-weight:700;">${fcEsc(v.name || v.contact || v.phone || 'No name')}${v.contact && v.name && v.contact !== v.name ? ' — ' + fcEsc(v.contact) : ''}</span>
                             ${v.phone ? `<span style="font-size:13px;color:#334;">📞 ${fcEsc(v.phone)}</span>` : ''}
@@ -5133,6 +5163,7 @@
                             ${v.my.trim() ? '<span style="font-size:11px;font-weight:700;background:#fff8d6;color:#c2185b;border:1px solid #f48fb1;border-radius:8px;padding:1px 6px;">📝 Brief</span>' : ''}
                             ${v.jenna.trim() ? '<span style="font-size:11px;font-weight:700;background:#eefbe3;color:#2d7a03;border:1px solid #9fd87a;border-radius:8px;padding:1px 6px;">🕵️‍♀️ Her notes</span>' : ''}
                             ${v.callId ? '<span style="font-size:11px;font-weight:700;background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd;border-radius:8px;padding:1px 6px;">🎧 Recording</span>' : ''}
+                            ${x.specificCall ? '<span style="font-size:11px;font-weight:700;background:#ede9fe;color:#6d28d9;border:1px solid #c4b5fd;border-radius:8px;padding:1px 6px;">☎️ Specific call (local only)</span>' : ''}
                             <span style="margin-left:auto;font-size:11px;color:#667;">${x.src === 'tm' ? '🤖 AI call' : '📋 My lead'}</span>
                         </div>
                         ${isOpen ? `<div style="padding:0 12px 12px;">
@@ -5162,6 +5193,7 @@
                         </div>` : ''}
                     </div>`;
                 }).join('');
+                jcUpdateBulkBar();
             }
             function jcSaveJennaNotes(x, text) {
                 if (x.src === 'lead') {
@@ -5195,6 +5227,32 @@
                 modal.addEventListener('click', e => { if (e.target === modal) modal.hidden = true; });
                 $j('jcSearch').addEventListener('input', renderJennaCalls);
                 $j('jcShowDone').addEventListener('change', renderJennaCalls);
+                $j('jcSelAllBtn').addEventListener('click', () => {
+                    document.querySelectorAll('#jcList .jcPick').forEach(cb => { cb.checked = true; jcSelected.add(cb.dataset.id); });
+                    jcUpdateBulkBar();
+                });
+                $j('jcSelNoneBtn').addEventListener('click', () => {
+                    document.querySelectorAll('#jcList .jcPick').forEach(cb => { cb.checked = false; });
+                    jcSelected.clear(); jcUpdateBulkBar();
+                });
+                $j('jcBulkDialerBtn').addEventListener('click', async () => {
+                    const ids = [...jcSelected]; if (!ids.length) return;
+                    const list = jcLoad();
+                    $j('jcBulkDialerBtn').disabled = true;
+                    showToast('📲 Sending ' + ids.length + ' ticked lead' + (ids.length > 1 ? 's' : '') + " to Jenna's dialer…", 'success');
+                    for (const id of ids) { const x = list.find(k => k.id === id); if (!x) continue; try { await jcToVoice(x); } catch (e) {} }
+                    jcSelected.clear();
+                    renderJennaCalls();
+                });
+                $j('jcBulkSpecificBtn').addEventListener('click', () => {
+                    const ids = [...jcSelected]; if (!ids.length) return;
+                    const list = jcLoad(), now = new Date().toISOString();
+                    let n = 0;
+                    ids.forEach(id => { const x = list.find(k => k.id === id); if (x) { x.specificCall = { queuedAt: now, agent: 'jenna' }; n++; } });
+                    jcSave(list);
+                    jcSelected.clear();
+                    showToast('☎️ Marked ' + n + ' ticked lead' + (n > 1 ? 's' : '') + " for a specific/individual call with Jenna. Saved here in WorkPilot only -- Voice Studio's specific-call feature (near Live Practice) isn't reading this yet, so nothing was sent anywhere.", 'success');
+                });
                 // Tania, Nov 16: a document attached on a card goes into Jenna's brief when that lead is sent to her.
                 $j('jcList').addEventListener('change', async (e) => {
                     const inp = e.target.closest('.jcDoc'); if (!inp || !inp.files[0]) return;
@@ -5229,6 +5287,19 @@
             // ===== RACHEL'S CALLS — callback appointments to book after the audit email, same structure as Jenna's Calls,
             // plus Sebastien's own script box and his green-check approval before a lead is call-ready for Rachel =====
             const rcOpenRows = new Set();
+            // Tania, Dec 27 2026: tick leads here, then choose Dialer (her existing 📞 Send to Rebecca push,
+            // same campaign as "Send all approved to Rebecca") or Specific Calls (not wired to Voice Studio yet).
+            const rcSelected = new Set();
+            function rcUpdateBulkBar() {
+                const n = rcSelected.size;
+                const cnt = document.getElementById('rcSelCount'); if (cnt) cnt.textContent = n + ' ticked';
+                const d = document.getElementById('rcBulkDialerBtn'); if (d) d.disabled = !n;
+                const s = document.getElementById('rcBulkSpecificBtn'); if (s) s.disabled = !n;
+            }
+            function rcToggleSelect(id, checked) {
+                if (checked) rcSelected.add(id); else rcSelected.delete(id);
+                rcUpdateBulkBar();
+            }
             function rcLoad() { try { const a = JSON.parse(localStorage.getItem('webswan_rachel_calls') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
             function rcSave(list) { localStorage.setItem('webswan_rachel_calls', JSON.stringify(list)); scheduleFirebaseAutoSave(); renderRachelCalls(); }
             function rcLive(x) { if (x.src === 'autofollow') return null; if (x.src === 'lead') { return (leads || []).find(k => String(k.id) === String(x.refId)) || null; } const base = (telemarketingLeads || []).find(k => String(k.id) === String(x.refId)); return base ? applyTmEdits(base) : null; }
@@ -5386,7 +5457,7 @@
                 const onlyApproved = !!(document.getElementById('rcOnlyApproved') || {}).checked;
                 let rows = (showDone ? views : open).filter(r => !onlyApproved || r.v.approved).filter(r => !q || [r.v.name, r.v.contact, r.v.phone, r.v.email, r.v.my, r.v.theirs, r.v.color].join(' ').toLowerCase().includes(q));
                 rows.sort((a, b) => (a.v.done - b.v.done) || (b.v.approved - a.v.approved) || String(b.x.addedAt).localeCompare(String(a.x.addedAt)));
-                if (!rows.length) { box.innerHTML = '<p style="color:#777;">' + (all.length ? 'Nothing matches.' : "No leads here yet. On any lead, open the ✈️ send menu and choose “Move to Rebecca's Calls” once the audit email has gone out.") + '</p>'; return; }
+                if (!rows.length) { box.innerHTML = '<p style="color:#777;">' + (all.length ? 'Nothing matches.' : "No leads here yet. On any lead, open the ✈️ send menu and choose “Move to Rebecca's Calls” once the audit email has gone out.") + '</p>'; rcUpdateBulkBar(); return; }
                 box.innerHTML = rows.map(({ x, v }) => {
                     const isOpen = rcOpenRows.has(x.id), tel = v.phone.replace(/[^\d+]/g, '');
                     const href = v.url ? (/^https?:/i.test(v.url) ? v.url : 'https://' + v.url) : '';
@@ -5405,6 +5476,7 @@
                         : '<span style="font-size:11px;font-weight:700;background:#fff8e1;color:#8a6d00;border:1px solid #f2d24b;border-radius:8px;padding:1px 6px;">⏳ waiting on your OK</span>';
                     return `<div style="border:1px solid #e3e8ef;border-radius:12px;margin:8px 0;${v.done ? 'opacity:.6;' : ''}">
                         <div class="rcAct" data-act="toggle" data-id="${fcEsc(x.id)}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;cursor:pointer;">
+                            <input type="checkbox" class="rcPick" data-id="${fcEsc(x.id)}" ${rcSelected.has(x.id) ? 'checked' : ''} onclick="event.stopPropagation(); rcToggleSelect(this.dataset.id, this.checked)" title="Tick to include in a Dialer / Specific Calls bulk send">
                             <span>${isOpen ? '▾' : '▸'}</span>
                             <span class="item-text" data-highlight="${fcEsc(v.color || 'rachelpink')}" style="font-weight:700;">${fcEsc(v.name || v.contact || v.phone || 'No name')}${v.contact && v.name && v.contact !== v.name ? ' — ' + fcEsc(v.contact) : ''}</span>
                             ${v.phone ? `<span style="font-size:13px;color:#334;">📞 ${fcEsc(v.phone)}</span>` : ''}
@@ -5412,6 +5484,7 @@
                             ${v.auto ? autoBadge : v.approved ? `<span style="font-size:11px;font-weight:700;background:#e9f7ee;color:#1b8f3a;border:1px solid #7cc08a;border-radius:8px;padding:1px 6px;">✅ ${fcEsc(authorLabel)} approved</span>` : '<span style="font-size:11px;font-weight:700;background:#fff3f3;color:#a3151b;border:1px solid #f3b4b4;border-radius:8px;padding:1px 6px;">⬜ Needs script</span>'}
                             ${v.my.trim() ? '<span style="font-size:11px;font-weight:700;background:#fff8d6;color:#c2185b;border:1px solid #f48fb1;border-radius:8px;padding:1px 6px;">📝 Notes</span>' : ''}
                             ${v.callId ? '<span style="font-size:11px;font-weight:700;background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd;border-radius:8px;padding:1px 6px;">🎧 Recording</span>' : ''}
+                            ${x.specificCall ? '<span style="font-size:11px;font-weight:700;background:#ede9fe;color:#6d28d9;border:1px solid #c4b5fd;border-radius:8px;padding:1px 6px;">☎️ Specific call (local only)</span>' : ''}
                             <span style="margin-left:auto;font-size:11px;color:#667;">${x.src === 'autofollow' ? '🧠 Sebastien profiled (automatic)' : x.src === 'tm' ? '🤖 AI call' : '📋 My lead'}</span>
                         </div>
                         ${isOpen ? `<div style="padding:0 12px 12px;">
@@ -5442,6 +5515,7 @@
                         </div>` : ''}
                     </div>`;
                 }).join('');
+                rcUpdateBulkBar();
             }
             // Tania, Nov 24: "the automatic add the workpilot card as a visible mirror" -- pulls every lead the
             // Eva -> Sebastien -> Rachel pipeline has already profiled and scripted (netlify team.mjs's rachel_board
@@ -5483,6 +5557,32 @@
                 $r('rcSearch').addEventListener('input', renderRachelCalls);
                 $r('rcShowDone').addEventListener('change', renderRachelCalls);
                 $r('rcOnlyApproved').addEventListener('change', renderRachelCalls);
+                $r('rcSelAllBtn').addEventListener('click', () => {
+                    document.querySelectorAll('#rcList .rcPick').forEach(cb => { cb.checked = true; rcSelected.add(cb.dataset.id); });
+                    rcUpdateBulkBar();
+                });
+                $r('rcSelNoneBtn').addEventListener('click', () => {
+                    document.querySelectorAll('#rcList .rcPick').forEach(cb => { cb.checked = false; });
+                    rcSelected.clear(); rcUpdateBulkBar();
+                });
+                $r('rcBulkDialerBtn').addEventListener('click', async () => {
+                    const ids = [...rcSelected]; if (!ids.length) return;
+                    const list = rcLoad();
+                    $r('rcBulkDialerBtn').disabled = true;
+                    showToast('📲 Sending ' + ids.length + ' ticked lead' + (ids.length > 1 ? 's' : '') + " to Rebecca's dialer campaign…", 'success');
+                    for (const id of ids) { const x = list.find(k => k.id === id); if (!x) continue; try { await rcToVoice(x); } catch (e) {} }
+                    rcSelected.clear();
+                    renderRachelCalls();
+                });
+                $r('rcBulkSpecificBtn').addEventListener('click', () => {
+                    const ids = [...rcSelected]; if (!ids.length) return;
+                    const list = rcLoad(), now = new Date().toISOString();
+                    let n = 0;
+                    ids.forEach(id => { const x = list.find(k => k.id === id); if (x) { x.specificCall = { queuedAt: now, agent: 'rebecca' }; n++; } });
+                    rcSave(list);
+                    rcSelected.clear();
+                    showToast('☎️ Marked ' + n + ' ticked lead' + (n > 1 ? 's' : '') + " for a specific/individual call with Rebecca. Saved here in WorkPilot only -- Voice Studio's specific-call feature (near Live Practice) isn't reading this yet, so nothing was sent anywhere.", 'success');
+                });
                 $r('rcSendApprovedBtn').addEventListener('click', async () => {
                     const all = rcLoad().filter(x => !x.removedAt && x.src !== 'autofollow' && !isTmDone(x.refId));
                     const ready = all.filter(x => rcView(x).approved);
