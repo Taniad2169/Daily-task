@@ -7128,10 +7128,11 @@
                 const k = Object.keys(WP_US_STATES).find(n => WP_US_STATES[n] === code);
                 return k ? k.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace(' Of ', ' of ') : '';
             }
-            function moveLeadToHaitianLeads(lead) {
-                if (!lead) return;
+            function moveLeadToHaitianLeads(lead, opts) {
+                if (!lead) return 'added';
+                const silent = opts && opts.silent;
                 const label = lead.name || lead.companyName || lead.contact || 'This lead';
-                if (lead.leadGroup === WP_HAITIAN_GROUP) { showToast('🇭🇹 ' + label + ' is already on the Haitian Leads board.', 'success'); return; }
+                if (lead.leadGroup === WP_HAITIAN_GROUP) { if (!silent) showToast('🇭🇹 ' + label + ' is already on the Haitian Leads board.', 'success'); return 'already'; }
                 const txt = [lead.name, lead.companyName, lead.contact, lead.industry, lead.comment, lead.myNotes].filter(Boolean).join(' ');
                 const type = lead.leadType || (/attorney|law\b|lawyer|legal|esq/i.test(txt) ? 'Attorneys'
                     : /fund|capital|mca|merchant|loan|financ/i.test(txt) ? 'MCA'
@@ -7139,9 +7140,12 @@
                 const state = wpStateNameFromCode(wpGuessState(lead)) || 'State not set';
                 lead.leadGroup = WP_HAITIAN_GROUP; lead.leadState = lead.leadState || state; lead.leadType = type;
                 try { setTmHaitian(lead.id, true); } catch (e) {}
-                saveToStorage();
-                try { renderHaitianLeadsBadge(); renderLeads(); renderCompleted(); } catch (e) {}
-                showToast('🇭🇹 ' + label + ' moved to Haitian Leads (' + lead.leadState + ' · ' + type + ').', 'success');
+                if (!silent) {
+                    saveToStorage();
+                    try { renderHaitianLeadsBadge(); renderLeads(); renderCompleted(); } catch (e) {}
+                    showToast('🇭🇹 ' + label + ' moved to Haitian Leads (' + lead.leadState + ' · ' + type + ').', 'success');
+                }
+                return 'added';
             }
 
             function renderHaitianLeadsBadge() {
@@ -7226,14 +7230,18 @@
                 baUpdateBulkBar();
             }
             window.baToggleSelect = baToggleSelect;
-            function moveLeadToBizAuditLeads(lead) {
-                if (!lead) return;
+            function moveLeadToBizAuditLeads(lead, opts) {
+                if (!lead) return 'added';
+                const silent = opts && opts.silent;
                 const label = lead.name || lead.companyName || lead.contact || 'This lead';
-                if (lead.leadGroup === WP_BIZAUDIT_GROUP) { showToast('🔍 ' + label + ' is already on the Business Audit Leads board.', 'success'); return; }
+                if (lead.leadGroup === WP_BIZAUDIT_GROUP) { if (!silent) showToast('🔍 ' + label + ' is already on the Business Audit Leads board.', 'success'); return 'already'; }
                 lead.leadGroup = WP_BIZAUDIT_GROUP;
-                saveToStorage();
-                try { renderBizAuditLeadsBadge(); renderLeads(); renderCompleted(); } catch (e) {}
-                showToast('🔍 ' + label + ' moved to Business Audit Leads.', 'success');
+                if (!silent) {
+                    saveToStorage();
+                    try { renderBizAuditLeadsBadge(); renderLeads(); renderCompleted(); } catch (e) {}
+                    showToast('🔍 ' + label + ' moved to Business Audit Leads.', 'success');
+                }
+                return 'added';
             }
             function renderBizAuditLeadsBadge() {
                 const badge = document.getElementById('baBadge'); if (!badge) return;
@@ -12011,10 +12019,48 @@ function openEvaDraft(lead) {
                     document.getElementById('telemarketingLeadsContainer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 } catch (e) { console.error(e); showToast('❌ Could not add the lead: ' + e.message, 'error'); }
             }
+            // ?addlead=1&dest=haitian|bizaudit&bulk=1&leads=<base64 JSON array of {name,phone,url,comment}>
+            // (Business Audit's "Push all N" buttons, Tania Dec 28 2026: "it pushed one and say 20 was
+            // found but they were not all pushed"). Adds every entry (deduped against existing leads the
+            // same way the single-lead path does) and tags each straight onto the chosen board, with one
+            // summary toast instead of one per lead.
+            function importBulkLeadsFromLink(P) {
+                const dest = (P.get('dest') || '').trim().toLowerCase();
+                if (dest !== 'haitian' && dest !== 'bizaudit') return;
+                let rows = [];
+                try { rows = JSON.parse(decodeURIComponent(escape(atob(P.get('leads') || '')))); } catch (e) { rows = []; }
+                if (!Array.isArray(rows) || !rows.length) { history.replaceState(null, '', location.pathname); return; }
+                const digits = v => String(v || '').replace(/\D/g, '');
+                let added = 0, already = 0;
+                rows.forEach((r) => {
+                    const name = String((r && r.name) || '').trim(), phone = String((r && r.phone) || '').trim();
+                    if (!name && !phone) return;
+                    let lead = leads.find(l => (name && l.name === name) || (digits(phone).length >= 7 && digits(l.phone) === digits(phone)));
+                    let isNew = false;
+                    if (!lead) {
+                        lead = { id: newLeadId(), name: name || 'No name', contact: '', phone: phone || 'No phone', email: 'No email',
+                            url: String((r && r.url) || '').trim() || 'No URL', comment: String((r && r.comment) || '').trim(), dropdown: 'call back', customDropdown: '', completed: false };
+                        leads.push(lead);
+                        isNew = true;
+                    }
+                    const outcome = dest === 'haitian' ? moveLeadToHaitianLeads(lead, { silent: true }) : moveLeadToBizAuditLeads(lead, { silent: true });
+                    if (outcome === 'already' && !isNew) already++; else added++;
+                });
+                saveToStorage();
+                try {
+                    if (dest === 'haitian') { renderHaitianLeadsBadge(); } else { renderBizAuditLeadsBadge(); }
+                    renderLeads(); renderCompleted();
+                } catch (e) {}
+                history.replaceState(null, '', location.pathname);
+                const boardName = dest === 'haitian' ? 'Haitian Leads' : 'Business Audit Leads';
+                const icon = dest === 'haitian' ? '🇭🇹' : '🔍';
+                showToast(icon + ' ' + added + ' added to ' + boardName + (already ? ' (' + already + ' were already there)' : '') + '.', 'success');
+            }
             function importLeadFromLink() {
                 const P = new URLSearchParams(location.search);
                 if (!P.get('addlead')) return;
                 if (P.get('tm') === '1') { importTmLeadFromLink(P); return; }
+                if (P.get('bulk') === '1') { importBulkLeadsFromLink(P); return; }
                 const name = (P.get('name') || '').trim();
                 const phone = (P.get('phone') || '').trim();
                 if (!name && !phone) return;
