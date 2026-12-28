@@ -7129,15 +7129,19 @@
                 const k = Object.keys(WP_US_STATES).find(n => WP_US_STATES[n] === code);
                 return k ? k.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace(' Of ', ' of ') : '';
             }
+            function wpGuessType(lead) {
+                const txt = [lead.name, lead.companyName, lead.contact, lead.industry, lead.comment, lead.myNotes].filter(Boolean).join(' ');
+                return /attorney|law\b|lawyer|legal|esq/i.test(txt) ? 'Attorneys'
+                    : /fund|capital|mca|merchant|loan|financ/i.test(txt) ? 'MCA'
+                    : /dent|doctor|\bdr\b|\bdds\b|\bmd\b|medical|clinic|chiropract|therap|optom|pediatric|health/i.test(txt) ? 'Doctors' : 'Other';
+            }
             function moveLeadToHaitianLeads(lead, opts) {
                 if (!lead) return 'added';
                 const silent = opts && opts.silent;
                 const label = lead.name || lead.companyName || lead.contact || 'This lead';
                 if (lead.leadGroup === WP_HAITIAN_GROUP) { if (!silent) showToast('🇭🇹 ' + label + ' is already on the Haitian Leads board.', 'success'); return 'already'; }
                 const txt = [lead.name, lead.companyName, lead.contact, lead.industry, lead.comment, lead.myNotes].filter(Boolean).join(' ');
-                const type = lead.leadType || (/attorney|law\b|lawyer|legal|esq/i.test(txt) ? 'Attorneys'
-                    : /fund|capital|mca|merchant|loan|financ/i.test(txt) ? 'MCA'
-                    : /dent|doctor|\bdr\b|\bdds\b|\bmd\b|medical|clinic|chiropract|therap|optom|pediatric|health/i.test(txt) ? 'Doctors' : 'Other');
+                const type = lead.leadType || wpGuessType(lead);
                 const state = wpStateNameFromCode(wpGuessState(lead)) || 'State not set';
                 lead.leadGroup = WP_HAITIAN_GROUP; lead.leadState = lead.leadState || state; lead.leadType = type;
                 try { setTmHaitian(lead.id, true); } catch (e) {}
@@ -7255,9 +7259,15 @@
                 const rows = (leads || []).filter(l => l.leadGroup === WP_BIZAUDIT_GROUP);
                 if (!rows.length) { box.innerHTML = '<p style="color:#777;">No Business Audit leads yet. In Business Audit, run a lead search and click “Push to Business Audit Leads”.</p>'; baUpdateBulkBar(); return; }
                 const esc = s => String(s == null ? '' : s).replace(/</g, '&lt;');
-                box.innerHTML = rows.map(lead => {
+                // Tania, Dec 28 2026: same layout as the Haitian Leads board -- grouped by state, then type.
+                const groups = {};
+                rows.forEach(l => {
+                    const st = l.leadState || wpStateNameFromCode(wpGuessState(l)) || 'State not set', ty = l.leadType || wpGuessType(l);
+                    ((groups[st] = groups[st] || {})[ty] = groups[st][ty] || []).push(l);
+                });
+                const card = lead => {
                     const sc = lead.specificCall;
-                    return `<div style="border:1px solid #e3e8ef;border-radius:12px;margin:8px 0;padding:10px 12px;">
+                    return `<div style="border:1px solid #eee;border-left:6px solid #6f42c1;border-radius:10px;margin:6px 0;padding:8px 12px;">
                         <div class="baRowMain" data-lead-id="${esc(lead.id)}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;cursor:pointer;">
                             <input type="checkbox" class="baPick" data-id="${esc(lead.id)}" ${baSelected.has(String(lead.id)) ? 'checked' : ''} onclick="event.stopPropagation(); baToggleSelect(this.dataset.id, this.checked)" title="Tick to include in a Dialer / Specific Calls bulk send">
                             <b style="font-size:15px;">${esc(lead.name)}</b>
@@ -7269,7 +7279,12 @@
                         ${lead.comment ? `<div style="font-size:12.5px;color:#666;white-space:pre-wrap;">${esc(lead.comment)}</div>` : ''}
                         <div style="text-align:right;margin-top:4px;"><button type="button" class="baRemove" data-lead-id="${esc(lead.id)}" style="background:none;border:1px solid #d6c3c3;border-radius:8px;color:#8e2a1f;font-size:12px;padding:2px 8px;cursor:pointer;">Remove from board</button></div>
                     </div>`;
-                }).join('');
+                };
+                box.innerHTML = Object.keys(groups).map(st =>
+                    `<div style="margin:18px 0 6px;padding:4px 0;font-weight:800;font-size:1.1rem;color:#6f42c1;border-bottom:2px solid #6f42c1;">${esc(st)}</div>` +
+                    Object.keys(groups[st]).map(ty =>
+                        `<div style="margin:2px 0 8px;font-weight:700;font-size:0.8rem;color:#555;text-transform:uppercase;letter-spacing:.5px;">${esc(ty)}</div>` +
+                        groups[st][ty].map(card).join('')).join('')).join('');
                 baUpdateBulkBar();
             }
             async function baPushDialer() {
@@ -7331,6 +7346,16 @@
                 renderBizAuditLeadsBadge();
             }
             setupBizAuditLeadsBoard();
+
+            // Tania, Dec 28 2026: a push from Business Audit opens a second WorkPilot tab. Without this, the tab already
+            // open still holds the old list and its next save wipes the pushed leads.
+            window.addEventListener('storage', e => {
+                if (e.key !== 'webswan_leads' || !e.newValue) return;
+                try {
+                    leads = JSON.parse(e.newValue);
+                    renderLeads(); renderCompleted(); renderHaitianLeadsBadge(); renderBizAuditLeadsBadge();
+                } catch (err) { console.error('Could not refresh leads from the other tab:', err); }
+            });
 
             // ----- RENDER LEADS -----
             function renderLeads() {
