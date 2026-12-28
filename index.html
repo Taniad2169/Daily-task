@@ -2275,6 +2275,7 @@
                 <button class="btn btn-outline" id="jcOpenBtn" type="button" style="border-color:#3a9e05;color:#3a9e05;font-weight:700;">🕵️‍♀️ Jenna's Calls <span id="jcBadge" style="background:#3a9e05;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
                 <button class="btn btn-outline" id="ftOpenBtn" type="button" style="border-color:#7c3aed;color:#7c3aed;font-weight:700;">🎁 Free Trials <span id="ftBadge" style="background:#7c3aed;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
                 <button class="btn btn-outline" id="hlOpenBtn" type="button" style="border-color:#146634;color:#146634;font-weight:700;">🇭🇹 Haitien Leads <span id="hlBadge" style="background:#146634;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
+                <button class="btn btn-outline" id="baOpenBtn" type="button" style="border-color:#6f42c1;color:#6f42c1;font-weight:700;">🔍 Business Audit Leads <span id="baBadge" style="background:#6f42c1;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
                 <button class="btn btn-outline" id="rcOpenBtn" type="button" style="border-color:#e0117a;color:#e0117a;font-weight:700;">📞 Rebecca's Calls <span id="rcBadge" style="background:#e0117a;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
                 <button class="btn btn-outline" id="wtOpenBtn" type="button" style="border-color:#0f766e;color:#0f766e;font-weight:700;">📋 Work Tracker <span id="wtBadge" style="background:#0f766e;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;display:none;"></span></button>
             </div>
@@ -2461,6 +2462,36 @@
                     </div>
                     <p style="margin:6px 0 12px;color:#555;font-size:14px;">Everyone brought in by Import Haitian Leads, grouped by state and type. Tap a card to jump to it in your main Leads list — that's where you color it, add notes, or call.</p>
                     <div id="hlList"></div>
+                </div>
+            </div>
+
+            <!-- ===== BUSINESS AUDIT LEADS BOARD (Tania, Dec 27 2026) -- same pattern as the Haitian Leads board above:
+                 a filtered view onto the regular `leads` array (not a separate stored list). Her Business Audit tool's
+                 "Push to Business Audit Leads" button tags a lead's finding here (leadGroup) so she can see at a glance
+                 it came from a business audit, then tick leads and bulk-send them to Rebecca/George/Jenna's dialer or
+                 specific calls, same tick/toolbar pattern as Jenna's/Rebecca's Calls boards. -->
+            <div id="baModal" hidden style="position:fixed;inset:0;background:rgba(10,25,45,.55);z-index:9999;overflow:auto;padding:24px 12px;">
+                <div style="max-width:860px;margin:0 auto;background:#fff;border-radius:16px;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.3);">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                        <h3 style="margin:0;color:#6f42c1;">🔍 Business Audit Leads</h3>
+                        <button class="btn btn-outline" id="baCloseBtn" type="button"><i class="fas fa-times"></i> Close</button>
+                    </div>
+                    <p style="margin:6px 0 12px;color:#555;font-size:14px;">Everyone pushed here from Business Audit's lead search. Tick leads below, pick an agent, then send to their dialer or mark them for a specific/individual call.</p>
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px;padding:8px;background:#f7fafc;border:1px solid #e3e8ef;border-radius:8px;">
+                        <span id="baSelCount" style="font-size:12px;color:#667;font-weight:700;">0 ticked</span>
+                        <button type="button" class="btn btn-outline" id="baSelAllBtn" style="font-size:12px;padding:4px 10px;">Tick all shown</button>
+                        <button type="button" class="btn btn-outline" id="baSelNoneBtn" style="font-size:12px;padding:4px 10px;">Untick all</button>
+                        <label style="font-size:12px;color:#555;display:flex;align-items:center;gap:4px;">Agent
+                            <select id="baAgentSelect" style="font-size:12px;padding:3px 6px;border:1px solid #ccd;border-radius:6px;">
+                                <option value="jenna">Jenna</option>
+                                <option value="rachel">Rebecca (her on-demand dialer campaign)</option>
+                                <option value="george">George</option>
+                            </select>
+                        </label>
+                        <button type="button" class="btn btn-outline" id="baBulkDialerBtn" disabled style="color:#1d4ed8;border-color:#1d4ed8;font-size:12px;padding:4px 10px;" title="Sends every ticked lead to the chosen agent's dialer, exactly like their own Send/George/Jenna button">📲 Ticked → Dialer</button>
+                        <button type="button" class="btn btn-outline" id="baBulkSpecificBtn" disabled style="color:#7c3aed;border-color:#7c3aed;font-size:12px;padding:4px 10px;" title="Marks every ticked lead for a specific/individual call with the chosen agent instead of the dialer. Saved here in WorkPilot only for now -- Voice Studio's specific-call feature doesn't read this yet.">☎️ Ticked → Specific Calls</button>
+                    </div>
+                    <div id="baList"></div>
                 </div>
             </div>
 
@@ -7175,6 +7206,123 @@
             }
             setupHaitianLeadsBoard();
 
+            // ===== BUSINESS AUDIT LEADS BOARD (Tania, Dec 27 2026) -- same `leads`-filter pattern as the Haitian
+            // Leads board above, plus the tick + bulk Dialer/Specific Calls toolbar from Jenna's/Rebecca's Calls
+            // (commit 275f80f). "Dialer" reuses doWorkpilotCall exactly as the single Jenna/George send-menu buttons
+            // and the Voice Agent picker already do (agent 'rachel' routes inside doWorkpilotCall to Rebecca's own
+            // on-demand campaign, same as her 📞 Send to Rebecca button -- never the Mon-Thu automatic dialer).
+            // "Specific Calls" has no backend counterpart (same limitation as 275f80f), so it only tags the lead
+            // locally with lead.specificCall, same shape as the Jenna's/Rebecca's Calls boards use.
+            const WP_BIZAUDIT_GROUP = '🔍 BUSINESS AUDIT LEADS';
+            const baSelected = new Set();
+            function baUpdateBulkBar() {
+                const n = baSelected.size;
+                const cnt = document.getElementById('baSelCount'); if (cnt) cnt.textContent = n + ' ticked';
+                const d = document.getElementById('baBulkDialerBtn'); if (d) d.disabled = !n;
+                const s = document.getElementById('baBulkSpecificBtn'); if (s) s.disabled = !n;
+            }
+            function baToggleSelect(id, checked) {
+                if (checked) baSelected.add(id); else baSelected.delete(id);
+                baUpdateBulkBar();
+            }
+            window.baToggleSelect = baToggleSelect;
+            function moveLeadToBizAuditLeads(lead) {
+                if (!lead) return;
+                const label = lead.name || lead.companyName || lead.contact || 'This lead';
+                if (lead.leadGroup === WP_BIZAUDIT_GROUP) { showToast('🔍 ' + label + ' is already on the Business Audit Leads board.', 'success'); return; }
+                lead.leadGroup = WP_BIZAUDIT_GROUP;
+                saveToStorage();
+                try { renderBizAuditLeadsBadge(); renderLeads(); renderCompleted(); } catch (e) {}
+                showToast('🔍 ' + label + ' moved to Business Audit Leads.', 'success');
+            }
+            function renderBizAuditLeadsBadge() {
+                const badge = document.getElementById('baBadge'); if (!badge) return;
+                const n = (leads || []).filter(l => l.leadGroup === WP_BIZAUDIT_GROUP).length;
+                badge.textContent = n || '';
+                badge.style.display = n ? '' : 'none';
+            }
+            function renderBizAuditLeadsBoard() {
+                const box = document.getElementById('baList'); if (!box) return;
+                const rows = (leads || []).filter(l => l.leadGroup === WP_BIZAUDIT_GROUP);
+                if (!rows.length) { box.innerHTML = '<p style="color:#777;">No Business Audit leads yet. In Business Audit, run a lead search and click “Push to Business Audit Leads”.</p>'; baUpdateBulkBar(); return; }
+                const esc = s => String(s == null ? '' : s).replace(/</g, '&lt;');
+                box.innerHTML = rows.map(lead => {
+                    const sc = lead.specificCall;
+                    return `<div style="border:1px solid #e3e8ef;border-radius:12px;margin:8px 0;padding:10px 12px;">
+                        <div class="baRowMain" data-lead-id="${esc(lead.id)}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;cursor:pointer;">
+                            <input type="checkbox" class="baPick" data-id="${esc(lead.id)}" ${baSelected.has(String(lead.id)) ? 'checked' : ''} onclick="event.stopPropagation(); baToggleSelect(this.dataset.id, this.checked)" title="Tick to include in a Dialer / Specific Calls bulk send">
+                            <b style="font-size:15px;">${esc(lead.name)}</b>
+                            ${lead.contact ? `<span style="color:#6f42c1;">${esc(lead.contact)}</span>` : ''}
+                            <span style="font-size:11px;font-weight:700;background:#f3e8ff;color:#6f42c1;border:1px solid #d8b4fe;border-radius:8px;padding:1px 6px;">🔍 Business Audit</span>
+                            ${sc ? `<span style="font-size:11px;font-weight:700;background:#ede9fe;color:#6d28d9;border:1px solid #c4b5fd;border-radius:8px;padding:1px 6px;">☎️ Specific call queued (${esc(sc.agent)}, local only)</span>` : ''}
+                        </div>
+                        <div style="font-size:13px;margin:4px 0 2px;color:#444;">${lead.phone && !/^No /.test(lead.phone) ? '📞 ' + esc(lead.phone) : ''}${lead.email && !/^No /.test(lead.email) ? ' · ✉️ ' + esc(lead.email) : ''}</div>
+                        ${lead.comment ? `<div style="font-size:12.5px;color:#666;white-space:pre-wrap;">${esc(lead.comment)}</div>` : ''}
+                        <div style="text-align:right;margin-top:4px;"><button type="button" class="baRemove" data-lead-id="${esc(lead.id)}" style="background:none;border:1px solid #d6c3c3;border-radius:8px;color:#8e2a1f;font-size:12px;padding:2px 8px;cursor:pointer;">Remove from board</button></div>
+                    </div>`;
+                }).join('');
+                baUpdateBulkBar();
+            }
+            async function baPushDialer() {
+                const agentSel = document.getElementById('baAgentSelect'); const agent = agentSel ? agentSel.value : 'jenna';
+                const labels = { jenna: 'Jenna', rachel: 'Rebecca', george: 'George' };
+                const ids = [...baSelected]; if (!ids.length) return;
+                const btn = document.getElementById('baBulkDialerBtn'); if (btn) btn.disabled = true;
+                showToast('📲 Sending ' + ids.length + ' ticked lead' + (ids.length > 1 ? 's' : '') + ' to ' + (labels[agent] || agent) + "'s dialer…", 'success');
+                for (const id of ids) {
+                    const lead = (leads || []).find(l => String(l.id) === String(id)); if (!lead) continue;
+                    try { await doWorkpilotCall(lead, agent, null); } catch (e) {}
+                }
+                baSelected.clear();
+                renderBizAuditLeadsBoard();
+            }
+            function baPushSpecific() {
+                const agentSel = document.getElementById('baAgentSelect'); const agent = agentSel ? agentSel.value : 'jenna';
+                const labels = { jenna: 'Jenna', rachel: 'Rebecca', george: 'George' };
+                const ids = [...baSelected]; if (!ids.length) return;
+                const now = new Date().toISOString();
+                let n = 0;
+                ids.forEach(id => { const lead = (leads || []).find(l => String(l.id) === String(id)); if (lead) { lead.specificCall = { queuedAt: now, agent }; n++; } });
+                saveToStorage();
+                baSelected.clear();
+                renderBizAuditLeadsBoard();
+                showToast('☎️ Marked ' + n + ' ticked lead' + (n > 1 ? 's' : '') + ' for a specific/individual call with ' + (labels[agent] || agent) + ". Saved here in WorkPilot only -- Voice Studio's specific-call feature (near Live Practice) isn't reading this yet, so nothing was sent anywhere.", 'success');
+            }
+            function setupBizAuditLeadsBoard() {
+                const modal = document.getElementById('baModal'); if (!modal) return;
+                document.body.appendChild(modal);
+                document.getElementById('baOpenBtn').addEventListener('click', () => { modal.hidden = false; renderBizAuditLeadsBoard(); });
+                document.getElementById('baCloseBtn').addEventListener('click', () => { modal.hidden = true; });
+                modal.addEventListener('click', e => { if (e.target === modal) modal.hidden = true; });
+                document.getElementById('baSelAllBtn').addEventListener('click', () => {
+                    document.querySelectorAll('#baList .baPick').forEach(cb => { cb.checked = true; baSelected.add(cb.dataset.id); });
+                    baUpdateBulkBar();
+                });
+                document.getElementById('baSelNoneBtn').addEventListener('click', () => {
+                    document.querySelectorAll('#baList .baPick').forEach(cb => { cb.checked = false; });
+                    baSelected.clear(); baUpdateBulkBar();
+                });
+                document.getElementById('baBulkDialerBtn').addEventListener('click', baPushDialer);
+                document.getElementById('baBulkSpecificBtn').addEventListener('click', baPushSpecific);
+                document.getElementById('baList').addEventListener('click', e => {
+                    const rm = e.target.closest('.baRemove');
+                    if (rm) {
+                        e.stopPropagation();
+                        const l = (leads || []).find(x => String(x.id) === String(rm.dataset.leadId));
+                        if (l) { l.leadGroup = ''; saveToStorage(); renderBizAuditLeadsBadge(); renderBizAuditLeadsBoard(); showToast('Taken off the Business Audit Leads board. The lead is still in your lists.', 'success'); }
+                        return;
+                    }
+                    const row = e.target.closest('.baRowMain'); if (!row) return;
+                    modal.hidden = true;
+                    setTimeout(() => {
+                        const card = document.querySelector(`.lead-card[data-lead-id="${row.dataset.leadId}"]`);
+                        if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); card.classList.add('lead-card-flash'); setTimeout(() => card.classList.remove('lead-card-flash'), 1600); }
+                    }, 80);
+                });
+                renderBizAuditLeadsBadge();
+            }
+            setupBizAuditLeadsBoard();
+
             // ----- RENDER LEADS -----
             function renderLeads() {
                 try { renderLeadStats(); } catch (e) {}
@@ -7591,6 +7739,7 @@
                 applyAllHighlights();
                 renderAllTextHighlights();
                 try { renderHaitianLeadsBadge(); } catch (e) {}
+                try { renderBizAuditLeadsBadge(); } catch (e) {}
             }
 
             function rememberDeletedLead(leadId) {
@@ -11872,9 +12021,21 @@ function openEvaDraft(lead) {
                 const digits = v => String(v || '').replace(/\D/g, '');
                 let lead = leads.find(l => (name && l.name === name) || (digits(phone).length >= 7 && digits(l.phone) === digits(phone)));
                 if (!lead) {
-                    lead = { id: newLeadId(), name: name || 'No name', phone: phone || 'No phone', email: (P.get('email') || '').trim() || 'No email',
+                    lead = { id: newLeadId(), name: name || 'No name', contact: (P.get('contact') || '').trim(), phone: phone || 'No phone', email: (P.get('email') || '').trim() || 'No email',
                         url: (P.get('url') || '').trim() || 'No URL', comment: (P.get('comment') || '').trim(), dropdown: 'call back', customDropdown: '', completed: false };
                     leads.push(lead);
+                }
+                // ?addlead=1&dest=haitian or &dest=bizaudit (Business Audit's "Push to Haitian Leads" / "Push to Business
+                // Audit Leads" buttons, Tania Dec 27 2026): files the lead straight on that board instead of the
+                // indigo "Prepare Audit" highlight below, reusing the exact same group-tagging functions the Haitian
+                // Leads send-menu option and the new Business Audit Leads board use.
+                const dest = (P.get('dest') || '').trim().toLowerCase();
+                if (dest === 'haitian' || dest === 'bizaudit') {
+                    saveToStorage();
+                    renderLeads();
+                    history.replaceState(null, '', location.pathname);
+                    if (dest === 'haitian') moveLeadToHaitianLeads(lead); else moveLeadToBizAuditLeads(lead);
+                    return;
                 }
                 const color = (P.get('color') || 'indigo').trim();
                 highlights[`lead-${lead.id}-name`] = color;
