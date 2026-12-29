@@ -198,6 +198,7 @@ input,textarea,select,[contenteditable],[data-selectable]{-webkit-user-select:te
   <div style="margin-top:12px"><label>Page source (HTML)</label><textarea id="src" placeholder="<!DOCTYPE html> ..."></textarea></div>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".html,.htm,.txt" style="max-width:320px"><span class="status" id="srcInfo"></span></div>
   <div class="row no-print" style="margin-top:14px;align-items:center;gap:10px"><button class="btn ghost" id="openTestLab" type="button">Run standalone check in Website Test Lab →</button><span class="small">Opens the URL above, on its own, in the Test Lab — no need to fill out the rest of this appraisal.</span></div>
+  <details class="no-print" style="margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:#fbfdff"><summary>AI Visibility test (standalone): can Google and ChatGPT find this site?</summary><p class="small" style="margin:8px 0">A quick self-assessment: twelve questions, a score out of 100, the biggest leak and the three fixes that matter most. It stands on its own and does not need the rest of this appraisal.</p><div id="aiVisMount"></div></details>
   <div class="row no-print" style="margin-top:10px;align-items:center;gap:10px"><button class="btn ghost" id="crawlLinks" type="button">Check every page for broken links</button><span class="status" id="crawlStatus"></span></div>
   <p class="small no-print">Fetches the links found on the page above (up to 25, same-site only) and checks whether each one loads. Click "Fetch it live" first if you haven't pasted the HTML yet.</p>
   <div id="crawlResults"></div>
@@ -1028,5 +1029,6 @@ $("#runPsi").onclick=async()=>{
   else $("#psiStatus").textContent="Live test failed: "+(res[0].reason?.message||"unknown error")+(/quota|limit/i.test(res[0].reason?.message||"")?" — add a free Google API key above.":"");
 };
 </script>
+<script src="webswan-ai-visibility.js"></script>
 </body>
 </html>
