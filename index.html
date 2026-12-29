@@ -2492,6 +2492,13 @@
                         <button type="button" class="btn btn-outline" id="baBulkDialerBtn" disabled style="color:#1d4ed8;border-color:#1d4ed8;font-size:12px;padding:4px 10px;" title="Sends every ticked lead to the chosen agent's dialer, exactly like their own Send/George/Jenna button">📲 Ticked → Dialer</button>
                         <button type="button" class="btn btn-outline" id="baBulkSpecificBtn" disabled style="color:#7c3aed;border-color:#7c3aed;font-size:12px;padding:4px 10px;" title="Marks every ticked lead for a specific/individual call with the chosen agent instead of the dialer. Saved here in WorkPilot only for now -- Voice Studio's specific-call feature doesn't read this yet.">☎️ Ticked → Specific Calls</button>
                     </div>
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px;padding:8px;background:#f3e8ff;border:1px solid #d8b4fe;border-radius:8px;">
+                        <b style="font-size:13px;color:#6f42c1;">🔎 Find decision makers</b>
+                        <input type="text" id="baFindType" placeholder="Business type, e.g. dentist" aria-label="Business type" style="font-size:13px;padding:5px 8px;border:1px solid #ccd;border-radius:6px;">
+                        <input type="text" id="baFindCity" placeholder="City" aria-label="City" style="font-size:13px;padding:5px 8px;border:1px solid #ccd;border-radius:6px;">
+                        <button type="button" class="btn btn-outline" id="baFindBtn" style="font-size:12px;padding:4px 10px;color:#6f42c1;border-color:#6f42c1;">Build searches</button>
+                        <div id="baFindOut" style="width:100%;font-size:13px;"></div>
+                    </div>
                     <div id="baList"></div>
                 </div>
             </div>
@@ -7254,6 +7261,22 @@
                 badge.textContent = n || '';
                 badge.style.display = n ? '' : 'none';
             }
+            // Find decision makers (Tania, Dec 28 2026): ready-made Google boolean searches for owners, office managers and
+            // marketing directors. They only open a search; nothing is filled in or guessed.
+            function baFindLinks(who, place, site) {
+                const q = v => '"' + String(v || '').replace(/"/g, ' ').trim() + '"';
+                const base = [who, place].filter(v => String(v || '').trim()).map(q).join(' ');
+                const list = [
+                    ['Owner / office manager', base + ' ("owner" OR "office manager" OR "practice manager") ("email" OR "contact") -jobs -hiring -indeed'],
+                    ['Marketing director', base + ' ("marketing director" OR "marketing manager") ("email" OR "contact") -jobs -hiring -indeed'],
+                    ['LinkedIn names', 'site:linkedin.com/in ("owner" OR "office manager" OR "marketing director") ' + base]
+                ];
+                let host = '';
+                try { host = new URL(/^https?:/i.test(site) ? site : 'https://' + site).hostname.replace(/^www\./, ''); } catch (e) {}
+                if (site && host.indexOf('.') > 0 && !/(^|\.)(google|goo|yelp|facebook|instagram|linkedin)\./i.test(host))
+                    list.push(['Emails on their website', 'site:' + host + ' ("@' + host + '" OR "owner" OR "office manager")']);
+                return list.map(x => '<a href="https://www.google.com/search?q=' + encodeURIComponent(x[1]) + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:3px 8px 0 0;color:#6f42c1;font-weight:700;">🔎 ' + x[0] + '</a>').join('');
+            }
             function renderBizAuditLeadsBoard() {
                 const box = document.getElementById('baList'); if (!box) return;
                 const rows = (leads || []).filter(l => l.leadGroup === WP_BIZAUDIT_GROUP);
@@ -7265,6 +7288,7 @@
                     const st = l.leadState || wpStateNameFromCode(wpGuessState(l)) || 'State not set', ty = l.leadType || wpGuessType(l);
                     ((groups[st] = groups[st] || {})[ty] = groups[st][ty] || []).push(l);
                 });
+                const st0 = l => l.city || l.leadState || wpStateNameFromCode(wpGuessState(l)) || '';
                 const card = lead => {
                     const sc = lead.specificCall;
                     return `<div style="border:1px solid #eee;border-left:6px solid #6f42c1;border-radius:10px;margin:6px 0;padding:8px 12px;">
@@ -7277,6 +7301,7 @@
                         </div>
                         <div style="font-size:13px;margin:4px 0 2px;color:#444;">${lead.phone && !/^No /.test(lead.phone) ? '📞 ' + esc(lead.phone) : ''}${lead.email && !/^No /.test(lead.email) ? ' · ✉️ ' + esc(lead.email) : ''}</div>
                         ${lead.comment ? `<div style="font-size:12.5px;color:#666;white-space:pre-wrap;">${esc(lead.comment)}</div>` : ''}
+                        <div style="font-size:12.5px;margin-top:2px;">${baFindLinks(lead.name, st0(lead), lead.url || lead.website)}</div>
                         <div style="text-align:right;margin-top:4px;"><button type="button" class="baRemove" data-lead-id="${esc(lead.id)}" style="background:none;border:1px solid #d6c3c3;border-radius:8px;color:#8e2a1f;font-size:12px;padding:2px 8px;cursor:pointer;">Remove from board</button></div>
                     </div>`;
                 };
@@ -7328,6 +7353,10 @@
                 });
                 document.getElementById('baBulkDialerBtn').addEventListener('click', baPushDialer);
                 document.getElementById('baBulkSpecificBtn').addEventListener('click', baPushSpecific);
+                document.getElementById('baFindBtn').addEventListener('click', () => {
+                    const who = document.getElementById('baFindType').value.trim(), place = document.getElementById('baFindCity').value.trim();
+                    document.getElementById('baFindOut').innerHTML = who ? baFindLinks(who, place, '') : 'Type a business type first.';
+                });
                 document.getElementById('baList').addEventListener('click', e => {
                     const rm = e.target.closest('.baRemove');
                     if (rm) {
