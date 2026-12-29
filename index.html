@@ -7270,7 +7270,10 @@
                 const list = [
                     ['Owner / office manager', base + ' ("owner" OR "office manager" OR "practice manager") ("email" OR "contact") -jobs -hiring -indeed'],
                     ['Marketing director', base + ' ("marketing director" OR "marketing manager") ("email" OR "contact") -jobs -hiring -indeed'],
-                    ['LinkedIn names', 'site:linkedin.com/in ("owner" OR "office manager" OR "marketing director") ' + base]
+                    ['LinkedIn names', 'site:linkedin.com/in ("owner" OR "office manager" OR "marketing director") ' + base],
+                    ['LinkedIn emails', 'site:linkedin.com ("@gmail.com" OR "@yahoo.com" OR "email") ' + base],
+                    ['Instagram emails', 'site:instagram.com ("@gmail.com" OR "@yahoo.com" OR "email") ' + base],
+                    ['Facebook emails', 'site:facebook.com ("@gmail.com" OR "@yahoo.com" OR "email") ' + base]
                 ];
                 let host = '';
                 try { host = new URL(/^https?:/i.test(site) ? site : 'https://' + site).hostname.replace(/^www\./, ''); } catch (e) {}
