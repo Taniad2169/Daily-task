@@ -5941,7 +5941,8 @@
                 'webswan_tm_done',
                 'webswan_tm_edits',
                 'webswan_eva_drafts',
-                'webswan_eva_address'
+                'webswan_eva_address',
+                'webswan_mariska_crm'
             ];
 
             let firebaseUser = null;
@@ -6038,7 +6039,7 @@
                         return;
                     }
                     // Work Tracker: same card on two devices -> the newest edit wins; deleted cards stay deleted.
-                    if (key === 'webswan_worktracker') {
+                    if (key === 'webswan_worktracker' || key === 'webswan_mariska_crm') {
                         let a = [], b = []; try { a = JSON.parse(localVal || '[]'); } catch (e) {} try { b = JSON.parse(remoteVal || '[]'); } catch (e) {}
                         const by = new Map();
                         [].concat(Array.isArray(b) ? b : [], Array.isArray(a) ? a : []).forEach(x => { if (!x || x.id === undefined) return; const o = by.get(x.id); if (!o || (x.updated || 0) >= (o.updated || 0)) by.set(x.id, x); });
@@ -8958,9 +8959,12 @@ function dispatchHowPanel() {
                 // showed as purple bubbles with no speaker and Tania could not play them. Show them like Mariska's own replies,
                 // speaker included.
                 if (mine && /^\s*(\u26A0|\u{1F6F0}|\u2705|\u{1F514})/u.test(String(text || ''))) mine = false;
+                // Mini CRM (Dec 30 2026): her ((CRM: ...)) tags show as one clean line, and are never read aloud by the 🔊 button.
+                const rawText = text;
+                if (!mine) text = (typeof mcrmPretty === 'function') ? mcrmPretty(text) : text;
                 return '<div style="margin:8px 0;display:flex;' + (mine ? 'justify-content:flex-end;' : 'justify-content:flex-start;') + '">'
                     + '<div style="max-width:82%;padding:8px 12px;border-radius:12px;font-size:.88rem;line-height:1.4;white-space:pre-wrap;' + (mine ? 'background:#b5179e;color:#fff;border-bottom-right-radius:3px;' : 'background:#fbeef8;color:#1b0e18;border-bottom-left-radius:3px;') + '" data-selectable>' + (mine ? mariskaEsc(text) : window.wpRichText(mariskaEsc(text)))
-                    + (mine ? '' : ' <button type="button" class="mariskaPlay" data-idx="' + (mariskaMsgTexts.push(text) - 1) + '" title="Hear this out loud" style="border:none;background:none;cursor:pointer;color:#b5179e;vertical-align:-2px;">🔊</button>') + '</div></div>';
+                    + (mine ? '' : ' <button type="button" class="mariskaPlay" data-idx="' + (mariskaMsgTexts.push((typeof mcrmStrip === 'function') ? mcrmStrip(rawText) : rawText) - 1) + '" title="Hear this out loud" style="border:none;background:none;cursor:pointer;color:#b5179e;vertical-align:-2px;">🔊</button>') + '</div></div>';
             }
             function mariskaRenderMsgs(list) {
                 const box = document.getElementById('mariskaMsgs'); if (!box) return;
@@ -9145,7 +9149,7 @@ function dispatchHowPanel() {
                     const think = document.getElementById('mariskaThinking'); if (think) think.remove();
                     if (!r.ok) { showToast(d.error || 'Mariska could not answer just now.', 'error'); return ''; }
                     const reply = (d.messages || []).slice(-1)[0];
-                    if (reply && reply.text) { box.insertAdjacentHTML('beforeend', mariskaBubble(reply.text, false)); mariskaMarkSeen(tok); replyText = reply.text; }
+                    if (reply && reply.text) { try { mcrmIngest(reply.text); } catch (e) {} box.insertAdjacentHTML('beforeend', mariskaBubble(reply.text, false)); mariskaMarkSeen(tok); replyText = mcrmStrip(reply.text); }
                     box.scrollTop = box.scrollHeight + 9999;
                 } catch (e) { const think = document.getElementById('mariskaThinking'); if (think) think.remove(); showToast('Mariska: ' + e.message, 'error'); }
                 finally { mariskaBusy = false; if (sendBtn) sendBtn.disabled = false; if (ta && !opts.voice) ta.focus(); }
@@ -9153,6 +9157,167 @@ function dispatchHowPanel() {
                 return replyText;
             }
             function mariskaSend() { const ta = document.getElementById('mariskaInput'); if (ta) mariskaSendText(ta.value || ''); }
+            // ===== MARISKA'S MINI CRM (Tania, Dec 30 2026) =====
+            // A 🎯 CRM button in Mariska's chat box opens one card per prospect, in these stages. Mariska adds or moves a card by ending
+            // a reply with ((CRM: name=..|stage=..|phone=..|email=..|source=..|note=..|followup=YYYY-MM-DD)); Tania can also add and
+            // edit cards by hand. Stored in this browser (key webswan_mariska_crm) and backed up with the rest of WorkPilot's data.
+            const MCRM_KEY = 'webswan_mariska_crm';
+            const MCRM_STAGES = [
+                { id: 'hot', label: '🔥 Hot: needs you', color: '#dc2626' },
+                { id: 'followup', label: '⏰ Follow-up due', color: '#ea580c' },
+                { id: 'paylink', label: '💳 Payment link sent', color: '#7c3aed' },
+                { id: 'interested', label: '👍 Interested', color: '#0891b2' },
+                { id: 'won', label: '🏆 Won', color: '#16a34a' },
+                { id: 'paid', label: '✅ Payment received', color: '#15803d' },
+                { id: 'new', label: '🆕 New lead', color: '#2563eb' },
+                { id: 'found', label: '🏢 Business identified', color: '#64748b' },
+                { id: 'lost', label: '🚫 Lost prospect', color: '#6b7280' },
+                { id: 'declined', label: '❌ Prospect declined', color: '#9ca3af' }
+            ];
+            const MCRM_CLOSED = ['won', 'paid', 'lost', 'declined'];
+            const MCRM_SYN = { 'hot lead': 'hot', 'hot leads': 'hot', 'needs attention': 'hot', 'follow up': 'followup', 'follow-up': 'followup', 'follow up due': 'followup', 'followup due': 'followup', 'payment link': 'paylink', 'payment link sent': 'paylink', 'link sent': 'paylink', 'payment received': 'paid', 'paid': 'paid', 'new lead': 'new', 'business identified': 'found', 'identified': 'found', 'lost prospect': 'lost', 'prospect declined': 'declined', 'declined': 'declined', 'lost': 'lost', 'won': 'won', 'interested': 'interested' };
+            function mcrmStage(id) { return MCRM_STAGES.find(s => s.id === id) || MCRM_STAGES[6]; }
+            function mcrmNormStage(v) {
+                const s = String(v || '').toLowerCase().replace(/[^a-z \-]/g, ' ').replace(/\s+/g, ' ').trim();
+                if (MCRM_STAGES.some(x => x.id === s)) return s;
+                return MCRM_SYN[s] || '';
+            }
+            function mcrmLoad() { try { const a = JSON.parse(localStorage.getItem(MCRM_KEY) || '[]'); return Array.isArray(a) ? a.filter(x => x && typeof x === 'object') : []; } catch (e) { return []; } }
+            function mcrmSave(list) { try { localStorage.setItem(MCRM_KEY, JSON.stringify(list)); } catch (e) {} try { scheduleFirebaseAutoSave(); } catch (e) {} mcrmBadge(); }
+            function mcrmToday() { try { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }); } catch (e) { return new Date().toISOString().slice(0, 10); } }
+            function mcrmClean(v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').replace(/\(\(|\)\)/g, '').replace(/\s+/g, ' ').trim().slice(0, n); }
+            function mcrmNeedsYou(c) { return !c.gone && (c.stage === 'hot' || c.stage === 'followup' || (c.followUp && c.followUp <= mcrmToday() && MCRM_CLOSED.indexOf(c.stage) < 0)); }
+            function mcrmBadge() {
+                const b = document.getElementById('mariskaCrmBadge'); if (!b) return;
+                const n = mcrmLoad().filter(mcrmNeedsYou).length;
+                b.textContent = n ? String(n) : ''; b.style.display = n ? 'inline-block' : 'none';
+            }
+            function mcrmParseTag(inner) {
+                const f = {};
+                String(inner || '').split('|').forEach((pair) => { const i = pair.indexOf('='); if (i > -1) f[pair.slice(0, i).trim().toLowerCase()] = pair.slice(i + 1).trim(); });
+                return f;
+            }
+            const MCRM_TAG = /\(\(\s*CRM\s*:\s*([\s\S]*?)\)\)/gi;
+            function mcrmStrip(text) { return String(text || '').replace(MCRM_TAG, '').replace(/\n{3,}/g, '\n\n').trim(); }
+            function mcrmPretty(text) {
+                return String(text || '').replace(MCRM_TAG, (m, inner) => {
+                    const f = mcrmParseTag(inner); const nm = mcrmClean(f.name, 80);
+                    if (!nm) return '⚠️ CRM tag skipped (no name).';
+                    return '🎯 CRM: ' + nm + ' → ' + mcrmStage(mcrmNormStage(f.stage) || 'new').label;
+                });
+            }
+            // Reads the tags in one reply and adds or updates cards. An existing card is matched by phone digits or by name, never duplicated.
+            function mcrmIngest(text) {
+                const tags = [...String(text || '').matchAll(MCRM_TAG)].slice(0, 5);
+                if (!tags.length) return 0;
+                const list = mcrmLoad(); let touched = 0, hot = 0; const now = Date.now();
+                tags.forEach((m) => {
+                    const f = mcrmParseTag(m[1]); const name = mcrmClean(f.name, 80); if (!name) return;
+                    const phone = mcrmClean(f.phone, 40), digits = phone.replace(/\D/g, '').slice(-10), key = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+                    const stage = mcrmNormStage(f.stage);
+                    let c = list.find(x => !x.gone && ((digits.length === 10 && String(x.phone || '').replace(/\D/g, '').slice(-10) === digits) || (key && String(x.name || '').toLowerCase().replace(/[^a-z0-9]/g, '') === key)));
+                    if (!c) { c = { id: 'mc' + now.toString(36) + Math.random().toString(36).slice(2, 7) + touched, name, stage: stage || 'new', created: now }; list.push(c); }
+                    if (stage) c.stage = stage;
+                    if (phone) c.phone = phone;
+                    if (f.email) c.email = mcrmClean(f.email, 120);
+                    if (f.source) c.source = mcrmClean(f.source, 40);
+                    if (f.note) c.note = mcrmClean(f.note, 500);
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(String(f.followup || ''))) c.followUp = f.followup;
+                    c.updated = now; touched++; if (c.stage === 'hot') hot++;
+                });
+                if (!touched) return 0;
+                mcrmSave(list);
+                try { showToast(hot ? '🔥 Mariska flagged ' + hot + ' hot prospect' + (hot > 1 ? 's' : '') + ' in your CRM.' : '🎯 CRM updated by Mariska (' + touched + ').', 'success'); } catch (e) {}
+                return touched;
+            }
+            function mcrmStyles() {
+                if (document.getElementById('mcrmStyles')) return;
+                const st = document.createElement('style'); st.id = 'mcrmStyles';
+                st.textContent = '#mcrmOverlay{position:fixed;inset:0;background:rgba(20,10,30,.6);z-index:10070;display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto}'
+                    + '#mcrmBox{background:#fff;border-radius:16px;max-width:900px;width:100%;padding:14px 14px 18px;box-shadow:0 18px 50px rgba(0,0,0,.4);border-top:6px solid #b5179e}'
+                    + '.mcrm-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.mcrm-chip{border:1.5px solid #e3c6dd;background:#fff;border-radius:999px;padding:5px 11px;font-size:.78rem;font-weight:700;cursor:pointer;color:#4a1d44}.mcrm-chip.on{background:#b5179e;border-color:#b5179e;color:#fff}'
+                    + '.mcrm-add{display:none;grid-template-columns:1fr 1fr;gap:6px;border:1.5px dashed #e3c6dd;border-radius:12px;padding:10px;margin:8px 0;background:#fdf6fb}.mcrm-add.open{display:grid}.mcrm-add textarea{grid-column:1/-1}'
+                    + '.mcrm-f{width:100%;box-sizing:border-box;border:1px solid #d9c3d4;border-radius:8px;padding:6px 8px;font-size:.85rem;background:#fff;color:#111;font-family:inherit}'
+                    + '.mcrm-card{border:1.5px solid #ead3e5;border-left:6px solid #b5179e;border-radius:12px;padding:10px;margin:8px 0;background:#fff}.mcrm-card.attn{background:#fff7f7}'
+                    + '.mcrm-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.mcrm-pill{font-size:.7rem;font-weight:800;color:#fff;border-radius:9px;padding:2px 9px}'
+                    + '.mcrm-dim{color:#6b7280;font-size:.75rem}.mcrm-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px}.mcrm-note{width:100%;box-sizing:border-box;margin-top:6px;min-height:50px;resize:vertical}'
+                    + '.mcrm-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px;font-size:.75rem;color:#6b7280}.mcrm-act button{border:1px solid #d9c3d4;background:#fff;border-radius:8px;padding:5px 9px;font-size:.78rem;cursor:pointer;color:#7a1763}'
+                    + '@media(max-width:600px){.mcrm-add,.mcrm-row{grid-template-columns:1fr}}';
+                document.head.appendChild(st);
+            }
+            function openMariskaCrm() {
+                mcrmStyles();
+                const old = document.getElementById('mcrmOverlay'); if (old) old.remove();
+                const ov = document.createElement('div'); ov.id = 'mcrmOverlay';
+                const opts = MCRM_STAGES.map(s => '<option value="' + s.id + '">' + s.label + '</option>').join('');
+                ov.innerHTML = '<div id="mcrmBox"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;"><div><div style="font-weight:800;font-size:1.15rem;color:#b5179e;">🎯 Mariska\'s CRM</div>'
+                    + '<div style="font-size:.82rem;color:#51607a;margin-top:2px;">Only prospects who can turn into clients. Mariska adds hot ones from the calls she listens to; you can add and move any card yourself.</div></div>'
+                    + '<button class="btn btn-outline" id="mcrmClose" style="padding:6px 12px;">✕ Close</button></div>'
+                    + '<div class="mcrm-chips" id="mcrmChips"></div>'
+                    + '<button class="btn btn-primary" id="mcrmAddBtn" style="background:#b5179e;border-color:#b5179e;padding:7px 12px;font-size:.85rem;">＋ Add a prospect</button>'
+                    + '<div class="mcrm-add" id="mcrmAdd"><input class="mcrm-f" id="mcrmNName" maxlength="80" placeholder="Business or person (required)"><input class="mcrm-f" id="mcrmNPhone" maxlength="40" placeholder="Phone">'
+                    + '<input class="mcrm-f" id="mcrmNEmail" maxlength="120" placeholder="Email"><input class="mcrm-f" id="mcrmNSource" maxlength="40" placeholder="Source (Rachel, Jenna, Rebecca, ads, referral…)">'
+                    + '<select class="mcrm-f" id="mcrmNStage">' + opts + '</select><input class="mcrm-f" id="mcrmNFollow" type="date" title="Follow-up date">'
+                    + '<textarea class="mcrm-f" id="mcrmNNote" maxlength="500" placeholder="Why they matter / what they said (up to 500 characters)"></textarea>'
+                    + '<button class="btn btn-primary" id="mcrmSaveNew" style="background:#b5179e;border-color:#b5179e;">Save prospect</button></div>'
+                    + '<div id="mcrmList"></div></div>';
+                document.body.appendChild(ov);
+                const $ = (id) => document.getElementById(id);
+                const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); mcrmBadge(); };
+                const onKey = (e) => { if (e.key === 'Escape') close(); };
+                document.addEventListener('keydown', onKey);
+                $('mcrmClose').onclick = close; ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+                let view = mcrmLoad().some(mcrmNeedsYou) ? 'needs' : 'all';
+                const fmt = (ms) => { try { return new Date(ms).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
+                const draw = () => {
+                    const all = mcrmLoad().filter(c => !c.gone);
+                    const cnt = (id) => all.filter(c => c.stage === id).length;
+                    const needs = all.filter(mcrmNeedsYou).length;
+                    $('mcrmChips').innerHTML = '<button class="mcrm-chip' + (view === 'needs' ? ' on' : '') + '" data-v="needs">🔥 Needs you (' + needs + ')</button><button class="mcrm-chip' + (view === 'all' ? ' on' : '') + '" data-v="all">All (' + all.length + ')</button>'
+                        + MCRM_STAGES.map(s => '<button class="mcrm-chip' + (view === s.id ? ' on' : '') + '" data-v="' + s.id + '">' + s.label + ' (' + cnt(s.id) + ')</button>').join('');
+                    let rows = view === 'all' ? all : view === 'needs' ? all.filter(mcrmNeedsYou) : all.filter(c => c.stage === view);
+                    rows = rows.slice().sort((a, b) => (mcrmNeedsYou(b) ? 1 : 0) - (mcrmNeedsYou(a) ? 1 : 0) || (b.updated || 0) - (a.updated || 0));
+                    $('mcrmList').innerHTML = rows.length ? rows.map((c) => {
+                        const s = mcrmStage(c.stage), late = c.followUp && c.followUp <= mcrmToday() && MCRM_CLOSED.indexOf(c.stage) < 0;
+                        return '<div class="mcrm-card' + (mcrmNeedsYou(c) ? ' attn' : '') + '" data-id="' + fcEsc(c.id) + '" style="border-left-color:' + s.color + ';">'
+                            + '<div class="mcrm-top"><b>' + fcEsc(c.name) + '</b><span class="mcrm-pill" style="background:' + s.color + ';">' + s.label + '</span>' + (late ? '<span class="mcrm-pill" style="background:#b91c1c;">follow-up due</span>' : '')
+                            + '<span class="mcrm-dim">' + fcEsc(c.source || 'added by you') + ' · ' + fcEsc(fmt(c.updated || c.created)) + ' PT</span></div>'
+                            + '<div class="mcrm-row"><input class="mcrm-f" data-f="phone" maxlength="40" placeholder="Phone" value="' + fcEsc(c.phone || '') + '"><input class="mcrm-f" data-f="email" maxlength="120" placeholder="Email" value="' + fcEsc(c.email || '') + '"><input class="mcrm-f" data-f="followUp" type="date" title="Follow-up date" value="' + fcEsc(c.followUp || '') + '"></div>'
+                            + '<textarea class="mcrm-f mcrm-note" data-f="note" maxlength="500" placeholder="Note (up to 500 characters)">' + fcEsc(c.note || '') + '</textarea>'
+                            + '<div class="mcrm-act"><select class="mcrm-f" data-f="stage" style="width:auto;">' + opts.replace('value="' + c.stage + '"', 'value="' + c.stage + '" selected') + '</select>'
+                            + '<button type="button" data-a="ask">💬 Ask Mariska</button><button type="button" data-a="del">🗑 Remove</button><span class="mcrm-saved" style="color:#1b8f3a;font-weight:700;"></span></div></div>';
+                    }).join('') : '<p style="color:#51607a;">' + (view === 'needs' ? 'Nothing needs you right now.' : 'No prospects here yet. Mariska adds them from the calls she listens to, or press “Add a prospect”.') + '</p>';
+                };
+                $('mcrmChips').addEventListener('click', (e) => { const b = e.target.closest('.mcrm-chip'); if (b) { view = b.dataset.v; draw(); } });
+                $('mcrmAddBtn').onclick = () => { $('mcrmAdd').classList.toggle('open'); const n = $('mcrmNName'); if (n) n.focus(); };
+                $('mcrmSaveNew').onclick = () => {
+                    const name = mcrmClean($('mcrmNName').value, 80); if (!name) { showToast('Add a business or person name first.', 'error'); return; }
+                    const list = mcrmLoad(), now = Date.now(), fu = $('mcrmNFollow').value;
+                    list.push({ id: 'mc' + now.toString(36) + Math.random().toString(36).slice(2, 7), name, phone: mcrmClean($('mcrmNPhone').value, 40), email: mcrmClean($('mcrmNEmail').value, 120), source: mcrmClean($('mcrmNSource').value, 40), stage: $('mcrmNStage').value, note: mcrmClean($('mcrmNNote').value, 500), followUp: /^\d{4}-\d{2}-\d{2}$/.test(fu) ? fu : '', created: now, updated: now });
+                    mcrmSave(list); ['mcrmNName', 'mcrmNPhone', 'mcrmNEmail', 'mcrmNSource', 'mcrmNNote', 'mcrmNFollow'].forEach(id => { $(id).value = ''; }); $('mcrmAdd').classList.remove('open'); view = 'all'; draw();
+                    showToast('🎯 Prospect added to the CRM.', 'success');
+                };
+                $('mcrmList').addEventListener('change', (e) => {
+                    const card = e.target.closest('.mcrm-card'); const k = e.target.dataset && e.target.dataset.f; if (!card || !k) return;
+                    const list = mcrmLoad(); const c = list.find(x => x.id === card.dataset.id); if (!c) return;
+                    const v = e.target.value;
+                    if (k === 'stage') c.stage = mcrmNormStage(v) || c.stage;
+                    else if (k === 'followUp') c.followUp = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
+                    else if (k === 'note') c.note = mcrmClean(v, 500);
+                    else if (k === 'email') c.email = mcrmClean(v, 120);
+                    else if (k === 'phone') c.phone = mcrmClean(v, 40);
+                    c.updated = Date.now(); mcrmSave(list);
+                    if (k === 'stage' || k === 'followUp') draw(); else { const t = card.querySelector('.mcrm-saved'); if (t) { t.textContent = '✓ saved'; setTimeout(() => { t.textContent = ''; }, 1500); } }
+                });
+                $('mcrmList').addEventListener('click', (e) => {
+                    const b = e.target.closest('button[data-a]'); if (!b) return; const card = b.closest('.mcrm-card');
+                    const list = mcrmLoad(); const c = list.find(x => x.id === card.dataset.id); if (!c) return;
+                    if (b.dataset.a === 'del') { if (!confirm('Remove ' + c.name + ' from the CRM?')) return; c.gone = true; c.updated = Date.now(); mcrmSave(list); draw(); return; }
+                    if (b.dataset.a === 'ask') { const ta = document.getElementById('mariskaInput'); close(); if (ta) { ta.value = 'Give me a ten-second summary of ' + c.name + ' and the best next step.'; ta.focus(); } }
+                });
+                draw();
+            }
+            window.openMariskaCrm = openMariskaCrm;
             function mariskaQuickTool(kind) {
                 const urlInp = document.getElementById(kind === 'aeo' ? 'mariskaAeoUrl' : 'mariskaAnUrl');
                 const url = (urlInp && urlInp.value || '').trim();
@@ -9169,7 +9334,7 @@ function dispatchHowPanel() {
                 ov.innerHTML = '<div style="background:#fff;border-radius:16px 0 0 0;width:min(440px,100vw);height:min(680px,94vh);display:flex;flex-direction:column;box-shadow:0 -10px 40px rgba(0,0,0,.3);">'
                     + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #f1d9ec;">'
                     + '<div style="display:flex;align-items:center;gap:10px;"><img src="https://taniad2169.github.io/webswan-dagigoia-task/team/img/mariska.jpg" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;"><div><h3 style="margin:0;color:#b5179e;font-size:1.05rem;">Mariska</h3><p style="margin:2px 0 0;font-size:.75rem;color:#64748b;">Conversation · deep research · legal check · lead research</p></div></div>'
-                    + '<div style="display:flex;align-items:center;gap:8px;"><select id="mariskaLangSel" title="Her speaking language" style="font-size:.78rem;border:1px solid #e3c6dd;border-radius:7px;padding:3px 5px;"><option value="en">EN</option><option value="fr">FR</option><option value="es">ES</option><option value="pt">PT-BR</option></select>'
+                    + '<div style="display:flex;align-items:center;gap:8px;"><button type="button" id="mariskaCrmBtn" title="Mariska\'s CRM: hot leads, follow-ups due, payment links, won and lost" style="border:1px solid #e3c6dd;background:#fff;color:#b5179e;border-radius:8px;padding:3px 8px;font-size:.78rem;font-weight:700;cursor:pointer;white-space:nowrap;">🎯 CRM <span id="mariskaCrmBadge" style="display:none;background:#dc2626;color:#fff;border-radius:999px;padding:0 6px;font-size:.7rem;margin-left:2px;"></span></button><select id="mariskaLangSel" title="Her speaking language" style="font-size:.78rem;border:1px solid #e3c6dd;border-radius:7px;padding:3px 5px;"><option value="en">EN</option><option value="fr">FR</option><option value="es">ES</option><option value="pt">PT-BR</option></select>'
                     + '<button type="button" id="mariskaClose" style="border:none;background:none;font-size:1.4rem;cursor:pointer;color:#64748b;" aria-label="Close">×</button></div></div>'
                     + wpBrainSectionHTML('mariska', '#b5179e')
                     + '<div id="mariskaMsgs" style="flex:1;overflow:auto;padding:14px 16px;"><p style="color:#94a3b8;font-size:.85rem;">Talk to me about anything, ask me to research something, hand me Jonathan\'s legal check, a batch of leads to size up, or just say "open audit" if you can\'t remember a button\'s name.</p></div>'
@@ -9191,6 +9356,7 @@ function dispatchHowPanel() {
                 ov.addEventListener('click', (e) => { if (e.target === ov) { mariskaVoiceStop(); ov.remove(); } });
                 document.getElementById('mariskaClose').onclick = () => { mariskaVoiceStop(); ov.remove(); };
                 wpBrainWire('mariska');
+                document.getElementById('mariskaCrmBtn').onclick = openMariskaCrm; mcrmBadge();
                 document.getElementById('mariskaToolsToggle').onclick = () => { const t = document.getElementById('mariskaTools'); t.style.display = t.style.display === 'none' ? 'flex' : 'none'; };
                 document.getElementById('mariskaMsgs').addEventListener('click', (e) => { const b = e.target.closest('.mariskaPlay'); if (b) mariskaPlay(mariskaMsgTexts[+b.dataset.idx], b); });
                 const ta = document.getElementById('mariskaInput');
