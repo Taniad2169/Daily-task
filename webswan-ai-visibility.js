@@ -132,6 +132,15 @@
     note(noAlt === 0 ? "pass" : "warn", imgs.length ? (noAlt === 0 ? "All " + imgs.length + " images have alt text." : noAlt + " of " + imgs.length + " images have no alt attribute.") : "No images found in the source.");
     note(ld.types.length ? "pass" : "warn", ld.types.length ? "Schema types found: " + ld.types.filter(function (t, i, a) { return a.indexOf(t) === i; }).slice(0, 12).join(", ") + "." : "No schema (JSON-LD) found in the source.");
     if (ld.bad) note("fail", ld.bad + " JSON-LD block(s) could not be read (syntax error), so search engines will skip them.");
+    // Dec 29 2026 (Demostack page lessons): linked schema, AI-helper tools, and a specific share title
+    var ldBlocks = (html.match(/<script[^>]*type\s*=\s*["']application\/ld\+json["']/gi) || []).length;
+    if (ldBlocks >= 2) {
+      var linked = /["']@graph["']/.test(html) || (html.match(/["']@id["']\s*:/g) || []).length >= 2;
+      note(linked ? "pass" : "warn", linked ? "The " + ldBlocks + " schema blocks are linked to each other (@graph or @id tags), so search tools can tell they describe one business." : ldBlocks + " separate schema blocks with no links between them (no @graph, no @id tags). One connected graph tells search and AI tools they all describe the same business.");
+    }
+    if (/navigator\.modelContext|document\.modelContext|registerTool\s*\(/i.test(html)) note("info", "This page registers tools for AI browsers and assistants (modelContext). It is a new browser feature that not every browser supports, so treat it as an extra, never as a way to raise rankings.");
+    var ogt = (html.match(/<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']*)["']/i) || html.match(/<meta[^>]+content=["']([^"']*)["'][^>]*property=["']og:title["']/i) || [])[1];
+    if (ogt !== undefined) note(ogt.trim().length >= 15 ? "pass" : "warn", ogt.trim().length >= 15 ? "Share title (og:title) is set and specific." : "Share title (og:title) is only \"" + ogt.trim().slice(0, 30) + "\": a short, generic title makes shared links look anonymous.");
     note(/llms\.txt|\.well-known\/ard\.json/i.test(html) ? "pass" : "info", /llms\.txt|\.well-known\/ard\.json/i.test(html) ? "Links to llms.txt or ard.json found (a plain-text guide for AI tools)." : "No llms.txt link: optional, a plain-text guide that tells AI tools what the site is.");
     var tools = [];
     if (/googletagmanager\.com\/gtm\.js|gtag\/js|google-analytics\.com/i.test(html)) tools.push("Google Analytics / Tag Manager");
